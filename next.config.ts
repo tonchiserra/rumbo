@@ -14,7 +14,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async redirects() {
     // Temporary (307): once there are more towns, `/` becomes a town picker.
-    return [{ source: '/', destination: `/${DEFAULT_TOWN}`, permanent: false }]
+    return [
+      { source: '/', destination: `/${DEFAULT_TOWN}`, permanent: false },
+      // The admin has no home of its own: it opens on drivers, as the post-sign-in redirect does (spec 6).
+      { source: '/admin', destination: '/admin/conductores', permanent: false },
+    ]
   },
   async headers() {
     // Fails `next build` and `next dev` when the Supabase variables are missing or invalid: a CSP

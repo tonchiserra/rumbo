@@ -105,6 +105,17 @@ body {
   animation: var(--duration-fast) var(--easing-in) both vt-fade-out;
 }
 
+/* Admin bottom sheets (native <dialog class="sheet">): they rise and fade in when opened. */
+dialog.sheet[open] {
+  animation:
+    var(--duration-medium) var(--easing-out) both vt-fade-in,
+    var(--duration-medium) var(--easing-out) both vt-rise;
+}
+
+dialog.sheet[open]::backdrop {
+  animation: var(--duration-medium) var(--easing-out) both vt-fade-in;
+}
+
 /* Accessibility: if the user asks for less motion, animations and transitions are turned off. */
 @media (prefers-reduced-motion: reduce) {
   *,

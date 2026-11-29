@@ -1,0 +1,68 @@
+import type { Metadata } from 'next'
+import { Suspense } from 'react'
+import { AdminDriverCard } from '@/components/admin/admin-driver-card'
+import { EmptyState } from '@/components/empty-state'
+import { Skeleton } from '@/components/skeleton'
+import { adminContext } from '@/lib/admin/context'
+import { listAdminDrivers } from '@/lib/admin/drivers'
+import { unwrap } from '@/lib/admin/query'
+import { splitForAdmin } from '@/lib/domain/driver-admin'
+import { serverNow } from '@/lib/time'
+
+export const metadata: Metadata = { title: 'Conductores' }
+
+export default function AdminDriversPage() {
+  return (
+    <div className="flex flex-col gap-6 py-4">
+      <h1 className="text-2xl font-semibold">Conductores</h1>
+      <Suspense fallback={<Skeleton className="h-[32rem]" />}>
+        <DriversContent />
+      </Suspense>
+    </div>
+  )
+}
+
+async function DriversContent() {
+  const { supabase, town } = await adminContext('/admin/conductores')
+  const now = await serverNow()
+  const drivers = unwrap(await listAdminDrivers(supabase, town.id, now), 'the drivers')
+  const { pending, others } = splitForAdmin(drivers)
+
+  return (
+    <>
+      <section aria-labelledby="pending-title" className="flex flex-col gap-3">
+        <h2 id="pending-title" className="text-lg font-semibold">
+          Pendientes de aprobación ({pending.length})
+        </h2>
+        {pending.length === 0 ? (
+          <EmptyState title="No hay registros para revisar" />
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {pending.map((driver) => (
+              <li key={driver.id}>
+                <AdminDriverCard driver={driver} town={town} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="all-title" className="flex flex-col gap-3">
+        <h2 id="all-title" className="text-lg font-semibold">
+          Todos los conductores ({others.length})
+        </h2>
+        {others.length === 0 ? (
+          <EmptyState title="Todavía no hay conductores cargados" />
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {others.map((driver) => (
+              <li key={driver.id}>
+                <AdminDriverCard driver={driver} town={town} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  )
+}
