@@ -1,7 +1,14 @@
 -- =====================================================================
--- Datos FICTICIOS para desarrollo local.
--- Nunca cargar acá nombres ni teléfonos reales.
+-- Datos FICTICIOS para el proyecto de DESARROLLO en la nube.
+-- Nunca cargar acá nombres ni teléfonos reales. Nunca correrlo en producción.
+-- Se carga con `pnpm db:seed`, que se puede repetir: primero vacía los datos.
 -- =====================================================================
+
+begin;
+
+-- Vacía los datos anteriores. CASCADE alcanza a conductores, turnos, tarifas,
+-- viajes, disponibilidades e invitaciones. No toca auth.users ni perfiles.
+truncate public.localidades, public.servicios, public.intentos_reclamo cascade;
 
 insert into public.localidades (id, slug, nombre, provincia) values
   ('00000000-0000-4000-8000-000000000001', 'totoras', 'Totoras', 'Santa Fe');
@@ -76,15 +83,12 @@ select d.localidad_id, d.id, c.id, v.precio, now() - make_interval(days => v.dia
   join public.conductores c on c.slug = v.slug
   join public.destinos d on d.nombre = v.destino and d.localidad_id = c.localidad_id;
 
--- Guardias: rotación sobre los 9 conductores, mes actual y siguiente
+-- Guardias: rotación sobre los 9 conductores, desde una semana atrás hasta dos meses adelante
+-- (cubre siempre el turno vigente, también el día 1 antes de las 06:00)
 insert into public.turnos_guardia (localidad_id, fecha, franja, conductor_id)
 select l.id, dia::date, f.franja, c.id
   from public.localidades l
-  cross join generate_series(
-    date_trunc('month', current_date)::date,
-    (date_trunc('month', current_date) + interval '2 months' - interval '1 day')::date,
-    interval '1 day'
-  ) as dia
+  cross join generate_series(current_date - 7, current_date + 60, interval '1 day') as dia
   cross join (values ('dia'::public.franja_turno, 0), ('noche'::public.franja_turno, 4)) as f(franja, desplazamiento)
   cross join lateral (
     select id from public.conductores
@@ -110,3 +114,5 @@ insert into public.disponibilidades (conductor_id, localidad_id, hasta)
 select c.id, c.localidad_id, now() + v.duracion
   from (values ('ana-perez', interval '3 hours'), ('elena-sosa', interval '1 hour')) as v(slug, duracion)
   join public.conductores c on c.slug = v.slug;
+
+commit;

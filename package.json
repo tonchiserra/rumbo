@@ -11,13 +11,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "db:start": "supabase start --exclude studio,logflare,vector,imgproxy,edge-runtime,mailpit,supavisor",
-    "db:stop": "supabase stop",
-    "db:reset": "supabase db reset",
-    "db:test": "supabase test db",
-    "db:types": "supabase gen types typescript > src/lib/supabase/database.types.ts",
-    "db:advisors": "supabase db advisors --type security",
-    "env:local": "node scripts/supabase-env-local.mjs"
+    "db:test": "node --env-file-if-exists=.env.db scripts/pgtap.mjs",
+    "db:types": "node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs gen types typescript --guardar-en src/lib/supabase/database.types.ts",
+    "db:advisors": "node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs db advisors --type security --fail-on warn",
+    "env:local": "node --env-file-if-exists=.env.db scripts/generar-env-local.mjs",
+    "db:push": "node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs db push",
+    "db:seed": "node --env-file-if-exists=.env.db scripts/sembrar.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -37,6 +36,7 @@
     "@types/react-dom": "^19",
     "eslint": "10.16.0",
     "eslint-config-next": "16.4.6",
+    "pg": "8.23.1",
     "supabase": "3.4.0",
     "tailwindcss": "4.3.3",
     "typescript": "6.0.3",
