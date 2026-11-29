@@ -1,5 +1,8 @@
 # Plan 5: Deployment and quality (implementation)
 
+> **Update (2026-11-29), after this plan was written:** the repository was created **public** (`github.com/tonchiserra/rumbo`), and plan 2's CI is already in `.github/workflows/ci.yml` (green: 23 E2E, 125 pgTAP). Public repos get GitHub environments with required reviewers for free, so task 6 should use a `production` environment with the user as required reviewer, triggered on push to `main` (spec 14), instead of the manual `workflow_dispatch` approval. Task 1 is mostly done: what remains is the `SUPABASE_DEV_ACCESS_TOKEN` secret (migrations and advisors are skipped in CI until it exists) and `E2E_PASSWORD` from plan 3.
+
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Before writing Next.js code, read the matching guide in `node_modules/next/dist/docs/` (`AGENTS.md`). Before touching SQL, load the `supabase` and `supabase-postgres-best-practices` skills. Before touching Vercel configuration, load `vercel:vercel-schedules`, `vercel:env-vars`, `vercel:vercel-cli` and `vercel:deployments-cicd`. Before committing a workflow, review it with `gha-security-review`.
 
 **Goal:** put Rumbo in production on Vercel Hobby (`gru1`) and a second Supabase project, with migrations applied from CI, a safe production path, performance budgets, a daily keep-alive, dependency updates, observability and a final security pass, ready to show to the Totoras authorities.

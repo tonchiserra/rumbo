@@ -31,7 +31,7 @@
 | Plan | Contenido | Estado |
 |---|---|---|
 | 1. Fundaciones | Herramientas, base de datos con RLS y pgTAP, dominio, clientes de Supabase, cabeceras | **Completado (2026-11-29)** |
-| **2. Sitio público** | Este documento | **Código completo (2026-11-29).** Faltan las tareas 2 y 3 (Supabase en la nube y repo con CI) |
+| **2. Sitio público** | Este documento | **Completed (2026-11-29):** cloud dev DB, public repo with CI green (208 Vitest, 125 pgTAP, 23 E2E). PR #1 |
 | — Etapa `/design` | Identidad visual, tokens definitivos, sistema de movimiento | Después de este plan |
 | 3. Login y panel del conductor | Google OAuth, `proxy.ts`, registro, reclamar invitación, panel, foto | Después de `/design` |
 | 4. Admin | Conductores, invitaciones, grilla de guardias, destinos y tarifa base | Después del plan 3 |
