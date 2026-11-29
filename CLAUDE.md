@@ -2,33 +2,39 @@
 
 # Rumbo
 
-App web mobile first de remises para pueblos (empieza en Totoras, Santa Fe). Proyecto personal.
+Mobile-first web app for local taxi services ("remises") in small towns, starting with Totoras, Santa Fe (Argentina). Personal project.
 
 - Spec: `docs/superpowers/specs/2026-11-29-rumbo-mvp-design.md`
-- Planes: `docs/superpowers/plans/`
+- Plans: `docs/superpowers/plans/`
+- Glossary and naming (Spanish UI ↔ English code, exact DB names): `docs/glossary.md`
 
-## Comandos
+## Language
 
-- `pnpm dev`: servidor de desarrollo, contra el proyecto de Supabase de **desarrollo en la nube**.
-- `pnpm test`: tests unitarios (Vitest).
-- `pnpm typecheck` y `pnpm lint`.
-- Base de datos: **solo Supabase en la nube** (proyecto de desarrollo). Credenciales en `.env.db` (ver `.env.db.example`; no se commitea).
-  - `pnpm db:push`: aplica las migraciones (`--dry-run` para ver cuáles; `--yes` para confirmar).
-  - `pnpm db:seed`: vuelve a cargar los datos ficticios (vacía las tablas antes).
-  - `pnpm db:test`: tests pgTAP con el runner propio (`scripts/pgtap.mjs`), sin Docker.
-  - `pnpm db:advisors` y `pnpm db:types`.
-  - `pnpm env:local`: genera `.env.local` con la URL y la clave publicable.
-  - Todos los scripts se niegan a correr contra otro proyecto que no sea el de desarrollo.
-- `pnpm test:e2e`: Playwright. **Corre solo en CI (GitHub Actions)**: en la Mac no hay navegadores instalados a propósito, por falta de espacio. No ejecutar `playwright install` localmente.
+- **Code is in English:** identifiers, file and folder names, database objects, comments, test names, scripts, environment variables, CI, commit messages (Conventional Commits) and documentation.
+- **Only what the end user sees is in Spanish (rioplatense):** UI copy, page titles, WhatsApp messages, user-facing error messages and user-visible URLs (`/totoras/guardias`).
+- Follow `docs/glossary.md` for every domain name. Do not invent alternative translations.
 
-## Reglas
+## Commands
 
-- **Nunca usar Supabase local ni Docker.** Migraciones, tipos, advisors y tests van contra el proyecto de desarrollo en la nube. Producción es otro proyecto: nunca recibe seed ni tests pgTAP.
-- UI, identificadores de dominio y commits en español rioplatense.
-- TypeScript fijo en 6.0.3 (typescript-eslint no soporta TS 7).
-- Nunca usar la clave secreta de Supabase en el código de la app.
-- Toda tabla nueva: RLS + GRANT explícitos + tests pgTAP.
-- Funciones SECURITY DEFINER: `set search_path = ''` y GRANT EXECUTE explícito.
-- Lecturas anónimas de `conductores`: listar columnas, nunca `select *`.
-- Solo datos ficticios en desarrollo.
-- Tokens visuales provisorios hasta la etapa /design.
+- `pnpm dev`: dev server, against the **cloud development** Supabase project.
+- `pnpm test`: unit tests (Vitest).
+- `pnpm typecheck` and `pnpm lint`.
+- Database: **cloud Supabase only** (development project). Credentials live in `.env.db` (see `.env.db.example`; never committed).
+  - `pnpm db:push`: applies migrations (`--dry-run` to list them, `--yes` to confirm).
+  - `pnpm db:seed`: reloads the fake data (truncates first).
+  - `pnpm db:test`: pgTAP tests with our own runner (`scripts/pgtap.mjs`), no Docker.
+  - `pnpm db:advisors` and `pnpm db:types`.
+  - `pnpm env:local`: writes `.env.local` with the URL and the publishable key.
+  - Every script refuses to run against any project other than development.
+- `pnpm test:e2e`: Playwright. **Runs only in CI (GitHub Actions)**: browsers are deliberately not installed on this Mac (low disk space). Never run `playwright install` locally.
+
+## Rules
+
+- **Never use local Supabase or Docker.** Migrations, types, advisors and tests run against the cloud development project. Production is a separate project: it never gets seed data or pgTAP tests.
+- TypeScript pinned to 6.0.3 (typescript-eslint does not support TS 7).
+- Never use the Supabase secret key in app code.
+- Every new table: RLS + explicit GRANTs + pgTAP tests.
+- SECURITY DEFINER functions: `set search_path = ''` and explicit GRANT EXECUTE.
+- Anonymous reads of `drivers`: list columns, never `select *`.
+- Fake data only in development.
+- Visual tokens are provisional until the /design stage.
