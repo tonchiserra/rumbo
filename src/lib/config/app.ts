@@ -1,5 +1,5 @@
-/** Nombre provisorio hasta definir la marca. Cambiarlo acá lo cambia en toda la app. */
-export const NOMBRE_APP = 'transporte'
+/** Nombre de la marca. Cambiarlo acá lo cambia en toda la app. */
+export const NOMBRE_APP = 'Rumbo'
 
 export const ZONA_HORARIA_POR_DEFECTO = 'America/Argentina/Buenos_Aires'
 

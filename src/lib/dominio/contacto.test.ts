@@ -23,8 +23,8 @@ describe('links', () => {
 
 describe('mensajes', () => {
   it('mensaje de contacto general', () => {
-    expect(mensajeContacto({ nombreConductor: 'Diego Ruiz', nombreApp: 'transporte' })).toBe(
-      'Hola Diego, te escribo desde transporte. Necesito un remis.',
+    expect(mensajeContacto({ nombreConductor: 'Diego Ruiz', nombreApp: 'Rumbo' })).toBe(
+      'Hola Diego, te escribo desde Rumbo. Necesito un remis.',
     )
   })
 

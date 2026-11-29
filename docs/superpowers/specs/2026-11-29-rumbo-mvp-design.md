@@ -1,8 +1,8 @@
-# transporte — Diseño del MVP
+# Rumbo — Diseño del MVP
 
 - **Fecha:** 2026-11-29
 - **Estado:** borrador para revisión
-- **Nombre:** "transporte" es provisorio hasta definir la marca.
+- **Nombre:** Rumbo (decidido el 2026-11-29; antes era "transporte", provisorio).
 
 ## 1. Contexto y objetivo
 

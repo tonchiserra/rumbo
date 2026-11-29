@@ -1,10 +1,10 @@
 @AGENTS.md
 
-# transporte
+# Rumbo
 
 App web mobile first de remises para pueblos (empieza en Totoras, Santa Fe). Proyecto personal.
 
-- Spec: `docs/superpowers/specs/2026-11-29-transporte-mvp-design.md`
+- Spec: `docs/superpowers/specs/2026-11-29-rumbo-mvp-design.md`
 - Planes: `docs/superpowers/plans/`
 
 ## Comandos

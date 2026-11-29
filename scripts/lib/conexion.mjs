@@ -11,7 +11,7 @@ export async function conectarDesarrollo() {
   const cliente = new pg.Client({
     connectionString,
     ssl: { ca: readFileSync(CERTIFICADO, 'utf8'), rejectUnauthorized: true },
-    application_name: 'transporte-scripts',
+    application_name: 'rumbo-scripts',
   })
   await cliente.connect()
   return cliente

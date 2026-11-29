@@ -25,7 +25,7 @@ Sobre esta base se construyen el sitio público (plan 2), el panel del conductor
 - vitest 5.1.2, @playwright/test 1.65.1.
 - pnpm 11, Node ≥ 22.13.
 
-**Spec:** `docs/superpowers/specs/2026-11-29-transporte-mvp-design.md`
+**Spec:** `docs/superpowers/specs/2026-11-29-rumbo-mvp-design.md`
 
 ## Hoja de ruta de planes
 
@@ -293,7 +293,7 @@ Crear `CLAUDE.md`:
 
 App web mobile first de remises para pueblos (empieza en Totoras, Santa Fe). Proyecto personal.
 
-- Spec: `docs/superpowers/specs/2026-11-29-transporte-mvp-design.md`
+- Spec: `docs/superpowers/specs/2026-11-29-rumbo-mvp-design.md`
 - Planes: `docs/superpowers/plans/`
 
 ## Comandos

@@ -21,7 +21,7 @@
 - Nuevo: pg 8.23.1 (solo scripts), @axe-core/playwright 4.14.1.
 - GitHub Actions: actions/checkout v7.0.1, actions/setup-node v7.1.0, pnpm/action-setup v6.1.1, actions/upload-artifact v7.0.2 (fijadas por SHA).
 
-**Spec:** `docs/superpowers/specs/2026-11-29-transporte-mvp-design.md`
+**Spec:** `docs/superpowers/specs/2026-11-29-rumbo-mvp-design.md`
 **Plan anterior:** `docs/superpowers/plans/2026-11-29-plan-1-fundaciones.md` (ver sus "Notas para el plan 2" y "Cambio de rumbo").
 
 ## Hoja de ruta de planes
@@ -889,7 +889,7 @@ Crea el proyecto en la nube, aplica las migraciones, carga los datos ficticios y
 - [ ] **Paso 1 (usuario): Crear el proyecto**
 
 En la cuenta nueva de Supabase (spec, sección 4):
-1. Crear el proyecto `transporte-desarrollo` en la región **South America (São Paulo)**, `sa-east-1`. Guardar la contraseña de la base en un gestor de contraseñas.
+1. Crear el proyecto `rumbo-desarrollo` en la región **South America (São Paulo)**, `sa-east-1`. Guardar la contraseña de la base en un gestor de contraseñas.
 2. Integrations → Data API → Settings: confirmar que las tablas nuevas **no** se exponen solas (es el valor por defecto desde 2026-10-30).
 3. Authentication → Sign In / Providers: confirmar que **Anonymous sign-ins** está deshabilitado. Google OAuth y el login con contraseña para tests se configuran en el plan 3.
 4. Authentication → URL Configuration: `Site URL` = `http://localhost:3000`; agregar `http://localhost:3000/**` a las Redirect URLs.
@@ -900,7 +900,7 @@ En la cuenta nueva de Supabase (spec, sección 4):
 Crear un token de acceso personal **con alcance limitado** a la organización del proyecto (dashboard → Account → Access Tokens). Los permisos que necesita cada comando están en la guía de tokens de Supabase (https://supabase.com/docs/guides/platform/personal-access-tokens): `gen types`, `db advisors` y `projects api-keys`. `db push` usa la contraseña de la base, no el token. Después, en el prompt de Claude Code:
 
 ```
-! pnpm exec supabase login --token <token> --name transporte
+! pnpm exec supabase login --token <token> --name rumbo
 ```
 
 - [ ] **Paso 3 (usuario): Completar `.env.db`**
@@ -992,17 +992,17 @@ Los E2E solo corren en GitHub Actions (en la Mac no hay navegadores). Esta tarea
 
 ```bash
 cd /Users/tonchi/Desktop/Projects/transporte
-gh repo view tonchiserra/transporte >/dev/null 2>&1 && echo "YA EXISTE: no crear" || echo "no existe"
+gh repo view tonchiserra/rumbo >/dev/null 2>&1 && echo "YA EXISTE: no crear" || echo "no existe"
 ```
 
 Si no existe y el usuario confirma:
 
 ```bash
-gh repo create transporte --private --source . --remote origin
+gh repo create rumbo --private --source . --remote origin
 git push -u origin main
 ```
 
-Esperado: `origin` apunta a `github.com/tonchiserra/transporte` (privado) y `main` queda subido con la historia del plan 1.
+Esperado: `origin` apunta a `github.com/tonchiserra/rumbo` (privado) y `main` queda subido con la historia del plan 1.
 
 - [ ] **Paso 2 (con confirmación): Cargar los secretos de CI**
 
@@ -2750,7 +2750,7 @@ Esperado: los 3 checks en verde (el E2E corre los 3 smoke tests).
 - Crear: `src/componentes/avatar-conductor.tsx`, `src/componentes/botones-contacto.tsx`
 - Crear: `src/app/[localidad]/guardia-ahora.tsx`
 - Crear: `e2e/sitio-publico.spec.ts`
-- Modificar: `src/app/[localidad]/page.tsx`, `docs/superpowers/specs/2026-11-29-transporte-mvp-design.md`
+- Modificar: `src/app/[localidad]/page.tsx`, `docs/superpowers/specs/2026-11-29-rumbo-mvp-design.md`
 
 **Interfaces:**
 - Consume: `obtenerTurnos`, `ahoraEnServidor` (tarea 4), `turnoActual`, `siguienteTurno`, `rangoTurno` (`@/lib/dominio/turnos`), `mensajeContacto`, `numeroWhatsApp`, `linkLlamada`, `linkWhatsApp` (`@/lib/dominio/contacto`), `formatearTelefono` (`@/lib/dominio/telefono`), `horaCorta` (`@/lib/dominio/formato`), `HACIA_ADELANTE` (tarea 5).
@@ -3063,7 +3063,7 @@ test('el inicio muestra quién está de guardia ahora, con su teléfono', async 
 
 - [ ] **Paso 7: Actualizar la spec**
 
-En `docs/superpowers/specs/2026-11-29-transporte-mvp-design.md`, sección 5, reemplazar el bullet que empieza con `- **Turno actual:**` por:
+En `docs/superpowers/specs/2026-11-29-rumbo-mvp-design.md`, sección 5, reemplazar el bullet que empieza con `- **Turno actual:**` por:
 
 ```markdown
 - **Turno actual:** se calcula en el servidor en cada request, con la hora local de la localidad (sección 8.1), sobre los turnos cacheados (tag `guardias:{localidad}`). Es un hueco dinámico dentro de la página cacheada, así que cambia justo a la hora del cambio de turno. Un caché que venciera en el cambio de turno no alcanza: `cacheLife` revalida en segundo plano y la primera visita después del cambio vería el turno anterior.
@@ -3087,7 +3087,7 @@ Esperado: todo en verde, el texto del turno y un `href="tel:+549…"`.
 - [ ] **Paso 9: Commit y CI**
 
 ```bash
-git add src e2e docs/superpowers/specs/2026-11-29-transporte-mvp-design.md
+git add src e2e docs/superpowers/specs/2026-11-29-rumbo-mvp-design.md
 git commit -m "feat: mostrar en el inicio quién está de guardia ahora
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
