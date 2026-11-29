@@ -32,7 +32,7 @@ Sobre esta base se construyen el sitio público (plan 2), el panel del conductor
 | Plan | Contenido | Estado |
 |---|---|---|
 | **1. Fundaciones** | Este documento | **Completado (2026-11-29)**: 98 tests unitarios, 113 pgTAP, 2 E2E |
-| 2. Sitio público | Inicio (guardia ahora + disponibles en tiempo real), guardias, directorio, perfil, viajes, tarifas, base de View Transitions, manifest | **Plan escrito:** `2026-11-29-plan-2-sitio-publico.md` (listo para ejecutar) |
+| 2. Sitio público | Inicio (guardia ahora + disponibles en tiempo real), guardias, directorio, perfil, viajes, tarifas, base de View Transitions, manifest | **Código completo (2026-11-29)** en `plan-2/sitio-publico`. Faltan la nube y el CI (tareas 2 y 3 del plan 2) |
 | — Etapa `/design` | Identidad visual, tokens definitivos, sistema de movimiento | Entre los planes 2 y 3 |
 | 3. Login y panel del conductor | Google OAuth, `proxy.ts`, registro, reclamar invitación, panel, foto | Después de `/design` |
 | 4. Admin | Conductores, invitaciones, grilla de guardias, destinos y tarifa base | Después del plan 3 |

@@ -29,7 +29,7 @@
 | Plan | Contenido | Estado |
 |---|---|---|
 | 1. Fundaciones | Herramientas, base de datos con RLS y pgTAP, dominio, clientes de Supabase, cabeceras | **Completado (2026-11-29)** |
-| **2. Sitio público** | Este documento | **Plan escrito (2026-11-29), listo para ejecutar** |
+| **2. Sitio público** | Este documento | **Código completo (2026-11-29).** Faltan las tareas 2 y 3 (Supabase en la nube y repo con CI) |
 | — Etapa `/design` | Identidad visual, tokens definitivos, sistema de movimiento | Después de este plan |
 | 3. Login y panel del conductor | Google OAuth, `proxy.ts`, registro, reclamar invitación, panel, foto | Después de `/design` |
 | 4. Admin | Conductores, invitaciones, grilla de guardias, destinos y tarifa base | Después del plan 3 |
@@ -5622,4 +5622,26 @@ Esperado: 3 checks en verde con 23 tests E2E. El PR queda listo para que **el us
 
 ## Notas de la ejecución
 
-(Completar al ejecutar: desvíos respecto de este plan, cantidades finales de tests y cualquier hallazgo que afecte a los planes siguientes.)
+Ejecutado el 2026-11-29 con subagentes en paralelo, cada uno en su worktree, y mergeado en `plan-2/sitio-publico`:
+- Tarea 1 sola; tareas 4 a 8 en cadena; después 9 + 12, 10, 11 y 13 en paralelo; la 14, al final.
+- El código se aplicó tal cual en todas las tareas.
+
+**Estado:**
+- Vitest: **203 tests** en verde. Lint y typecheck sin errores.
+- `next build` (Turbopack) y `next start` andan contra un PostgREST falso con datos parecidos al seed.
+- El perfil y `/totoras/tarifas` salen estáticos; inicio, guardias, conductores y viajes tienen huecos dinámicos.
+- Lighthouse móvil (Chrome DevTools):
+  - Inicio: accesibilidad 100. Best practices 92 por el WebSocket de Realtime, que el PostgREST falso no tiene. SEO 91 porque falta `robots.txt`.
+  - Perfil y guardias: 100 en las cuatro categorías.
+- Navegación directorio → perfil sin errores en consola.
+
+**Pendiente (depende del usuario):**
+- **Tarea 2:** crear el proyecto de desarrollo, `pnpm db:push` (6 migraciones, incluida `realtime_disponibilidades`), `pnpm db:seed`, `pnpm db:test` (se esperan **116** tests pgTAP), advisors, tipos y `pnpm env:local`.
+- **Tarea 3:** el repo de GitHub, los secretos y el CI. Recién ahí corren los **23 E2E** (smoke 3, sitio público 9, tiempo real 2, instalable 2, axe 7), que están escritos pero nunca se ejecutaron.
+- **Tarea 14, paso 2:** la revisión fina de las animaciones con `review-animations` / `improve-animations` queda para la etapa `/design`. Las transiciones funcionan, pero el estilo es provisorio.
+
+**Desvíos y hallazgos:**
+- Tarea 1, paso 17: pnpm 11 no acepta `:` en `pnpm pkg set scripts.db:push=…`; hay que usar `'scripts["db:push"]=…'`. Ya está corregido arriba.
+- Decisión 6: el 404 dentro de `<Suspense>` puede responder 200 con `noindex`. Ya está precisada arriba.
+- React parte el HTML con `<!-- -->` cuando mezcla texto y expresiones. Los `grep` de verificación buscan solo la parte fija.
+- Para el plan 5: agregar `src/app/robots.ts` (Lighthouse SEO).
