@@ -28,6 +28,18 @@ describe('unexpectedFindings', () => {
     expect(unexpectedFindings(results, ALLOWLIST)).toEqual([])
   })
 
+  it('drops a project-level finding allowlisted by entity', () => {
+    const results = [{ name: 'auth_leaked_password_protection', level: 'WARN', metadata: { entity: 'Auth', type: 'auth' } }]
+    const allowlist = [{ lint: 'auth_leaked_password_protection', entity: 'Auth', reason: 'Pro plan only' }]
+    expect(unexpectedFindings(results, allowlist)).toEqual([])
+  })
+
+  it('does not let an entity entry cover a function finding of the same lint', () => {
+    const results = [finding('auth_leaked_password_protection', 'WARN', 'public', 'something')]
+    const allowlist = [{ lint: 'auth_leaked_password_protection', entity: 'Auth', reason: 'Pro plan only' }]
+    expect(unexpectedFindings(results, allowlist)).toHaveLength(1)
+  })
+
   it('accepts a missing or empty results list', () => {
     expect(unexpectedFindings(undefined, ALLOWLIST)).toEqual([])
     expect(unexpectedFindings([], [])).toEqual([])

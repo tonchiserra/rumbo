@@ -23,5 +23,10 @@
     "lint": "authenticated_security_definer_function_executable",
     "function": "public.claim_invitation",
     "reason": "Intentional (spec 9.3): a signed-in user claims a driver profile. Checks auth.uid(), rate-limits failed attempts and records every attempt; anon cannot execute it."
+  },
+  {
+    "lint": "auth_leaked_password_protection",
+    "entity": "Auth",
+    "reason": "Leaked password protection (HaveIBeenPwned) is only available on Supabase Pro; the project is on the free plan. Mitigation: Auth enforces a minimum password length and character mix, and the sign-up form validates the same rules. Revisit when moving to Pro."
   }
 ]

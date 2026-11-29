@@ -9,7 +9,13 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL, trace: 'on-first-retry' },
+  use: {
+    baseURL,
+    // The repo is public and CI uploads the report when a test fails: traces would carry the
+    // session cookies of the E2E users (including the admin). CI keeps screenshots only.
+    trace: process.env.CI ? 'off' : 'on-first-retry',
+    screenshot: 'only-on-failure',
+  },
   // Mobile first: the E2E tests run on an emulated phone.
   projects: [{ name: 'mobile', use: { ...devices['Pixel 7'] } }],
   webServer: {
