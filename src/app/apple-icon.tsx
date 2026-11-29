@@ -1,8 +1,8 @@
-import { dibujarIcono } from '@/lib/config/icono'
+import { drawIcon } from '@/lib/config/icon'
 
 export const size = { width: 180, height: 180 }
 export const contentType = 'image/png'
 
 export default function AppleIcon() {
-  return dibujarIcono(180)
+  return drawIcon(180)
 }

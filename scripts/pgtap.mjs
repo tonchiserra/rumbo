@@ -1,54 +1,54 @@
-// Corre los tests pgTAP de supabase/tests contra la base de DESARROLLO en la nube.
-// Uso: pnpm db:test [filtro...]   (ej.: pnpm db:test 02 04)
+// Runs the pgTAP tests in supabase/tests against the cloud DEVELOPMENT database.
+// Usage: pnpm db:test [filter...]   (e.g. pnpm db:test 02 04)
 import { readdirSync, readFileSync } from 'node:fs'
-import { conectarDesarrollo } from './lib/conexion.mjs'
-import { analizarTap, extraerLineasTap, verificarAislamiento } from './lib/tap.mjs'
+import { connectDev } from './lib/connection.mjs'
+import { checkIsolation, extractTapLines, parseTap } from './lib/tap.mjs'
 
-const DIRECTORIO = new URL('../supabase/tests/', import.meta.url)
-const filtros = process.argv.slice(2)
+const DIRECTORY = new URL('../supabase/tests/', import.meta.url)
+const filters = process.argv.slice(2)
 
-const archivos = readdirSync(DIRECTORIO)
-  .filter((archivo) => archivo.endsWith('_test.sql'))
-  .filter((archivo) => filtros.length === 0 || filtros.some((filtro) => archivo.includes(filtro)))
+const files = readdirSync(DIRECTORY)
+  .filter((file) => file.endsWith('_test.sql'))
+  .filter((file) => filters.length === 0 || filters.some((filter) => file.includes(filter)))
   .sort()
 
-if (archivos.length === 0) {
-  console.error('No hay archivos de test que coincidan.')
+if (files.length === 0) {
+  console.error('No test files match.')
   process.exit(1)
 }
 
-let totalPasaron = 0
-let archivosConFallas = 0
+let totalPassed = 0
+let filesWithFailures = 0
 
-for (const archivo of archivos) {
-  const sql = readFileSync(new URL(archivo, DIRECTORIO), 'utf8')
-  const problema = verificarAislamiento(sql)
-  if (problema) {
-    archivosConFallas++
-    console.error(`✗ ${archivo}: ${problema}`)
+for (const file of files) {
+  const sql = readFileSync(new URL(file, DIRECTORY), 'utf8')
+  const problem = checkIsolation(sql)
+  if (problem) {
+    filesWithFailures++
+    console.error(`✗ ${file}: ${problem}`)
     continue
   }
 
-  const cliente = await conectarDesarrollo()
+  const client = await connectDev()
   try {
-    const resumen = analizarTap(extraerLineasTap(await cliente.query(sql)))
-    totalPasaron += resumen.pasaron
-    if (resumen.ok) {
-      console.log(`✓ ${archivo}: ${resumen.pasaron}/${resumen.plan}`)
+    const summary = parseTap(extractTapLines(await client.query(sql)))
+    totalPassed += summary.passed
+    if (summary.ok) {
+      console.log(`✓ ${file}: ${summary.passed}/${summary.plan}`)
     } else {
-      archivosConFallas++
-      console.error(`✗ ${archivo}: ${resumen.pasaron}/${resumen.plan ?? '?'}`)
-      for (const falla of resumen.fallaron) console.error(`    not ok ${falla.numero} - ${falla.descripcion}`)
-      for (const diagnostico of resumen.diagnosticos) console.error(`    ${diagnostico}`)
+      filesWithFailures++
+      console.error(`✗ ${file}: ${summary.passed}/${summary.plan ?? '?'}`)
+      for (const failure of summary.failed) console.error(`    not ok ${failure.number} - ${failure.description}`)
+      for (const diagnostic of summary.diagnostics) console.error(`    ${diagnostic}`)
     }
   } catch (error) {
-    archivosConFallas++
-    console.error(`✗ ${archivo}: ${error instanceof Error ? error.message : String(error)}`)
-    await cliente.query('rollback').catch(() => {})
+    filesWithFailures++
+    console.error(`✗ ${file}: ${error instanceof Error ? error.message : String(error)}`)
+    await client.query('rollback').catch(() => {})
   } finally {
-    await cliente.end()
+    await client.end()
   }
 }
 
-console.log(`\n${totalPasaron} tests en verde, ${archivosConFallas} archivo(s) con fallas.`)
-process.exit(archivosConFallas === 0 ? 0 : 1)
+console.log(`\n${totalPassed} tests passed, ${filesWithFailures} file(s) with failures.`)
+process.exit(filesWithFailures === 0 ? 0 : 1)

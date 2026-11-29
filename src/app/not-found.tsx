@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-export default function NoEncontradoGlobal() {
+export default function GlobalNotFound() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center p-6">
       <h1 className="text-xl font-semibold">No encontramos esta página</h1>

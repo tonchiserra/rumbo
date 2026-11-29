@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next'
-import { LOCALIDAD_POR_DEFECTO } from './src/lib/config/app'
-import { cabecerasSeguridad } from './src/lib/config/seguridad'
+import { DEFAULT_TOWN } from './src/lib/config/app'
+import { securityHeaders } from './src/lib/config/security'
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -12,16 +12,16 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   async redirects() {
-    // Temporal (307): cuando haya más localidades, `/` va a ser un selector.
-    return [{ source: '/', destination: `/${LOCALIDAD_POR_DEFECTO}`, permanent: false }]
+    // Temporary (307): once there are more towns, `/` becomes a town picker.
+    return [{ source: '/', destination: `/${DEFAULT_TOWN}`, permanent: false }]
   },
   async headers() {
     return [
       {
         source: '/:path*',
-        headers: cabecerasSeguridad({
+        headers: securityHeaders({
           supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321',
-          desarrollo: process.env.NODE_ENV !== 'production',
+          development: process.env.NODE_ENV !== 'production',
         }),
       },
     ]

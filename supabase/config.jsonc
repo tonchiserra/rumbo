@@ -26,7 +26,7 @@
     // without explicit GRANTs, matching the cloud default. Set to `false` to require explicit GRANTs
     // instead. Left unset, a fresh project falls back to `true`.
     // "auto_expose_new_tables": true,
-    // Igual que en Supabase hospedado desde 2026-10-30: las tablas nuevas NO se exponen solas.
+    // Same as hosted Supabase since 2026-10-30: new tables are NOT exposed automatically.
     "auto_expose_new_tables": false,
 
     "tls": {
@@ -255,7 +255,7 @@
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      // Solo para usuarios de prueba de los tests E2E en local. En staging y producción va deshabilitado (plan 5).
+      // Only for the E2E test users locally. It is disabled in staging and production (plan 5).
       "enabled": true,
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.

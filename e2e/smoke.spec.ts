@@ -1,23 +1,23 @@
 import { expect, test } from '@playwright/test'
 
-test('la portada redirige a la localidad y responde con las cabeceras de seguridad', async ({ page }) => {
-  const respuesta = await page.goto('/')
+test('the root redirects to the town and responds with the security headers', async ({ page }) => {
+  const response = await page.goto('/')
   await expect(page).toHaveURL(/\/totoras$/)
-  expect(respuesta?.status()).toBe(200)
+  expect(response?.status()).toBe(200)
 
-  const cabeceras = respuesta?.headers() ?? {}
-  expect(cabeceras['content-security-policy']).toContain("frame-ancestors 'none'")
-  expect(cabeceras['content-security-policy']).toContain("object-src 'none'")
-  expect(cabeceras['x-content-type-options']).toBe('nosniff')
-  expect(cabeceras['referrer-policy']).toBe('strict-origin-when-cross-origin')
-  expect(cabeceras['x-powered-by']).toBeUndefined()
+  const headers = response?.headers() ?? {}
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(headers['content-security-policy']).toContain("object-src 'none'")
+  expect(headers['x-content-type-options']).toBe('nosniff')
+  expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin')
+  expect(headers['x-powered-by']).toBeUndefined()
 })
 
-test('la CSP no bloquea los scripts de Next ni la conexión a Supabase', async ({ page }) => {
-  const violaciones: string[] = []
-  page.on('console', (mensaje) => {
-    if (mensaje.type() === 'error' && mensaje.text().includes('Content Security Policy')) {
-      violaciones.push(mensaje.text())
+test('the CSP does not block the Next scripts or the connection to Supabase', async ({ page }) => {
+  const violations: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('Content Security Policy')) {
+      violations.push(message.text())
     }
   })
 
@@ -25,10 +25,10 @@ test('la CSP no bloquea los scripts de Next ni la conexión a Supabase', async (
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.waitForLoadState('networkidle')
 
-  expect(violaciones).toEqual([])
+  expect(violations).toEqual([])
 })
 
-test('una localidad que no existe muestra "no encontrado"', async ({ page }) => {
+test('a town that does not exist shows "not found"', async ({ page }) => {
   await page.goto('/no-existe')
   await expect(page.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible()
 })

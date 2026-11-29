@@ -23,251 +23,251 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "conductor_servicios": {
+            "availabilities": {
                   Row: {
-                    "conductor_id": string,"servicio_id": string
+                    "available_until": string,"driver_id": string,"town_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "conductor_id": string,"servicio_id": string
+                    "available_until": string,"driver_id": string,"town_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "conductor_id"?: string,"servicio_id"?: string
+                    "available_until"?: string,"driver_id"?: string,"town_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "conductor_servicios_conductor_id_fkey"
-      columns: ["conductor_id"]
+      foreignKeyName: "availabilities_driver_fk"
+      columns: ["driver_id","town_id"]
 isOneToOne: false
-      referencedRelation: "conductores"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "conductor_servicios_servicio_id_fkey"
-      columns: ["servicio_id"]
-isOneToOne: false
-      referencedRelation: "servicios"
-      referencedColumns: ["id"]
+      referencedRelation: "drivers"
+      referencedColumns: ["id","town_id"]
     }
                   ]
-                },"conductores": {
+                },"claim_attempts": {
                   Row: {
-                    "bio": string | null,"consentimiento_at": string | null,"created_at": string,"estado": Database["public"]['Enums']["estado_conductor"],"foto_path": string | null,"id": string,"localidad_id": string,"nombre": string,"origen": Database["public"]['Enums']["origen_conductor"],"slug": string,"telefono": string,"updated_at": string,"user_id": string | null,"vehiculo_color": string | null,"vehiculo_lugares": number | null,"vehiculo_marca": string | null,"vehiculo_modelo": string | null,"visible": boolean,"whatsapp": string | null
+                    "created_at": string,"id": number,"succeeded": boolean,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bio"?: string | null,"consentimiento_at"?: string | null,"created_at"?: string,"estado"?: Database["public"]['Enums']["estado_conductor"],"foto_path"?: string | null,"id"?: string,"localidad_id": string,"nombre": string,"origen"?: Database["public"]['Enums']["origen_conductor"],"slug": string,"telefono": string,"updated_at"?: string,"user_id"?: string | null,"vehiculo_color"?: string | null,"vehiculo_lugares"?: number | null,"vehiculo_marca"?: string | null,"vehiculo_modelo"?: string | null,"visible"?: boolean,"whatsapp"?: string | null
+                    "created_at"?: string,"id"?: never,"succeeded": boolean,"user_id": string
                   }
                   Update: {
-                    "bio"?: string | null,"consentimiento_at"?: string | null,"created_at"?: string,"estado"?: Database["public"]['Enums']["estado_conductor"],"foto_path"?: string | null,"id"?: string,"localidad_id"?: string,"nombre"?: string,"origen"?: Database["public"]['Enums']["origen_conductor"],"slug"?: string,"telefono"?: string,"updated_at"?: string,"user_id"?: string | null,"vehiculo_color"?: string | null,"vehiculo_lugares"?: number | null,"vehiculo_marca"?: string | null,"vehiculo_modelo"?: string | null,"visible"?: boolean,"whatsapp"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "conductores_localidad_id_fkey"
-      columns: ["localidad_id"]
-isOneToOne: false
-      referencedRelation: "localidades"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"destinos": {
-                  Row: {
-                    "created_at": string,"id": string,"localidad_id": string,"nombre": string,"orden": number,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"id"?: string,"localidad_id": string,"nombre": string,"orden"?: number,"updated_at"?: string
-                  }
-                  Update: {
-                    "created_at"?: string,"id"?: string,"localidad_id"?: string,"nombre"?: string,"orden"?: number,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "destinos_localidad_id_fkey"
-      columns: ["localidad_id"]
-isOneToOne: false
-      referencedRelation: "localidades"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"disponibilidades": {
-                  Row: {
-                    "conductor_id": string,"hasta": string,"localidad_id": string,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "conductor_id": string,"hasta": string,"localidad_id": string,"updated_at"?: string
-                  }
-                  Update: {
-                    "conductor_id"?: string,"hasta"?: string,"localidad_id"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "disponibilidades_conductor_fk"
-      columns: ["conductor_id","localidad_id"]
-isOneToOne: false
-      referencedRelation: "conductores"
-      referencedColumns: ["id","localidad_id"]
-    }
-                  ]
-                },"intentos_reclamo": {
-                  Row: {
-                    "creado_at": string,"exitoso": boolean,"id": number,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "creado_at"?: string,"exitoso": boolean,"id"?: never,"user_id": string
-                  }
-                  Update: {
-                    "creado_at"?: string,"exitoso"?: boolean,"id"?: never,"user_id"?: string
+                    "created_at"?: string,"id"?: never,"succeeded"?: boolean,"user_id"?: string
                   }
                   Relationships: [
                     
                   ]
-                },"invitaciones": {
+                },"destinations": {
                   Row: {
-                    "conductor_id": string,"creado_por": string | null,"created_at": string,"expira_at": string,"id": string,"token_hash": string,"usado_at": string | null
+                    "created_at": string,"id": string,"name": string,"sort_order": number,"town_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "conductor_id": string,"creado_por"?: string | null,"created_at"?: string,"expira_at": string,"id"?: string,"token_hash": string,"usado_at"?: string | null
+                    "created_at"?: string,"id"?: string,"name": string,"sort_order"?: number,"town_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "conductor_id"?: string,"creado_por"?: string | null,"created_at"?: string,"expira_at"?: string,"id"?: string,"token_hash"?: string,"usado_at"?: string | null
+                    "created_at"?: string,"id"?: string,"name"?: string,"sort_order"?: number,"town_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "invitaciones_conductor_id_fkey"
-      columns: ["conductor_id"]
+      foreignKeyName: "destinations_town_id_fkey"
+      columns: ["town_id"]
 isOneToOne: false
-      referencedRelation: "conductores"
+      referencedRelation: "towns"
       referencedColumns: ["id"]
     }
                   ]
-                },"localidades": {
+                },"driver_services": {
                   Row: {
-                    "activa": boolean,"created_at": string,"id": string,"inicio_turno_dia": string,"inicio_turno_noche": string,"nombre": string,"provincia": string,"slug": string,"updated_at": string,"zona_horaria": string
+                    "driver_id": string,"service_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activa"?: boolean,"created_at"?: string,"id"?: string,"inicio_turno_dia"?: string,"inicio_turno_noche"?: string,"nombre": string,"provincia": string,"slug": string,"updated_at"?: string,"zona_horaria"?: string
+                    "driver_id": string,"service_id": string
                   }
                   Update: {
-                    "activa"?: boolean,"created_at"?: string,"id"?: string,"inicio_turno_dia"?: string,"inicio_turno_noche"?: string,"nombre"?: string,"provincia"?: string,"slug"?: string,"updated_at"?: string,"zona_horaria"?: string
+                    "driver_id"?: string,"service_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "driver_services_driver_id_fkey"
+      columns: ["driver_id"]
+isOneToOne: false
+      referencedRelation: "drivers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "driver_services_service_id_fkey"
+      columns: ["service_id"]
+isOneToOne: false
+      referencedRelation: "services"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"drivers": {
+                  Row: {
+                    "bio": string | null,"consented_at": string | null,"created_at": string,"id": string,"name": string,"phone": string,"photo_path": string | null,"slug": string,"source": Database["public"]['Enums']["driver_source"],"status": Database["public"]['Enums']["driver_status"],"town_id": string,"updated_at": string,"user_id": string | null,"vehicle_color": string | null,"vehicle_make": string | null,"vehicle_model": string | null,"vehicle_seats": number | null,"visible": boolean,"whatsapp": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bio"?: string | null,"consented_at"?: string | null,"created_at"?: string,"id"?: string,"name": string,"phone": string,"photo_path"?: string | null,"slug": string,"source"?: Database["public"]['Enums']["driver_source"],"status"?: Database["public"]['Enums']["driver_status"],"town_id": string,"updated_at"?: string,"user_id"?: string | null,"vehicle_color"?: string | null,"vehicle_make"?: string | null,"vehicle_model"?: string | null,"vehicle_seats"?: number | null,"visible"?: boolean,"whatsapp"?: string | null
+                  }
+                  Update: {
+                    "bio"?: string | null,"consented_at"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"phone"?: string,"photo_path"?: string | null,"slug"?: string,"source"?: Database["public"]['Enums']["driver_source"],"status"?: Database["public"]['Enums']["driver_status"],"town_id"?: string,"updated_at"?: string,"user_id"?: string | null,"vehicle_color"?: string | null,"vehicle_make"?: string | null,"vehicle_model"?: string | null,"vehicle_seats"?: number | null,"visible"?: boolean,"whatsapp"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "drivers_town_id_fkey"
+      columns: ["town_id"]
+isOneToOne: false
+      referencedRelation: "towns"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"duty_shifts": {
+                  Row: {
+                    "created_at": string,"date": string,"driver_id": string,"id": string,"period": Database["public"]['Enums']["shift_period"],"town_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"date": string,"driver_id": string,"id"?: string,"period": Database["public"]['Enums']["shift_period"],"town_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"date"?: string,"driver_id"?: string,"id"?: string,"period"?: Database["public"]['Enums']["shift_period"],"town_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "duty_shifts_driver_fk"
+      columns: ["driver_id","town_id"]
+isOneToOne: false
+      referencedRelation: "drivers"
+      referencedColumns: ["id","town_id"]
+    },{
+      foreignKeyName: "duty_shifts_town_id_fkey"
+      columns: ["town_id"]
+isOneToOne: false
+      referencedRelation: "towns"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fares": {
+                  Row: {
+                    "created_at": string,"destination_id": string,"driver_id": string | null,"id": string,"note": string | null,"price": number,"town_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"destination_id": string,"driver_id"?: string | null,"id"?: string,"note"?: string | null,"price": number,"town_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"destination_id"?: string,"driver_id"?: string | null,"id"?: string,"note"?: string | null,"price"?: number,"town_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fares_destination_fk"
+      columns: ["destination_id","town_id"]
+isOneToOne: false
+      referencedRelation: "destinations"
+      referencedColumns: ["id","town_id"]
+    },{
+      foreignKeyName: "fares_driver_fk"
+      columns: ["driver_id","town_id"]
+isOneToOne: false
+      referencedRelation: "drivers"
+      referencedColumns: ["id","town_id"]
+    },{
+      foreignKeyName: "fares_town_id_fkey"
+      columns: ["town_id"]
+isOneToOne: false
+      referencedRelation: "towns"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invitations": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"driver_id": string,"expires_at": string,"id": string,"token_hash": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"driver_id": string,"expires_at": string,"id"?: string,"token_hash": string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"driver_id"?: string,"expires_at"?: string,"id"?: string,"token_hash"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invitations_driver_id_fkey"
+      columns: ["driver_id"]
+isOneToOne: false
+      referencedRelation: "drivers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"id": string,"role": Database["public"]['Enums']["user_role"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Relationships: [
                     
                   ]
-                },"perfiles": {
+                },"services": {
                   Row: {
-                    "created_at": string,"id": string,"rol": Database["public"]['Enums']["rol_usuario"],"updated_at": string
+                    "created_at": string,"icon": string | null,"id": string,"name": string,"slug": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"rol"?: Database["public"]['Enums']["rol_usuario"],"updated_at"?: string
+                    "created_at"?: string,"icon"?: string | null,"id"?: string,"name": string,"slug": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"rol"?: Database["public"]['Enums']["rol_usuario"],"updated_at"?: string
+                    "created_at"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"slug"?: string
                   }
                   Relationships: [
                     
                   ]
-                },"servicios": {
+                },"shared_rides": {
                   Row: {
-                    "created_at": string,"icono": string | null,"id": string,"nombre": string,"slug": string
+                    "available_seats": number,"created_at": string,"departs_at": string,"destination": string,"driver_id": string,"id": string,"meeting_point": string | null,"notes": string | null,"origin": string,"price_per_person": number,"status": Database["public"]['Enums']["ride_status"],"total_seats": number,"town_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"icono"?: string | null,"id"?: string,"nombre": string,"slug": string
+                    "available_seats": number,"created_at"?: string,"departs_at": string,"destination": string,"driver_id": string,"id"?: string,"meeting_point"?: string | null,"notes"?: string | null,"origin": string,"price_per_person": number,"status"?: Database["public"]['Enums']["ride_status"],"total_seats": number,"town_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"icono"?: string | null,"id"?: string,"nombre"?: string,"slug"?: string
+                    "available_seats"?: number,"created_at"?: string,"departs_at"?: string,"destination"?: string,"driver_id"?: string,"id"?: string,"meeting_point"?: string | null,"notes"?: string | null,"origin"?: string,"price_per_person"?: number,"status"?: Database["public"]['Enums']["ride_status"],"total_seats"?: number,"town_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shared_rides_driver_fk"
+      columns: ["driver_id","town_id"]
+isOneToOne: false
+      referencedRelation: "drivers"
+      referencedColumns: ["id","town_id"]
+    },{
+      foreignKeyName: "shared_rides_town_id_fkey"
+      columns: ["town_id"]
+isOneToOne: false
+      referencedRelation: "towns"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"towns": {
+                  Row: {
+                    "active": boolean,"created_at": string,"day_shift_start": string,"id": string,"name": string,"night_shift_start": string,"province": string,"slug": string,"time_zone": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"day_shift_start"?: string,"id"?: string,"name": string,"night_shift_start"?: string,"province": string,"slug": string,"time_zone"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"day_shift_start"?: string,"id"?: string,"name"?: string,"night_shift_start"?: string,"province"?: string,"slug"?: string,"time_zone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
-                  ]
-                },"tarifas": {
-                  Row: {
-                    "actualizado_at": string,"conductor_id": string | null,"created_at": string,"destino_id": string,"id": string,"localidad_id": string,"nota": string | null,"precio": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "actualizado_at"?: string,"conductor_id"?: string | null,"created_at"?: string,"destino_id": string,"id"?: string,"localidad_id": string,"nota"?: string | null,"precio": number
-                  }
-                  Update: {
-                    "actualizado_at"?: string,"conductor_id"?: string | null,"created_at"?: string,"destino_id"?: string,"id"?: string,"localidad_id"?: string,"nota"?: string | null,"precio"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "tarifas_conductor_fk"
-      columns: ["conductor_id","localidad_id"]
-isOneToOne: false
-      referencedRelation: "conductores"
-      referencedColumns: ["id","localidad_id"]
-    },{
-      foreignKeyName: "tarifas_destino_fk"
-      columns: ["destino_id","localidad_id"]
-isOneToOne: false
-      referencedRelation: "destinos"
-      referencedColumns: ["id","localidad_id"]
-    },{
-      foreignKeyName: "tarifas_localidad_id_fkey"
-      columns: ["localidad_id"]
-isOneToOne: false
-      referencedRelation: "localidades"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"turnos_guardia": {
-                  Row: {
-                    "conductor_id": string,"created_at": string,"fecha": string,"franja": Database["public"]['Enums']["franja_turno"],"id": string,"localidad_id": string,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "conductor_id": string,"created_at"?: string,"fecha": string,"franja": Database["public"]['Enums']["franja_turno"],"id"?: string,"localidad_id": string,"updated_at"?: string
-                  }
-                  Update: {
-                    "conductor_id"?: string,"created_at"?: string,"fecha"?: string,"franja"?: Database["public"]['Enums']["franja_turno"],"id"?: string,"localidad_id"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "turnos_guardia_conductor_fk"
-      columns: ["conductor_id","localidad_id"]
-isOneToOne: false
-      referencedRelation: "conductores"
-      referencedColumns: ["id","localidad_id"]
-    },{
-      foreignKeyName: "turnos_guardia_localidad_id_fkey"
-      columns: ["localidad_id"]
-isOneToOne: false
-      referencedRelation: "localidades"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"viajes_compartidos": {
-                  Row: {
-                    "conductor_id": string,"created_at": string,"destino": string,"estado": Database["public"]['Enums']["estado_viaje"],"id": string,"localidad_id": string,"lugares_libres": number,"lugares_total": number,"notas": string | null,"origen": string,"precio_por_persona": number,"punto_encuentro": string | null,"sale_at": string,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "conductor_id": string,"created_at"?: string,"destino": string,"estado"?: Database["public"]['Enums']["estado_viaje"],"id"?: string,"localidad_id": string,"lugares_libres": number,"lugares_total": number,"notas"?: string | null,"origen": string,"precio_por_persona": number,"punto_encuentro"?: string | null,"sale_at": string,"updated_at"?: string
-                  }
-                  Update: {
-                    "conductor_id"?: string,"created_at"?: string,"destino"?: string,"estado"?: Database["public"]['Enums']["estado_viaje"],"id"?: string,"localidad_id"?: string,"lugares_libres"?: number,"lugares_total"?: number,"notas"?: string | null,"origen"?: string,"precio_por_persona"?: number,"punto_encuentro"?: string | null,"sale_at"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "viajes_compartidos_localidad_id_fkey"
-      columns: ["localidad_id"]
-isOneToOne: false
-      referencedRelation: "localidades"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "viajes_conductor_fk"
-      columns: ["conductor_id","localidad_id"]
-isOneToOne: false
-      referencedRelation: "conductores"
-      referencedColumns: ["id","localidad_id"]
-    }
                   ]
                 }
           }
@@ -275,25 +275,25 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "crear_invitacion":
-{ Args: { "p_conductor_id": string }; Returns: string
-                           },
-"reclamar_invitacion":
+            "claim_invitation":
 { Args: { "p_token": string }; Returns: string
                            },
-"turnos_publicos":
-{ Args: { "p_desde": string,"p_hasta": string,"p_localidad_slug": string }; Returns: {
-              "conductor_id": string,"fecha": string,"foto_path": string,"franja": Database["public"]['Enums']["franja_turno"],"nombre": string,"slug": string,"telefono": string,"whatsapp": string
+"create_invitation":
+{ Args: { "p_driver_id": string }; Returns: string
+                           },
+"preview_invitation":
+{ Args: { "p_token": string }; Returns: {
+              "driver_id": string,"name": string,"photo_path": string,"town": string
             }[]
                            },
-"ver_invitacion":
-{ Args: { "p_token": string }; Returns: {
-              "conductor_id": string,"foto_path": string,"localidad": string,"nombre": string
+"public_duty_shifts":
+{ Args: { "p_from": string,"p_to": string,"p_town_slug": string }; Returns: {
+              "date": string,"driver_id": string,"name": string,"period": Database["public"]['Enums']["shift_period"],"phone": string,"photo_path": string,"slug": string,"whatsapp": string
             }[]
                            }
           }
           Enums: {
-            "estado_conductor": "pendiente"|"activo"|"suspendido","estado_viaje": "publicado"|"cancelado","franja_turno": "dia"|"noche","origen_conductor": "admin"|"registro","rol_usuario": "conductor"|"admin"
+            "driver_source": "admin"|"signup","driver_status": "pending"|"active"|"suspended","ride_status": "published"|"cancelled","shift_period": "day"|"night","user_role": "driver"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -413,7 +413,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "estado_conductor": ["pendiente", "activo", "suspendido"],"estado_viaje": ["publicado", "cancelado"],"franja_turno": ["dia", "noche"],"origen_conductor": ["admin", "registro"],"rol_usuario": ["conductor", "admin"]
+            "driver_source": ["admin", "signup"],"driver_status": ["pending", "active", "suspended"],"ride_status": ["published", "cancelled"],"shift_period": ["day", "night"],"user_role": ["driver", "admin"]
           }
         }
 } as const
