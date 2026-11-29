@@ -3917,3 +3917,13 @@ Anotar cualquier desvío en la sección "Notas para el plan 2" de abajo y commit
   - El `<ViewTransition>` de página va en `page.tsx`, no en `layout.tsx`.
 - **Vitest con componentes:** agregar `@vitejs/plugin-react` y `jsdom`. Los Server Components async se prueban con E2E.
 - **Fecha actual:** antes de `new Date()` fuera de un caché, llamar a `io()` de `next/cache`, dentro de `<Suspense>`.
+
+## Agregado durante la ejecución: endurecimiento de permisos
+
+La revisión de seguridad de las tareas 6 a 11 encontró que Supabase otorga por defecto `TRUNCATE`, `REFERENCES`, `TRIGGER` y `MAINTAIN` a `anon`, `authenticated` y `service_role` en las tablas nuevas de `public`, aunque `auto_expose_new_tables` esté en `false`. `TRUNCATE` ignora RLS. Se corrigió con la migración `*_endurecer_permisos.sql` y el test `06_permisos_test.sql` (6 tests; 113 en total). También se revocó el uso de secuencias de `public` a `anon` y `authenticated`.
+
+Pendientes anotados para planes siguientes:
+- **Performance:** los advisors marcan `multiple_permissive_policies` (WARN) y FKs compuestas sin índice propio (INFO). Con el volumen del MVP no impactan. Revisar en el plan 5 con datos reales.
+- **Tipos generados:** `reclamar_invitacion` y los campos `slug` y `foto_path` de `turnos_publicos` pueden ser `null` aunque el tipo diga `string`. Manejarlo en los planes 2 y 3.
+- **Autoregistro (plan 3):** el slug lo genera el servidor (`slugify` + `slugUnico`), no el usuario.
+- **Despliegue (plan 5):** el build debe fallar si falta `NEXT_PUBLIC_SUPABASE_URL`. Si no, la CSP apunta a localhost y bloquea Supabase.
