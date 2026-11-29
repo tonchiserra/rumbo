@@ -23,7 +23,7 @@ Mobile-first web app for local taxi services ("remises") in small towns, startin
   - `pnpm db:push`: applies migrations (`--dry-run` to list them, `--yes` to confirm).
   - `pnpm db:seed`: reloads the fake data (truncates first). With `E2E_PASSWORD` in `.env.db` it also creates the E2E test users (`admin@test.local`, `ana@test.local`, `new@test.local`).
   - `pnpm db:test`: pgTAP tests with our own runner (`scripts/pgtap.mjs`), no Docker.
-  - `pnpm db:advisors`: security advisors; fails on any WARN/ERROR not listed, with a reason, in `supabase/advisors-allowlist.json`.
+  - `pnpm db:advisors`: security and performance advisors; fails on any WARN/ERROR not listed, with a reason, in `supabase/advisors-allowlist.json` (key `object`: a function or a table, or `entity` for a project-level setting such as `Auth`).
   - `pnpm db:verify`: read-only privilege checks (`supabase/checks/privileges.sql`). The production workflow runs the same file against production.
   - `pnpm db:types`: regenerates `src/lib/supabase/database.types.ts` from the development project.
   - Auth settings of the development project are code in `supabase/config.jsonc` (it only declares what we manage). Review `pnpm exec supabase config diff --remote=<SUPABASE_DEV_REF>` before `pnpm exec supabase config push --remote=<SUPABASE_DEV_REF> --yes`, then run `pnpm db:advisors`.
