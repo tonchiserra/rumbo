@@ -268,7 +268,7 @@ El token solo viaja en el link.
 
 ## 12. Seguridad
 - **Headers:** CSP, HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictiva y `frame-ancestors 'none'`.
-- **CSP (verificado con Next 16.4.6):** la CSP con nonce obliga a renderizar de forma dinámica y es incompatible con PPR/`cacheComponents`. La variante con SRI no cubre los scripts inline que genera Next. La opción compatible con el caché es una CSP estática con `script-src 'self' 'unsafe-inline'`, más `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'` y `connect-src` limitado a Supabase. **Pendiente de confirmación del usuario** (ver plan 1).
+- **CSP (verificado con Next 16.4.6):** la CSP con nonce obliga a renderizar de forma dinámica y es incompatible con PPR/`cacheComponents`. La variante con SRI no cubre los scripts inline que genera Next. La opción compatible con el caché es una CSP estática con `script-src 'self' 'unsafe-inline'`, más `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'` y `connect-src` limitado a Supabase. **Decisión del usuario (2026-11-29): CSP estática compatible con el caché.**
 - **Datos:** Zod en toda entrada del servidor. RLS en todas las tablas, con tests (sección 13).
 - **Archivos:** las fotos se validan por tipo (solo imágenes) y tamaño (máx. 2 MB). El cliente las reduce a unos 512 px en WebP antes de subir.
 - **Clave secreta:** la clave secreta de Supabase nunca se usa en runtime. La publishable key es la única expuesta al navegador.

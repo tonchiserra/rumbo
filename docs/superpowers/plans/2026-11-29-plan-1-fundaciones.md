@@ -3623,7 +3623,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   - `cabecerasSeguridad(opciones: OpcionesSeguridad): Cabecera[]`
   - El script `test:e2e`.
 
-> **Decisión pendiente del usuario (spec, sección 12):** la CSP de este paso usa `script-src 'self' 'unsafe-inline'`, la única variante compatible con el caché de Next 16 que verificamos. Si el usuario prefiere CSP con nonce (todas las páginas dinámicas), se cambia en el plan 5.
+> **Decisión del usuario (2026-11-29, spec sección 12):** CSP estática con `script-src 'self' 'unsafe-inline'`, compatible con el caché de Next 16. No se usa nonce.
 
 - [ ] **Paso 1: Escribir los tests de las cabeceras**
 
