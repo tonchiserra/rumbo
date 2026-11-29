@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { AdminDriver } from '@/lib/admin/mappers'
 import type { Town } from '@/lib/data/types'
+import { whatsAppNumber } from '@/lib/domain/contact'
 import { driverBadges } from '@/lib/domain/driver-admin'
 import { longDate } from '@/lib/domain/format'
 import { formatPhone } from '@/lib/domain/phone'
@@ -44,7 +45,11 @@ export function AdminDriverCard({ driver, town }: { driver: AdminDriver; town: T
           visible: driver.visible,
           consentedAt: driver.consentedAt,
           hasAccount: driver.hasAccount,
+          invitationExpiresAt: driver.invitationExpiresAt,
         }}
+        whatsappNumber={whatsAppNumber(driver)}
+        townName={town.name}
+        timeZone={town.config.timeZone}
       />
     </article>
   )
