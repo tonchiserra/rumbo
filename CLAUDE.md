@@ -26,6 +26,7 @@ Mobile-first web app for local taxi services ("remises") in small towns, startin
   - `pnpm db:advisors`: security advisors; fails on any WARN/ERROR not listed, with a reason, in `supabase/advisors-allowlist.json`.
   - `pnpm db:verify`: read-only privilege checks (`supabase/checks/privileges.sql`). The production workflow runs the same file against production.
   - `pnpm db:types`: regenerates `src/lib/supabase/database.types.ts` from the development project.
+  - Auth settings of the development project are code in `supabase/config.jsonc` (it only declares what we manage). Review `pnpm exec supabase config diff --remote=<SUPABASE_DEV_REF>` before `pnpm exec supabase config push --remote=<SUPABASE_DEV_REF> --yes`, then run `pnpm db:advisors`.
   - `pnpm env:local`: writes `.env.local` with the URL and the publishable key.
   - Every script refuses to run against any project other than development.
 - `pnpm test:e2e`: Playwright. **Runs only in CI (GitHub Actions)**: browsers are deliberately not installed on this Mac (low disk space). Never run `playwright install` locally.

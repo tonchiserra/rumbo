@@ -1,11 +1,13 @@
 # Plan 3: Sign-in and driver dashboard (implementation)
 
+> **Update (2026-11-29):** sign-in is native Supabase **email + password**, not Google (user decision, spec 9.1). Tasks 5 and 6 are replaced by what the section "Update (2026-11-29)" right before task 5 describes; read it first. Everything below that still mentions Google, `signInWithGoogle`, `GoogleSignIn`, `/auth/callback` or the `rumbo-return-to` cookie follows that section instead.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Before writing Next.js code, read the guide named in the task under `node_modules/next/dist/docs/` (`AGENTS.md`). Before touching SQL, load the `supabase` and `supabase-postgres-best-practices` skills.
 
-**Goal:** drivers sign in with Google, self-register or claim the profile the admin created for them, and run their own dashboard: availability, profile and photo, fares, shared rides and duty shifts. Every change shows on the public site right away.
+**Goal:** drivers sign in with email and password, self-register or claim the profile the admin created for them, and run their own dashboard: availability, profile and photo, fares, shared rides and duty shifts. Every change shows on the public site right away.
 
 **Architecture:**
-- Supabase Auth with Google OAuth (PKCE). The sign-in starts in a Server Action (`signInWithGoogle`), Google returns to the route handler `/auth/callback`, which exchanges the code and redirects by case (spec 6).
+- Supabase Auth with email + password (update before task 5). The sign-in is a Server Action (`signInWithEmail`) that redirects by case (spec 6); the email links (account confirmation, password recovery) come back to the route handler `/auth/confirmar`. *(Originally: Google OAuth with PKCE and `/auth/callback`.)*
 - Session cookies are **httpOnly** (spec 5). The browser never holds a session, so every authenticated read and write happens on the server: Server Components under `<Suspense>`, Server Actions, and the callback. The browser client stays anonymous (Realtime only).
 - `src/proxy.ts` only refreshes the session, with the contract's narrow `matcher`. Authorization lives in `src/lib/auth/` (`requireUser`, `requireAdmin`, `requireDriver`, `driverForAction`), checked again in every page and Server Action, on top of RLS.
 - Server Actions validate with Zod (`src/lib/validation/`), return `ActionResult` (`src/lib/actions/result.ts`) and invalidate only the affected tags with `updateTag` (`src/lib/actions/invalidate.ts`). Their re-render ships in the same response, so the dashboard and the public site show the change at once.
@@ -49,8 +51,8 @@ Every task's requirements include this section.
 ## Decisions of this plan
 
 1. **httpOnly session cookies (spec 5).** `@supabase/ssr` defaults to `httpOnly: false` so a browser client can read the session. This plan sets `httpOnly: true` (plus `SameSite=Lax`, and `Secure` in production) in one place (`SESSION_COOKIE_OPTIONS`) used by the server client and the proxy. Consequence: nothing authenticated runs in the browser. The photo is resized in the browser but uploaded by a Server Action, so `serverActions.bodySizeLimit` goes to `2.1mb` (the 2 MB bucket limit plus multipart overhead).
-2. **The return path travels in a cookie.** `/ingresar?volver=/reclamar/<token>` stores the path in a 10-minute httpOnly cookie scoped to `/auth/callback`. The OAuth `redirectTo` is always `<origin>/auth/callback`, without a query string, so the Supabase allow list can be exact in production, and the invitation token is not sent to Supabase or Google.
-3. **Sign-in is a Server Action form.** The server client stores the PKCE code verifier in a cookie, which only a Server Action or a route handler can set. A form submitted before hydration gets a 303 to Supabase and then Google, and CSP `form-action` also applies to those redirects, so `form-action` adds the Supabase origin and `https://accounts.google.com` (spec 12 lists `form-action 'self'`).
+2. *(Superseded: OAuth only. With email + password the return path is a hidden form field, checked again with `safeReturnPath`.)* **The return path travels in a cookie.** `/ingresar?volver=/reclamar/<token>` stores the path in a 10-minute httpOnly cookie scoped to `/auth/callback`. The OAuth `redirectTo` is always `<origin>/auth/callback`, without a query string, so the Supabase allow list can be exact in production, and the invitation token is not sent to Supabase or Google.
+3. *(Superseded in part: sign-in is still a Server Action form, but it posts to the app only, so CSP `form-action` stays `'self'`.)* **Sign-in is a Server Action form.** The server client stores the PKCE code verifier in a cookie, which only a Server Action or a route handler can set. A form submitted before hydration gets a 303 to Supabase and then Google, and CSP `form-action` also applies to those redirects, so `form-action` adds the Supabase origin and `https://accounts.google.com` (spec 12 lists `form-action 'self'`).
 4. **The proxy only refreshes.** It calls `getClaims()` and copies the cookies and the cache headers that `@supabase/ssr` asks for. It never redirects. Its matcher is exactly the contract's list, so public pages never read cookies and stay cacheable.
 5. **Post-sign-in redirect by case** (`postSignInPath`): a safe `?volver=` wins; otherwise admin → `/admin/conductores`, driver with a profile → `/panel`, anyone else → `/registro`. `/ingresar` applies the same rule when the user is already signed in.
 6. **Self-registration in the default town.** While there is a single town, `/registro` registers in `DEFAULT_TOWN`. The server builds the slug with `slugify` + `slugCandidates`. A driver only sees the slugs of visible drivers (RLS), so on a `drivers_slug_unique` conflict it tries the next candidate (up to 5).
@@ -59,7 +61,7 @@ Every task's requirements include this section.
 9. **Photo:** the picked original is checked by type (JPG, PNG, WebP) and size (up to 20 MB, because phone photos weigh 3 to 8 MB); the browser crops it to a centered square, shrinks it to 512 px at most and encodes it as WebP (JPEG if the browser cannot encode WebP); the server checks the result again (WebP or JPEG, at most 2 MB) and uploads it to `driver-photos/{driver_id}/{uuid}.webp`. Each upload is a new path (no CDN invalidation needed) and the previous photo is deleted.
 10. **Fares:** only the rows that changed are written, so "actualizado hace X días" (spec 8.3) keeps its meaning when the driver saves the form after changing one price. An empty price deletes the own fare and the reference fare shows again.
 11. **Shared rides:** the publish form offers today and the next 13 days (in the town's time zone); one row per chosen date. "Duplicar" is a link to `/panel/viajes?duplicar=<id>`, which prefills the form on the server. Past rides stay listed for 14 days so they can be duplicated. Cancelling asks for confirmation in a native `<dialog>`.
-12. **E2E without Google.** Password sign-in is enabled only in the development project (spec 9.1). `signIn()` signs in a seeded test user with `@supabase/ssr` itself, which encodes the session cookies exactly as the app expects, and hands them to the browser. Onboarding fixtures (reset a test user, create an invitation) go through `scripts/e2e-fixtures.mjs`, like `scripts/e2e-availability.mjs` in plan 2. The seed gets a tenth fake driver, Julián Ríos (hidden, unclaimed), for the invitation flow.
+12. *(Updated: password sign-in is the sign-in for everyone now; E2E also signs in through the `/ingresar` form.)* **E2E without Google.** Password sign-in is enabled only in the development project (spec 9.1). `signIn()` signs in a seeded test user with `@supabase/ssr` itself, which encodes the session cookies exactly as the app expects, and hands them to the browser. Onboarding fixtures (reset a test user, create an invitation) go through `scripts/e2e-fixtures.mjs`, like `scripts/e2e-availability.mjs` in plan 2. The seed gets a tenth fake driver, Julián Ríos (hidden, unclaimed), for the invitation flow.
 13. **Driver states in the dashboard:** a `pending` driver sees "Tu perfil está en revisión" and can already fill their data, fares and rides (nothing is public until approval). A `suspended` driver sees the notice and every form is disabled (RLS blocks the writes anyway). An `active` but hidden driver sees "Tu perfil no está publicado".
 14. **Sign-out** uses `scope: 'local'`: it closes this device only.
 
@@ -1512,7 +1514,58 @@ gh pr checks --watch
 
 ---
 
-### Task 5: Google sign-in and the OAuth callback
+## Update (2026-11-29): email + password sign-in replaces tasks 5 and 6
+
+**User decision (2026-11-29):** "quiero que el login lo resolvamos con lo nativo de supabase, nada más por ahora". Sign-in is native Supabase **email + password** (chosen over email codes); Google may come later (spec 9.1). Tasks 5 (Google sign-in and the OAuth callback) and 6 (Google provider in the dashboard) below are kept for history only: **do not implement them**. This is what was built instead, on top of tasks 1–4 and 7.
+
+**Auth configuration of the development project, as code.** `supabase/config.jsonc` now only declares what we manage on purpose (Data API exposure and Auth); the local-stack leftovers (ports, `db`, `storage`, `studio`…) are gone, so `supabase config push` cannot touch them (it writes the declared properties and leaves the rest unchanged). Reviewed with `pnpm exec supabase config diff --remote=<SUPABASE_DEV_REF>`, then pushed with `pnpm exec supabase config push --remote=<ref> --yes`:
+- `auth.additional_redirect_urls`: `[]` → `["http://localhost:3000/**", "http://localhost:3100/**"]` (`pnpm dev` and the E2E production build).
+- `auth.minimum_password_length`: 6 → 10; `auth.password_requirements`: unset → `letters_digits`.
+- Already in place and declared: `site_url` `http://localhost:3000`, `enable_signup`, `enable_anonymous_sign_ins = false`, `email.enabled`, `email.enable_confirmations = true`, `email.otp_expiry = 3600`.
+- `pnpm db:advisors` passes, and the `auth_leaked_password_protection` allowlist reason is now true.
+- **Not pushed:** the Spanish templates `supabase/templates/confirmation.html` and `recovery.html` (links to `{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=email|recovery&next=/registro|/nueva-contrasena`). On the free plan Auth answers `entitlement_required` to any template change while the project uses the default email provider. The block to add once there is a custom SMTP is commented in `supabase/config.jsonc`. Until then the project sends Supabase's default English emails, which verify on Supabase and come back to `/auth/confirmar` with a PKCE `?code=` (same browser only).
+
+**Routes** (Spanish UI, `robots: noindex`):
+- `/ingresar`: email + password form. `signInWithEmail` (`src/app/ingresar/actions.ts`) calls `signInWithPassword` and redirects with `resolveDestination` (admin → `/admin/conductores`, driver → `/panel`, otherwise `/registro`), honoring `?volver=` through `safeReturnPath`. Errors: "Email o contraseña incorrectos." for a wrong password and for an unknown email; "Confirmá tu email antes de ingresar." (only after the right password). `?error=enlace` explains an email link that did not work. A signed-in user goes straight to their destination. Links to "Crear cuenta" and "Olvidé mi contraseña".
+- `/crear-cuenta`: email, password and repeat password. `signUpWithEmail` calls `signUp` with `emailRedirectTo: <origin>/auth/confirmar?next=%2Fregistro` and shows "Te mandamos un mail a {email} para confirmar tu cuenta.", also when the email already has an account (no enumeration).
+- `/recuperar`: `requestPasswordReset` calls `resetPasswordForEmail` with `redirectTo: <origin>/auth/confirmar?next=%2Fnueva-contrasena` and always shows the same message, even when Auth refuses to send (a per-address rate limit would reveal an account).
+- `/nueva-contrasena`: needs a session (`requireUser`, inside `<Suspense>`). `updatePassword` calls `updateUser({ password })` and redirects by case.
+- `/auth/confirmar` (route handler, `ƒ`): `token_hash` + `type` (`email` or `recovery`) → `verifyOtp`, which works on any device; otherwise `code` (+ `sb_flow_id`) → `exchangeCodeForSession`. Then a safe `next` (recovery defaults to `/nueva-contrasena`, a confirmation without `next` goes by case), or `/ingresar?error=enlace`. `Cache-Control: private, no-store`.
+- Sign-out: `signOut()` in `src/lib/auth/actions.ts` (local scope, then `/`), as the contract says. There is no `signInWithGoogle`.
+- `src/proxy.ts` matcher: adds `/crear-cuenta`, `/recuperar` and `/nueva-contrasena` (`/auth/:path*` was already there). CSP `form-action` stays `'self'` (no Google or Supabase origins; a test pins it).
+
+**Code** (names also in `docs/glossary.md`):
+- `src/lib/auth/return-path.ts`: `SIGN_IN_PATH`, `SIGN_UP_PATH`, `PASSWORD_RESET_PATH`, `NEW_PASSWORD_PATH`, `REGISTRATION_PATH`, `type SignInError = 'enlace'`, `signInPath(returnTo?, { error? })` (was `{ failed }` with `error=1`). `RETURN_TO_COOKIE` and `RETURN_TO_COOKIE_PATH` are gone (OAuth only).
+- `src/lib/auth/session.ts`: `currentUser()` awaits `connection()` first. supabase-js reads `Date.now()` to check the session expiry, and Cache Components rejects the clock in a runtime prerender (cookies alone allow one): without it, `next start` logged "encountered the unstable value `Date.now()`" on every signed-in request.
+- `src/lib/auth/destination.ts`: `redirectIfSignedIn(returnTo)`.
+- `src/lib/auth/forms.ts` (no Zod, safe for Client Components): `AUTH_FORM_FIELDS`, `PASSWORD_MIN_LENGTH`, `PASSWORD_HINT`, `AuthFormState`, `INITIAL_AUTH_FORM_STATE`, `typedEmail`, `failedFields`.
+- `src/lib/auth/errors.ts` (+test): `AUTH_MESSAGES`, `signInFailure`, `signUpResult`, `passwordUpdateFailure`.
+- `src/lib/auth/confirm.ts` (+test): `CONFIRM_PATH`, `ConfirmationType`, `Confirmation`, `parseConfirmation`, `confirmRedirectUrl`.
+- `src/lib/auth/origin.ts` (+test): `requestOrigin`, reused from the parked task 5.
+- `src/lib/validation/auth.ts` (+test): `PASSWORD_MAX_BYTES`, `passwordSchema` (10+ characters, a-z/A-Z and 0-9 like Auth's `letters_digits`, at most 72 bytes, never trimmed), `readSignInForm` (no password rules), `readSignUpForm`, `readPasswordResetForm`, `readNewPasswordForm`.
+- `src/components/auth-page.tsx` (`AuthPage`, with a skip link), `src/components/forms/submit-button.tsx` (`SubmitButton`, as in task 5), `field.tsx` (`Field` only; task 9 adds `TextAreaField` to the same file) and `result-notice.tsx` (`ResultNotice`, task 8 step 4 is already done).
+- `e2e/support/session.ts` also exports `TEST_USER_EMAILS` and `testUserPassword()`.
+
+**Tests:** Vitest has 360 tests at this point (password schema, `/auth/confirmar` parsing and `next` safety, error mapping, origin, matcher, CSP). E2E (CI only) `e2e/auth.spec.ts`, 10 tests: sign-in through the form as ana (→ `/panel`, httpOnly cookies) and as admin (→ `/admin/conductores`), `?volver=`, wrong password and unknown email, too-short password on `/crear-cuenta`, the two tests task 7 held back (signed-in driver and admin opening `/ingresar`), a broken email link, `/nueva-contrasena` without a session, the links, no cookies on the public site. `e2e/accessibility.spec.ts`: axe on `/ingresar`, `/ingresar?error=enlace`, `/crear-cuenta`, `/recuperar`, `/nueva-contrasena` (signed in as `new`) and the sign-up error state. **No E2E creates an account**: a real sign-up sends an email through the rate-limited default SMTP.
+
+**Verified locally** against the development project: `pnpm build` (`◐ /ingresar`, `◐ /crear-cuenta`, `◐ /nueva-contrasena`, `○ /recuperar`, `ƒ /auth/confirmar`, `ƒ Proxy`), then `pnpm start --port 3140`: the four pages answer 200 (`/nueva-contrasena` streams the redirect to `/ingresar?volver=%2Fnueva-contrasena`); the sign-in form posted without JavaScript answers 303 to `/panel` (ana), `/admin/conductores` (admin) and `/reclamar/abc` (`new` with `volver`), with an httpOnly, SameSite=Lax session cookie; a wrong password and an unknown email give the same message; signed-in users opening `/ingresar` or `/crear-cuenta` are redirected; `/nueva-contrasena` with the current password answers "Elegí una contraseña distinta…"; broken links to `/auth/confirmar` go to `/ingresar?error=enlace`; `/totoras` sets no cookie. Auth itself rejects `abc123` and `abcdefghijkl` with `weak_password`.
+
+**What later tasks change because of this:**
+- **Task 8:** skip step 4 (`ResultNotice` exists). The "by hand" check signs in at `/ingresar` with a test user instead of Google.
+- **Task 9:** add `TextAreaField` next to the existing `Field`. By hand: create an account at `/crear-cuenta` with an email that is a member of the Supabase organization (the default SMTP only delivers to members), open the (English) confirmation email in the same browser, land on `/registro`.
+- **Task 10:** instead of `GoogleSignIn`, the signed-out claim page shows a link "Ingresar" to `signInPath('/reclamar/<token>')` and a link "Crear cuenta" to `SIGN_UP_PATH`, with copy like "Ingresá o creá tu cuenta para tomar tu perfil. Si recién la creás, después de confirmar tu email volvé a abrir este enlace." (the confirmation lands on `/registro`; see the open question below). The E2E expects the "Ingresar" link instead of the "Ingresar con Google" button, and the curl check greps `Ingresar`.
+- **Task 15:** the glossary already has the auth names; the planned table below still lists the Google ones, so append only the dashboard names. The build table has `ƒ /auth/confirmar` instead of `/auth/callback`. E2E count: auth 10 instead of 6, axe 7 + 6 + the dashboard pages.
+- **Plan 5:** production Auth is email + password too (email provider on, confirmations on, the same password rules), with a custom SMTP decision pending; there is no Google OAuth client. The Vercel preview pattern still goes into the development project's allow list. Email links use `{{ .SiteURL }}` once the templates are pushed, so a preview's links would point to the Site URL: previews need their own Site URL or the templates use `{{ .RedirectTo }}`.
+
+**Open questions added by this update:**
+- **Custom SMTP for production** (Resend or another provider, and the sender domain): needed before real drivers can sign up, and it unlocks the Spanish templates. Also for development?
+- **Return path through sign-up:** a driver who opens an invitation without an account creates one and, after confirming, lands on `/registro`, not back on `/reclamar/<token>`. Carrying the path would mean storing it (a cookie only works in the same browser; user metadata would send the token to Supabase, which decision 2 avoided). OK to just tell them to reopen the link?
+
+---
+
+### Task 5 (superseded, do not implement): Google sign-in and the OAuth callback
+
+> Replaced by the update above. Kept for history.
 
 **Before writing code:** read `02-guides/forms.md`, `02-guides/server-actions.md` and `03-api-reference/04-functions/redirect.md` and `cookies.md` (in `node_modules/next/dist/docs/01-app/`). In the Supabase docs, "Login with Google" (server-side PKCE) and "Redirect URLs".
 
@@ -1940,7 +1993,9 @@ gh pr checks --watch
 
 ---
 
-### Task 6: Auth configuration of the development project (user steps)
+### Task 6 (superseded, do not implement): Auth configuration of the development project (user steps)
+
+> Replaced by the update before task 5: the development project's Auth settings are code (`supabase/config.jsonc`) and were pushed with `supabase config push`. There is no Google OAuth client.
 
 Google sign-in needs an OAuth client in Google Cloud and the Google provider enabled in the **development** Supabase project. These are dashboard actions with credentials: **the user does them, or the agent does them only after the user confirms each one.** Nothing changes in the repo.
 
@@ -3823,7 +3878,9 @@ gh pr checks --watch
 
 ### Task 10: Claim an invitation
 
-`/reclamar/[token]` (spec 9.3 and 9.4 A): the preview "¿Sos {nombre}?", sign-in with Google, consent, and the claim. `claim_invitation()` records every attempt and blocks after 10 failures in an hour.
+> **Update (2026-11-29):** no `GoogleSignIn`: the signed-out page links to "Ingresar" (`signInPath('/reclamar/<token>')`) and "Crear cuenta" (see the update before task 5, "What later tasks change").
+
+`/reclamar/[token]` (spec 9.3 and 9.4 A): the preview "¿Sos {nombre}?", sign-in, consent, and the claim. `claim_invitation()` records every attempt and blocks after 10 failures in an hour.
 
 **Files:**
 - Create: `src/lib/validation/claim.ts`, `src/lib/validation/claim.test.ts`
@@ -6200,7 +6257,7 @@ Append to `docs/glossary.md`:
 ```markdown
 ## Added in plan 3 (sign-in and driver dashboard)
 
-New names, with no Spanish predecessor. UI copy and user-visible URLs stay in Spanish (`/ingresar`, `/registro`, `/reclamar/[token]`, `/panel/perfil`, `/panel/tarifas`, `/panel/viajes`, `/panel/guardias`, `?volver=`, `?duplicar=`); the OAuth callback `/auth/callback` is internal.
+New names, with no Spanish predecessor. UI copy and user-visible URLs stay in Spanish (`/ingresar`, `/registro`, `/reclamar/[token]`, `/panel/perfil`, `/panel/tarifas`, `/panel/viajes`, `/panel/guardias`, `?volver=`, `?duplicar=`); the email-link route handler `/auth/confirmar` is internal. *(Update 2026-11-29: the auth rows of this table are already in the glossary with their email + password names; append only the dashboard rows.)*
 
 | Module | Exports |
 |---|---|
@@ -6270,17 +6327,17 @@ gh pr checks --watch
 | 5 | httpOnly, Secure, SameSite cookies; proxy only refreshes; authorization in every page and action | 4, 8 |
 | 5 | Each mutation invalidates only its tags | 2, 8–13 |
 | 6 | `/ingresar`, `/registro`, `/reclamar/[token]`, `/panel`, `/panel/perfil`, `/panel/tarifas`, `/panel/viajes`, `/panel/guardias` | 5, 8–14 |
-| 6 | Redirect by case after sign-in | 4, 5 |
+| 6 | Redirect by case after sign-in | 4, update before task 5 |
 | 8.2 | 1 h, 2 h, 4 h, until the shift change, 12 h maximum, "Ya no estoy disponible" deletes the row | 1, 8 |
 | 8.4 | Several dates, duplicate, seats by hand, cancel | 13 |
 | 8.5 | Consent at signup and at claim; hidden until approved | 9, 10 |
 | 8.6 | E.164 phones, "¿Es celular?" (yes by default), WhatsApp always mobile | 3, 9, 11 |
-| 9.1 | Google only; password only for the dev E2E users | 5, 6, 7 |
+| 9.1 | Email + password (sign-in, account, recovery, email links); E2E test users | Update before task 5, 7 |
 | 9.3 | Claim with preview, consent, attempt limit | 10 |
 | 9.4 | Flows A (invitation) and B (self-registration) | 9, 10 |
 | 10.1 | `useActionState`, `useOptimistic`, native `<dialog>` | 8, 11, 13 |
 | 11 | Typed results, Spanish messages, optimistic rollback, `error.tsx` for `/panel`, empty states | 2, 8–14 |
-| 12 | Photo type and size, ~512 px WebP in the browser; static CSP (form-action widened) | 5, 11 |
+| 12 | Photo type and size, ~512 px WebP in the browser; static CSP (`form-action 'self'`) | 11, update before task 5 |
 | 13 | Vitest for pure logic, pgTAP for the DB change, E2E: availability on the public site, publishing a ride, invitation flow; axe | 1–15 |
 
 ## Proposed contract changes
@@ -6292,7 +6349,7 @@ All additive: nothing the contract defines changes shape. Items 1 to 3 were **pr
    - `submit-button.tsx`: `SubmitButton(props: React.ComponentProps<'button'> & { pendingLabel?: string })`: always `type="submit"`, disabled while `useFormStatus().pending` or when `disabled` is passed, `pendingLabel` while pending, and a passed `className` replaces the default classes. Plan 3 adds an optional `pending?: boolean` for forms that submit from `onSubmit`.
    - `result-notice.tsx`: `ResultNotice({ result, success }: { result: ActionResult<unknown> | null; success?: string })`: nothing for `null`, `success` in `role="status"` when `ok` (nothing without a `success` text), `error.message` in `role="alert"` when it failed.
 2. **Accepted (plan 4):** `src/lib/validation/driver.ts` exports `DRIVER_FORM_FIELDS` (`name`, `phone`, `phoneIsMobile`, `whatsapp`, `bio`, `vehicleMake`, `vehicleModel`, `vehicleColor`, `vehicleSeats`, `services`); `readDriverForm` reads exactly those names and `failureFromZod` keys `fields` by them. Empty optional fields become `null`, and `DriverData.whatsapp` is `null` when it equals the phone.
-3. **Accepted (plan 4):** a shared `signOut()` Server Action in `src/lib/auth/actions.ts` (`scope: 'local'`, then `redirect('/')`). Plan 4 uses it in the admin header instead of `signOutAdmin`. The same file exports `signInWithGoogle(form)`.
+3. **Accepted (plan 4):** a shared `signOut()` Server Action in `src/lib/auth/actions.ts` (`scope: 'local'`, then `redirect('/')`). Plan 4 uses it in the admin header instead of `signOutAdmin`. *(Update 2026-11-29: there is no `signInWithGoogle`; the sign-in actions live next to their pages.)*
 4. **Section 1:** `src/lib/auth/session.ts` also exports `userFromClient(supabase: ServerSupabaseClient): Promise<User | null>`, so a Server Action verifies the user with the same client it writes with (one token refresh per request). `src/lib/supabase/server.ts` exports `type ServerSupabaseClient`.
 5. **Section 1:** session cookies are httpOnly (spec 5). Consequence for plan 4: the browser Supabase client never has a session; every admin read and write goes through Server Components or Server Actions.
 6. **Section 2:** `src/lib/actions/result.ts` also exports `ERROR_MESSAGES`, `fieldErrors(error)` and `isFailure(value)`.
@@ -6303,10 +6360,11 @@ All additive: nothing the contract defines changes shape. Items 1 to 3 were **pr
 ## Notes for plan 5
 
 Plan 5 (already written) asks about several plan 3 details; these are the answers:
-- **Redirect URL:** `signInWithOAuth` always uses `redirectTo: <origin>/auth/callback`, with no query string (the return path travels in the `rumbo-return-to` cookie). Production can use the exact `https://rumbo.vercel.app/auth/callback`.
-- **CSP `form-action`:** plan 3 already widens it to `'self' <supabase origin> https://accounts.google.com` (task 5, with its test), so plan 5's conditional `fix(security)` step is already done.
+- **Update (2026-11-29):** the two Google items and the production Auth item below are obsolete. Production Auth is email + password (email provider on, confirmations on, at least 10 characters with letters and digits) with a **custom SMTP decision pending**; there is no Google OAuth client. The email links come back to `/auth/confirmar`, so production allows `https://<domain>/auth/confirmar**` (it carries `?next=`), and CSP `form-action` stays `'self'`.
+- *(Obsolete)* **Redirect URL:** `signInWithOAuth` always uses `redirectTo: <origin>/auth/callback`, with no query string (the return path travels in the `rumbo-return-to` cookie). Production can use the exact `https://rumbo.vercel.app/auth/callback`.
+- *(Obsolete)* **CSP `form-action`:** plan 3 already widens it to `'self' <supabase origin> https://accounts.google.com` (task 5, with its test), so plan 5's conditional `fix(security)` step is already done.
 - **`E2E_PASSWORD` in traces:** `signIn()` signs in from Node with `@supabase/ssr` and only hands cookies to the browser; the password is never typed into a page, so Playwright traces do not contain it (the session cookies do, for a fake user of the development project).
-- Production Auth: a separate Google OAuth client, the Google provider on, the **email provider off**, Site URL and the exact redirect URL. Add the Vercel preview pattern `https://*-<account-slug>.vercel.app/**` to the development project's allow list.
+- *(Obsolete)* Production Auth: a separate Google OAuth client, the Google provider on, the **email provider off**, Site URL and the exact redirect URL. Add the Vercel preview pattern `https://*-<account-slug>.vercel.app/**` to the development project's allow list.
 - Bundle size: `src/lib/env.ts` validates with Zod and `createBrowserSupabaseClient()` imports it, so the public pages already ship a ~30 KB gzip chunk with Zod (measured on the plan 3 prototype build). Worth checking against the 150 KB budget.
 
 ## Notes for plan 4
@@ -6321,9 +6379,9 @@ Plan 5 (already written) asks about several plan 3 details; these are the answer
 ## Open questions for the user
 
 1. **Photo size:** the spec says "max. 2 MB". This plan applies it to the uploaded (resized) photo and accepts originals up to 20 MB, because phone photos usually weigh 3 to 8 MB and are shrunk to ~100 KB before uploading. Is that the intended reading?
-2. **Google Cloud:** you create the OAuth client and enable the provider (task 6). Do you want the agent to do the Supabase dashboard part after you share the client ID and secret through the dashboard itself (never through chat), or do you prefer to do it all?
+2. *(Obsolete: no Google.)* **Google Cloud:** you create the OAuth client and enable the provider (task 6). Do you want the agent to do the Supabase dashboard part after you share the client ID and secret through the dashboard itself (never through chat), or do you prefer to do it all?
 3. **E2E secret:** OK to create the `E2E_PASSWORD` GitHub secret from `.env.db` (task 7, step 6)? CI already references it.
 4. **Pending drivers:** they can already fill their profile, fares and rides while waiting for approval (nothing is public). Should the dashboard instead be read-only until approval?
 5. **Registration town:** while there is only Totoras, `/registro` registers there without asking. OK until a second town exists?
-6. **CSP:** OK to widen `form-action` with the Supabase origin and `https://accounts.google.com` so a sign-in tapped before the page finishes loading still works?
+6. *(Obsolete: `form-action` stays `'self'`.)* **CSP:** OK to widen `form-action` with the Supabase origin and `https://accounts.google.com` so a sign-in tapped before the page finishes loading still works?
 7. **Sign-out scope:** "Salir" closes only the current device. Do you also want a "cerrar sesión en todos los dispositivos" option?

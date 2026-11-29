@@ -232,3 +232,51 @@ Old exported names and their English replacements, module by module. Plans writt
 | `scripts/e2e-disponibilidad.mjs <prender\|apagar>` | `scripts/e2e-availability.mjs <on\|off>` |
 | `scripts/supabase-desarrollo.mjs --guardar-en` | `scripts/supabase-dev.mjs --save-to` |
 | `scripts/lib`: `leerDestinoDesarrollo`, `conectarDesarrollo`, `elegirClavePublicable`, `analizarTap`, `extraerLineasTap`, `verificarAislamiento` | `readDevTarget`, `connectDev`, `pickPublishableKey`, `parseTap`, `extractTapLines`, `checkIsolation` |
+
+## Sign-in (plan 3, email + password)
+
+New names, with no Spanish predecessor. Native Supabase email + password (spec 9.1; plan 3, "Update (2026-11-29)").
+
+### Domain terms
+
+| Spanish (UI) | English (code) |
+|---|---|
+| ingresar, iniciar sesión | sign in |
+| salir, cerrar sesión | sign out |
+| crear cuenta | sign up |
+| confirmar el email | confirm the email |
+| olvidé mi contraseña, recuperar la contraseña | password reset, recovery |
+| contraseña nueva | new password |
+| enlace (del mail) | email link |
+
+### Routes
+
+User-visible URLs stay in Spanish; the route handler of the email links is internal, so it goes in English.
+
+| Route | What it is |
+|---|---|
+| `/ingresar` (`?volver=`, `?error=enlace`) | Sign-in form; `SIGN_IN_PATH` |
+| `/crear-cuenta` | Sign-up form; `SIGN_UP_PATH` |
+| `/recuperar` | Asks for the recovery email; `PASSWORD_RESET_PATH` |
+| `/nueva-contrasena` | New password, with the session the recovery link opened; `NEW_PASSWORD_PATH` |
+| `/registro` | Driver self-registration; `REGISTRATION_PATH` |
+| `/auth/confirmar` (`?token_hash=&type=&next=` or `?code=&next=`) | Route handler of the email links; `CONFIRM_PATH` |
+
+### Code
+
+| Module | Exports |
+|---|---|
+| `src/lib/auth/return-path.ts` | `SIGN_IN_PATH`, `SIGN_UP_PATH`, `PASSWORD_RESET_PATH`, `NEW_PASSWORD_PATH`, `REGISTRATION_PATH`, `SignInError` (`'enlace'`), `safeReturnPath`, `signInPath`, `postSignInPath` |
+| `src/lib/auth/session.ts` | `Role`, `User`, `currentUser`, `requireUser`, `requireAdmin`, `userFromClient` |
+| `src/lib/auth/destination.ts` | `resolveDestination`, `redirectIfSignedIn` |
+| `src/lib/auth/actions.ts` | `signOut` |
+| `src/lib/auth/forms.ts` | `AUTH_FORM_FIELDS` (`email`, `password`, `confirmPassword`, `returnTo`), `PASSWORD_MIN_LENGTH`, `PASSWORD_HINT`, `AuthFormState`, `INITIAL_AUTH_FORM_STATE`, `typedEmail`, `failedFields` |
+| `src/lib/auth/errors.ts` | `AuthErrorLike`, `AUTH_MESSAGES`, `signInFailure`, `signUpResult`, `passwordUpdateFailure` |
+| `src/lib/auth/confirm.ts` | `CONFIRM_PATH`, `ConfirmationType` (`'email' \| 'recovery'`), `Confirmation`, `parseConfirmation`, `confirmRedirectUrl` |
+| `src/lib/auth/origin.ts` | `requestOrigin` |
+| `src/lib/validation/auth.ts` | `PASSWORD_MAX_BYTES`, `passwordSchema`, `SignInData`, `SignUpData`, `readSignInForm`, `readSignUpForm`, `readPasswordResetForm`, `readNewPasswordForm` |
+| Server Actions | `signInWithEmail` (`src/app/ingresar/actions.ts`), `signUpWithEmail` (`crear-cuenta/actions.ts`), `requestPasswordReset` (`recuperar/actions.ts`), `updatePassword` (`nueva-contrasena/actions.ts`) |
+| Form components | `SignInForm`, `SignUpForm`, `PasswordResetForm`, `NewPasswordForm` (next to their pages) |
+| `src/components/` | `auth-page.tsx`: `AuthPage`; `forms/field.tsx`: `Field`; `forms/submit-button.tsx`: `SubmitButton`; `forms/result-notice.tsx`: `ResultNotice` |
+| Supabase | `supabase/templates/confirmation.html`, `recovery.html` (not pushed until there is a custom SMTP) |
+| E2E | `e2e/support/session.ts`: `TestUser`, `TEST_USER_EMAILS`, `testUserPassword`, `signIn` |

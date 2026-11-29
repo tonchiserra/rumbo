@@ -90,14 +90,17 @@ export function invalidateCatalogs(): void                                     /
 
 ## 5. Routes and proxy (plan 3 creates)
 
-- User-visible URLs stay in Spanish: `/ingresar` (Google OAuth), `/registro`, `/reclamar/[token]`, `/panel/...`, `/admin/...`. The OAuth callback is an internal route handler at `/auth/callback`.
+> **Changed on 2026-11-29 (user decision, spec 9.1):** sign-in is native Supabase email + password instead of Google OAuth. There is no `/auth/callback`; the email links come back to `/auth/confirmar`. Plan 4 is not affected beyond the route names below: it still uses `requireAdmin()`, `signOut()` and the redirect by case.
+
+- User-visible URLs stay in Spanish: `/ingresar` (email + password), `/crear-cuenta`, `/recuperar`, `/nueva-contrasena`, `/registro`, `/reclamar/[token]`, `/panel/...`, `/admin/...`. The email links (account confirmation, password recovery) come back to an internal route handler at `/auth/confirmar`.
 - After sign-in (spec 6): admin → `/admin/conductores`; driver with a profile → `/panel`; no driver profile → `/registro`. `?volver=` only accepts internal paths.
-- `proxy.ts` only refreshes the session. Its `matcher` covers `/panel/:path*`, `/admin/:path*`, `/ingresar`, `/registro`, `/reclamar/:path*` and `/auth/:path*`, never the public pages.
+- `proxy.ts` only refreshes the session. Its `matcher` covers `/panel/:path*`, `/admin/:path*`, `/ingresar`, `/crear-cuenta`, `/recuperar`, `/nueva-contrasena`, `/registro`, `/reclamar/:path*` and `/auth/:path*`, never the public pages.
+- `signOut()` lives in `src/lib/auth/actions.ts` (`'use server'`, local scope, then `redirect('/')`).
 - `/panel` has its own layout. Plan 4 creates `/admin` with its own. Both reuse `src/components/` and add form components under `src/components/forms/`: plan 3 creates `Field`, `SubmitButton` and `ResultNotice`; plan 4 reuses them.
 
 ## 6. Test users for E2E (plan 3 creates)
 
-- Email/password sign-in is enabled **only** in the development project (spec 9.1).
+- Email + password is the sign-in for everyone (spec 9.1); the test users sign in with it like any user. Tests never create accounts: a real sign-up sends an email.
 - `supabase/seed.sql` also creates these users, with the password taken from the `E2E_PASSWORD` variable (the seed script passes it with `set_config`; it is never written in the repo):
   - `admin@test.local`: admin role, no driver.
   - `ana@test.local`: owner of `ana-perez` (active and visible).

@@ -2,6 +2,8 @@
 
 > **Update (2026-11-29), after this plan was written:** the repository was created **public** (`github.com/tonchiserra/rumbo`), and plan 2's CI is already in `.github/workflows/ci.yml` (green: 23 E2E, 125 pgTAP). Public repos get GitHub environments with required reviewers for free, so task 6 should use a `production` environment with the user as required reviewer, triggered on push to `main` (spec 14), instead of the manual `workflow_dispatch` approval. Task 1 is mostly done: what remains is the `SUPABASE_DEV_ACCESS_TOKEN` secret (migrations and advisors are skipped in CI until it exists) and `E2E_PASSWORD` from plan 3.
 
+> **Update (2026-11-29), sign-in:** the user dropped Google. Sign-in is native Supabase **email + password** in both projects (spec 9.1; plan 3, "Update (2026-11-29)" before its task 5). Wherever this plan says "Google sign-in only", "no password sign-in" or `/auth/callback` (tasks 6, 7, 13, 14 and 15, the launch checklist and the open questions), read: email provider **on** with confirmations, at least 10 characters with letters and digits, anonymous sign-ins off, no Google provider, email links back to `/auth/confirmar`, and CSP `form-action` stays `'self'`. Production needs a **custom SMTP** (decision pending): Supabase's default one only delivers to the organization's members, about 2 emails per hour.
+
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Before writing Next.js code, read the matching guide in `node_modules/next/dist/docs/` (`AGENTS.md`). Before touching SQL, load the `supabase` and `supabase-postgres-best-practices` skills. Before touching Vercel configuration, load `vercel:vercel-schedules`, `vercel:env-vars`, `vercel:vercel-cli` and `vercel:deployments-cicd`. Before committing a workflow, review it with `gha-security-review`.
 
@@ -2824,6 +2826,8 @@ Expected: E2E green with the stricter smoke test.
 ---
 
 ### Task 13: Vercel project, previews and the Supabase production project
+
+> **Update (2026-11-29):** there is **no Google OAuth client** (skip step 10 and the Google provider in step 9). Production Auth is **email + password**: email provider on, "Confirm email" on, minimum length 10 with "letters and digits", anonymous sign-ins off, sign-ups open, Site URL the production domain, and the redirect allow list `https://<domain>/auth/confirmar**` (the links carry `?next=`). The **custom SMTP decision is pending** (provider, sender domain): without it, real drivers cannot get the confirmation and recovery emails, and the Spanish templates (`supabase/templates/`) cannot be pushed on the free plan. The development project's settings are code in `supabase/config.jsonc`; production can use the same approach with its own reviewed `config diff`.
 
 Outward-facing setup, mostly **(user)** and **(with confirmation)**. At the end: previews of this PR build on Vercel against development, the keep-alive works on a preview, and the production Supabase project exists, configured and wired into GitHub. Vercel's **Production** variables are deliberately **not** set yet (task 14 relies on the build failing until the database is ready).
 

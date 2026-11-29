@@ -25,8 +25,8 @@ In towns like Totoras (Santa Fe) there are no ride-hailing apps. There are remis
 | User | Account | What they do |
 |---|---|---|
 | Passenger | No (MVP) | Checks duty shifts, available drivers, profiles, fares and shared rides. Contacts drivers by call or WhatsApp. |
-| Driver | Yes (Google) | Maintains their profile, marks themselves available, publishes fares and shared rides. |
-| Admin | Yes (Google) | Adds and approves drivers, builds the monthly duty shift grid, manages destinations and the base fare. |
+| Driver | Yes (email + password) | Maintains their profile, marks themselves available, publishes fares and shared rides. |
+| Admin | Yes (email + password) | Adds and approves drivers, builds the monthly duty shift grid, manages destinations and the base fare. |
 
 ## 3. Scope
 
@@ -42,7 +42,7 @@ In towns like Totoras (Santa Fe) there are no ride-hailing apps. There are remis
 ### Out of the MVP (future stages, each with its own spec)
 - **Stage 2:** passenger accounts and passenger ratings/reviews of drivers. Reviews are for drivers only.
 - **Stage 3:** ride requests from the app with real-time acceptance by the driver.
-- Payments, email login, push notifications, offline mode, per-town admins, managing towns from the UI.
+- Payments, social sign-in (Google may come later, section 9.1), push notifications, offline mode, per-town admins, managing towns from the UI.
 
 ## 4. Stack
 
@@ -80,7 +80,10 @@ Public URLs include the town. While there is only one, `/` redirects to `/totora
 | `/[town]/conductores/[slug]` | Public | Profile: photo, vehicle, services, fares, upcoming duty shifts, call and WhatsApp |
 | `/[town]/viajes` | Public | Upcoming shared rides and a booking button through WhatsApp |
 | `/[town]/tarifas` | Public | Base fare per destination |
-| `/ingresar` | Public | Login with Google |
+| `/ingresar` | Public | Sign-in with email and password |
+| `/crear-cuenta` | Public | Create an account (email, password, repeat password); then confirm the email |
+| `/recuperar` | Public | Ask for a password reset link (always the same answer) |
+| `/nueva-contrasena` | Signed in (the recovery link signs in) | Choose a new password |
 | `/registro` | Signed in, without a driver profile | Driver signup (stays pending) |
 | `/reclamar/[token]` | Public, then signed in | Take over a profile created by the admin |
 | `/panel` | Driver | My status: "Estoy disponible" (I'm available) button |
@@ -92,7 +95,7 @@ Public URLs include the town. While there is only one, `/` redirects to `/totora
 | `/admin/guardias` | Admin | Monthly duty shift grid and "copiar mes anterior" (copy previous month) |
 | `/admin/tarifas` | Admin | Destinations and the town's base fare |
 
-After login, the app redirects by case: admin → `/admin/conductores`; driver with a profile → `/panel`; user without a driver profile → `/registro`.
+After login, the app redirects by case: admin → `/admin/conductores`; driver with a profile → `/panel`; user without a driver profile → `/registro`. The email links come back to the internal route handler `/auth/confirmar` (section 9.1).
 
 ## 7. Data model
 
@@ -191,7 +194,15 @@ For each destination, the driver's profile shows their own fare or, if they have
 ## 9. Authentication and authorization
 
 ### 9.1 Login
-Only **Google OAuth** (Supabase Auth). There is no email login in the MVP, so no SMTP or captcha is needed. The development project also has password login, only for the E2E test users. It is disabled in production.
+**User decision (2026-11-29): native Supabase email + password; Google may come later.** It replaces the Google OAuth sign-in this spec first planned. The user also chose email + password over email codes.
+
+- **Pages:** `/ingresar` (email and password), `/crear-cuenta` (email, password and repeat password; the account must confirm its email before signing in), `/recuperar` (sends a password reset link) and `/nueva-contrasena` (new password, with the session the recovery link opened). Sign-in redirects by case (section 6) and honors a safe `?volver=`. Sign-out (`signOut()`, local scope) closes this device only.
+- **Email links:** they come back to the internal route handler `/auth/confirmar`. With `token_hash` + `type` it calls `verifyOtp`, which works on any device (our Spanish templates in `supabase/templates/`). With `code` it calls `exchangeCodeForSession`, which only works in the browser that asked (Supabase's default templates). Then it redirects to a safe `next`, or to `/ingresar?error=enlace` with a Spanish explanation.
+- **Passwords:** at least 10 characters, with letters and digits. Auth enforces it (`minimum_password_length`, `password_requirements = letters_digits`) and the forms validate the same rules with Zod. Leaked-password protection needs Supabase Pro (accepted advisor, `supabase/advisors-allowlist.json`).
+- **No account enumeration:** a wrong password and an unknown email both get "Email o contraseña incorrectos"; "Confirmá tu email antes de ingresar" only shows after the right password. Sign-up and password recovery always answer the same, whether the email has an account or not.
+- **Configuration as code:** the Auth settings of the development project live in `supabase/config.jsonc` and are pushed with `supabase config push` after reviewing `supabase config diff` (the file only declares what we manage). Email confirmations on, anonymous sign-ins off, Site URL `http://localhost:3000` and the redirect allow list `http://localhost:3000/**`, `http://localhost:3100/**`.
+- **Email delivery (SMTP):** Supabase's default SMTP is for development only: it only delivers to the members of the Supabase organization, about 2 emails per hour, on a best-effort basis, and on the free plan it does not allow custom templates, so the development project sends the default English emails. **Production needs a custom SMTP** (for example Resend) before real drivers can sign up; it also unlocks the Spanish templates. Decision pending (plan 5). No captcha for now.
+- **E2E:** tests sign in as the seeded test users and never create accounts (every real sign-up sends an email).
 
 ### 9.2 Permission matrix (RLS)
 
@@ -230,8 +241,8 @@ Three SQL functions:
 The token only travels in the link.
 
 ### 9.4 Flows
-- **A. Invitation:** the admin creates the driver and generates the invitation, which is shared through WhatsApp with a prefilled message. The driver opens `/reclamar/[token]`, sees a preview ("¿Sos {nombre}?"), signs in with Google, accepts publishing their details and lands on `/panel`.
-- **B. Self-registration:** the driver signs in with Google, fills in `/registro` and stays `pending`, with "Tu perfil está en revisión" (your profile is under review). The admin sees a counter of pending drivers and approves (`active`, `visible`) or rejects.
+- **A. Invitation:** the admin creates the driver and generates the invitation, which is shared through WhatsApp with a prefilled message. The driver opens `/reclamar/[token]`, sees a preview ("¿Sos {nombre}?"), signs in (or creates an account and confirms the email), accepts publishing their details and lands on `/panel`. A brand-new account lands on `/registro` after confirming the email, so the claim page tells the driver to open the invitation link again (plan 3, task 10).
+- **B. Self-registration:** the driver creates an account at `/crear-cuenta`, confirms the email (the link lands on `/registro`), fills in `/registro` and stays `pending`, with "Tu perfil está en revisión" (your profile is under review). The admin sees a counter of pending drivers and approves (`active`, `visible`) or rejects.
 - **C. Suspension:** the admin sets `suspended`. The driver disappears from the public site and RLS blocks their writes.
 
 ## 10. Frontend and animation
@@ -307,7 +318,9 @@ Database and E2E tests run against the **cloud development project**, never agai
 - **Vercel Hobby:** only allows personal, non-commercial use. If the project is handed over to the municipality or becomes a business, it has to move to Pro or migrate.
 - **`<ViewTransition>`:** it may still be experimental in the installed version (checked before implementing).
 - **CSP vs cache:** see section 12.
-- **Drivers without a Google account:** if they show up, email code login is added (Resend as SMTP, plus Turnstile) without changes to the rest.
+- **Email delivery:** sign-up and password recovery depend on email. The default SMTP only reaches the organization's members, so production needs a custom SMTP (section 9.1), and each driver needs an email address they can open on their phone.
+- **Email link scanners:** some mail security scanners open links before the user does, which uses up a single-use link. If it happens, `/auth/confirmar` becomes a page with a confirm button (POST) instead of verifying on GET.
+- **Auth rate limits by IP:** sign-in, sign-up and recovery run in Server Actions, so Supabase sees the server's IP, shared by every user (by default 30 sign-ins and sign-ups per 5 minutes per IP). Enough for one town; revisit if more towns join.
 - **Real data:** only with consent. The names and phone numbers from the Instagram calendar are not loaded until there is that consent or the admin's validation.
 
 ## 16. Project skills
