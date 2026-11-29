@@ -120,7 +120,7 @@ supabase/
   production/bootstrap.sql          (new)
   production/first-admin.sql        (new)
   migrations/<timestamp>_index_composite_foreign_keys.sql (new)
-  tests/09_foreign_key_indexes_test.sql (new)
+  tests/11_foreign_key_indexes_test.sql (new)
 src/
   app/robots.ts                     (new)
   app/layout.tsx                    (Analytics + Speed Insights on Vercel production)
@@ -588,7 +588,7 @@ Expected: "E2E on a phone (Playwright)" green, including `seo.spec.ts`.
 Plan 1 left the performance advisors pending. Measured on `rumbo-desarrollo` on 2026-11-29 (`supabase db advisors --type performance --level info`): 5 `unindexed_foreign_keys` (INFO: `availabilities_driver_fk`, `duty_shifts_driver_fk`, `fares_destination_fk`, `fares_driver_fk`, `shared_rides_driver_fk`, all composite `(…, town_id)` keys), 5 `unused_index` (INFO, expected with test traffic) and 24 `multiple_permissive_policies` (WARN) on 10 tables. This task indexes the foreign keys, allowlists the policy overlap with its reason (decision 9) and turns the advisors gate into security **and** performance.
 
 **Files:**
-- Create: `supabase/migrations/<timestamp>_index_composite_foreign_keys.sql` (via the CLI), `supabase/tests/09_foreign_key_indexes_test.sql`, `scripts/lib/supabase-cli.mjs`
+- Create: `supabase/migrations/<timestamp>_index_composite_foreign_keys.sql` (via the CLI), `supabase/tests/11_foreign_key_indexes_test.sql`, `scripts/lib/supabase-cli.mjs`
 - Modify: `scripts/lib/advisors.mjs`, `scripts/lib/advisors.test.mjs`, `scripts/advisors.mjs`, `supabase/advisors-allowlist.json`, `src/lib/supabase/database.types.ts` (regenerated, only if it changes)
 
 **Interfaces:**
@@ -599,7 +599,7 @@ Plan 1 left the performance advisors pending. Measured on `rumbo-desarrollo` on 
 
 - [ ] **Step 1: Write the failing pgTAP test**
 
-Create `supabase/tests/09_foreign_key_indexes_test.sql`:
+Create `supabase/tests/11_foreign_key_indexes_test.sql`:
 
 ```sql
 begin;
@@ -633,10 +633,10 @@ rollback;
 
 ```bash
 cd /Users/tonchi/Desktop/Projects/transporte
-pnpm db:test 09
+pnpm db:test 11
 ```
 
-Expected: `✗ 09_foreign_key_indexes_test.sql: 0/1`, with a diagnostic listing `availabilities_driver_fk`, `duty_shifts_driver_fk`, `fares_destination_fk`, `fares_driver_fk` and `shared_rides_driver_fk` (plus any foreign key plans 3 and 4 added without an index: index those in the same migration).
+Expected: `✗ 11_foreign_key_indexes_test.sql: 0/1`, with a diagnostic listing `availabilities_driver_fk`, `duty_shifts_driver_fk`, `fares_destination_fk`, `fares_driver_fk` and `shared_rides_driver_fk` (plus any foreign key plans 3 and 4 added without an index: index those in the same migration).
 
 - [ ] **Step 3: Create the migration**
 
@@ -680,7 +680,7 @@ pnpm db:test
 Expected:
 - The dry run lists only `<timestamp>_index_composite_foreign_keys.sql`.
 - `Finished supabase db push.`
-- `✓ 09_foreign_key_indexes_test.sql: 1/1` and `… tests passed, 0 file(s) with failures.` (125 before this plan plus 1, plus whatever plans 3 and 4 added).
+- `✓ 11_foreign_key_indexes_test.sql: 1/1` and `… tests passed, 0 file(s) with failures.` (125 before this plan plus 1, plus whatever plans 3 and 4 added).
 
 - [ ] **Step 5: Write the failing tests for the allowlist by object**
 
@@ -1030,7 +1030,7 @@ Expected: no change (indexes do not appear in the types). Commit the file only i
 
 ```bash
 pnpm lint && pnpm typecheck
-git add supabase/migrations/*_index_composite_foreign_keys.sql supabase/tests/09_foreign_key_indexes_test.sql \
+git add supabase/migrations/*_index_composite_foreign_keys.sql supabase/tests/11_foreign_key_indexes_test.sql \
   supabase/advisors-allowlist.json scripts/advisors.mjs scripts/lib/advisors.mjs scripts/lib/advisors.test.mjs \
   scripts/lib/supabase-cli.mjs
 git commit -m "perf(db): index the composite foreign keys and gate on the performance advisors
