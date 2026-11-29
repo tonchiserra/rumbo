@@ -1,4 +1,5 @@
 import { fechaLarga, horaCorta } from './formato'
+import { esCelularAR } from './telefono'
 
 export function primerNombre(nombre: string): string {
   return nombre.trim().split(/\s+/)[0] ?? ''
@@ -34,4 +35,10 @@ export function mensajeReservaViaje({
     `Hola ${primerNombre(nombreConductor)}, quiero reservar ${textoLugares} para el viaje a ${destino} ` +
     `del ${fechaLarga(saleAt, zonaHoraria)} a las ${horaCorta(saleAt, zonaHoraria)}.`
   )
+}
+
+/** Número para WhatsApp: el cargado o, si no hay, el teléfono cuando es celular. Un fijo no tiene WhatsApp. */
+export function numeroWhatsApp({ telefono, whatsapp }: { telefono: string; whatsapp: string | null }): string | null {
+  if (whatsapp) return whatsapp
+  return esCelularAR(telefono) ? telefono : null
 }
