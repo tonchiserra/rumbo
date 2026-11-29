@@ -1,31 +1,33 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
 
-// Escribe en la base de desarrollo con el script (la publishable key no puede escribir).
-function disponibilidad(accion: 'prender' | 'apagar', slug: string) {
-  execFileSync('node', ['--env-file-if-exists=.env.db', 'scripts/e2e-disponibilidad.mjs', accion, slug], {
+// Writes to the development database through the script (the publishable key cannot write).
+function availability(action: 'on' | 'off', slug: string) {
+  execFileSync('node', ['--env-file-if-exists=.env.db', 'scripts/e2e-availability.mjs', action, slug], {
     stdio: 'inherit',
   })
 }
 
-test('quien se marca disponible aparece sin recargar, y desaparece al apagarlo', async ({ page }) => {
-  disponibilidad('apagar', 'carla-diaz')
+test('a driver who marks themselves available appears without reloading, and disappears when turned off', async ({
+  page,
+}) => {
+  availability('off', 'carla-diaz')
   await page.goto('/totoras')
 
-  const disponibles = page.getByRole('region', { name: 'Disponibles ahora' })
-  await expect(disponibles).toHaveAttribute('data-conexion', 'conectado', { timeout: 15_000 })
-  await expect(disponibles.getByText('Carla Díaz')).toHaveCount(0)
+  const available = page.getByRole('region', { name: 'Disponibles ahora' })
+  await expect(available).toHaveAttribute('data-connection', 'connected', { timeout: 15_000 })
+  await expect(available.getByText('Carla Díaz')).toHaveCount(0)
 
-  disponibilidad('prender', 'carla-diaz')
-  await expect(disponibles.getByRole('link', { name: 'Carla Díaz' })).toBeVisible({ timeout: 15_000 })
+  availability('on', 'carla-diaz')
+  await expect(available.getByRole('link', { name: 'Carla Díaz' })).toBeVisible({ timeout: 15_000 })
 
-  disponibilidad('apagar', 'carla-diaz')
-  await expect(disponibles.getByText('Carla Díaz')).toHaveCount(0, { timeout: 15_000 })
+  availability('off', 'carla-diaz')
+  await expect(available.getByText('Carla Díaz')).toHaveCount(0, { timeout: 15_000 })
 })
 
-test('los disponibles del seed figuran con su horario', async ({ page }) => {
+test('the available drivers from the seed show up with their time', async ({ page }) => {
   await page.goto('/totoras')
-  const disponibles = page.getByRole('region', { name: 'Disponibles ahora' })
-  await expect(disponibles.getByRole('link', { name: 'Ana Pérez' })).toBeVisible()
-  await expect(disponibles.getByText(/^Disponible hasta las \d{2}:\d{2}/).first()).toBeVisible()
+  const available = page.getByRole('region', { name: 'Disponibles ahora' })
+  await expect(available.getByRole('link', { name: 'Ana Pérez' })).toBeVisible()
+  await expect(available.getByText(/^Disponible hasta las \d{2}:\d{2}/).first()).toBeVisible()
 })

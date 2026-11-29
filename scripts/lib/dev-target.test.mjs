@@ -1,75 +1,62 @@
 import { describe, expect, it } from 'vitest'
-import { leerDestinoDesarrollo } from './destino-desarrollo.mjs'
+import { readDevTarget } from './dev-target.mjs'
 
 const REF = 'abcdefghijklmnopqrst'
-const OTRO_REF = 'zyxwvutsrqponmlkjihg'
-const POOLER = `postgresql://postgres.${REF}:clave%40segura@aws-1-sa-east-1.pooler.supabase.com:5432/postgres`
+const OTHER_REF = 'zyxwvutsrqponmlkjihg'
+const POOLER = `postgresql://postgres.${REF}:secure%40password@aws-1-sa-east-1.pooler.supabase.com:5432/postgres`
 
-describe('leerDestinoDesarrollo', () => {
-  it('acepta la URL del pooler de sesión del proyecto de desarrollo', () => {
-    const destino = leerDestinoDesarrollo({ SUPABASE_REF_DESARROLLO: REF, SUPABASE_DB_URL_DESARROLLO: POOLER })
-    expect(destino.ref).toBe(REF)
-    expect(destino.password).toBe('clave@segura')
-    expect(destino.connectionString).toBe(POOLER)
+describe('readDevTarget', () => {
+  it('accepts the session pooler URL of the development project', () => {
+    const target = readDevTarget({ SUPABASE_DEV_REF: REF, SUPABASE_DEV_DB_URL: POOLER })
+    expect(target.ref).toBe(REF)
+    expect(target.password).toBe('secure@password')
+    expect(target.connectionString).toBe(POOLER)
   })
 
-  it('acepta la conexión directa db.<ref>.supabase.co', () => {
-    const directa = `postgresql://postgres:clave@db.${REF}.supabase.co:5432/postgres`
-    expect(leerDestinoDesarrollo({ SUPABASE_REF_DESARROLLO: REF, SUPABASE_DB_URL_DESARROLLO: directa }).ref).toBe(REF)
+  it('accepts the direct connection db.<ref>.supabase.co', () => {
+    const direct = `postgresql://postgres:password@db.${REF}.supabase.co:5432/postgres`
+    expect(readDevTarget({ SUPABASE_DEV_REF: REF, SUPABASE_DEV_DB_URL: direct }).ref).toBe(REF)
   })
 
-  it('quita los parámetros ssl de la URL para que no pisen la verificación del certificado', () => {
-    const conSsl = `${POOLER}?sslmode=require&application_name=x`
-    const destino = leerDestinoDesarrollo({ SUPABASE_REF_DESARROLLO: REF, SUPABASE_DB_URL_DESARROLLO: conSsl })
-    expect(destino.connectionString).not.toContain('sslmode')
-    expect(destino.connectionString).toContain('application_name=x')
+  it('strips the ssl params from the URL so they do not override the certificate check', () => {
+    const withSsl = `${POOLER}?sslmode=require&application_name=x`
+    const target = readDevTarget({ SUPABASE_DEV_REF: REF, SUPABASE_DEV_DB_URL: withSsl })
+    expect(target.connectionString).not.toContain('sslmode')
+    expect(target.connectionString).toContain('application_name=x')
   })
 
-  it('falla si falta el ref o tiene un formato inválido', () => {
-    expect(() => leerDestinoDesarrollo({ SUPABASE_DB_URL_DESARROLLO: POOLER })).toThrow(/SUPABASE_REF_DESARROLLO/)
-    expect(() => leerDestinoDesarrollo({ SUPABASE_REF_DESARROLLO: 'corto', SUPABASE_DB_URL_DESARROLLO: POOLER })).toThrow(
-      /SUPABASE_REF_DESARROLLO/,
-    )
+  it('fails if the ref is missing or has an invalid format', () => {
+    expect(() => readDevTarget({ SUPABASE_DEV_DB_URL: POOLER })).toThrow(/SUPABASE_DEV_REF/)
+    expect(() => readDevTarget({ SUPABASE_DEV_REF: 'short', SUPABASE_DEV_DB_URL: POOLER })).toThrow(/SUPABASE_DEV_REF/)
   })
 
-  it('falla si falta la URL o no es de Postgres', () => {
-    expect(() => leerDestinoDesarrollo({ SUPABASE_REF_DESARROLLO: REF })).toThrow(/SUPABASE_DB_URL_DESARROLLO/)
+  it('fails if the URL is missing or is not a Postgres URL', () => {
+    expect(() => readDevTarget({ SUPABASE_DEV_REF: REF })).toThrow(/SUPABASE_DEV_DB_URL/)
+    expect(() => readDevTarget({ SUPABASE_DEV_REF: REF, SUPABASE_DEV_DB_URL: 'https://example.com' })).toThrow(/Postgres/)
+    expect(() => readDevTarget({ SUPABASE_DEV_REF: REF, SUPABASE_DEV_DB_URL: 'not a url' })).toThrow(/valid URL/)
+  })
+
+  it('fails if the URL points to another project', () => {
+    const other = POOLER.replace(REF, OTHER_REF)
+    expect(() => readDevTarget({ SUPABASE_DEV_REF: REF, SUPABASE_DEV_DB_URL: other })).toThrow(/does not belong/)
+  })
+
+  it('refuses to use the production project', () => {
     expect(() =>
-      leerDestinoDesarrollo({ SUPABASE_REF_DESARROLLO: REF, SUPABASE_DB_URL_DESARROLLO: 'https://ejemplo.com' }),
-    ).toThrow(/Postgres/)
-    expect(() => leerDestinoDesarrollo({ SUPABASE_REF_DESARROLLO: REF, SUPABASE_DB_URL_DESARROLLO: 'no es url' })).toThrow(
-      /URL válida/,
-    )
-  })
-
-  it('falla si la URL apunta a otro proyecto', () => {
-    const otra = POOLER.replace(REF, OTRO_REF)
-    expect(() => leerDestinoDesarrollo({ SUPABASE_REF_DESARROLLO: REF, SUPABASE_DB_URL_DESARROLLO: otra })).toThrow(
-      /no corresponde/,
-    )
-  })
-
-  it('se niega a usar el proyecto de producción', () => {
-    expect(() =>
-      leerDestinoDesarrollo({
-        SUPABASE_REF_DESARROLLO: REF,
-        SUPABASE_DB_URL_DESARROLLO: POOLER,
-        SUPABASE_REF_PRODUCCION: REF,
+      readDevTarget({
+        SUPABASE_DEV_REF: REF,
+        SUPABASE_DEV_DB_URL: POOLER,
+        SUPABASE_PROD_REF: REF,
       }),
-    ).toThrow(/producción/)
+    ).toThrow(/production/)
   })
 
-  it('ignora SUPABASE_REF_PRODUCCION vacío', () => {
-    expect(
-      leerDestinoDesarrollo({ SUPABASE_REF_DESARROLLO: REF, SUPABASE_DB_URL_DESARROLLO: POOLER, SUPABASE_REF_PRODUCCION: '' })
-        .ref,
-    ).toBe(REF)
+  it('ignores an empty SUPABASE_PROD_REF', () => {
+    expect(readDevTarget({ SUPABASE_DEV_REF: REF, SUPABASE_DEV_DB_URL: POOLER, SUPABASE_PROD_REF: '' }).ref).toBe(REF)
   })
 
-  it('falla si la URL no tiene contraseña', () => {
-    const sinClave = `postgresql://postgres.${REF}@aws-1-sa-east-1.pooler.supabase.com:5432/postgres`
-    expect(() => leerDestinoDesarrollo({ SUPABASE_REF_DESARROLLO: REF, SUPABASE_DB_URL_DESARROLLO: sinClave })).toThrow(
-      /contraseña/,
-    )
+  it('fails if the URL has no password', () => {
+    const noPassword = `postgresql://postgres.${REF}@aws-1-sa-east-1.pooler.supabase.com:5432/postgres`
+    expect(() => readDevTarget({ SUPABASE_DEV_REF: REF, SUPABASE_DEV_DB_URL: noPassword })).toThrow(/password/)
   })
 })

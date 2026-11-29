@@ -1,18 +1,18 @@
 import { readFileSync } from 'node:fs'
 import pg from 'pg'
-import { leerDestinoDesarrollo } from './destino-desarrollo.mjs'
+import { readDevTarget } from './dev-target.mjs'
 
-// CA raíz de Supabase (pública). Se descarga del dashboard: ver supabase/certificados/LEEME.md.
-const CERTIFICADO = new URL('../../supabase/certificados/prod-ca-2021.crt', import.meta.url)
+// Supabase root CA (public). Downloaded from the dashboard: see supabase/certificates/README.md.
+const CERTIFICATE = new URL('../../supabase/certificates/prod-ca-2021.crt', import.meta.url)
 
-/** Abre una conexión a la base de DESARROLLO verificando el certificado del servidor. */
-export async function conectarDesarrollo() {
-  const { connectionString } = leerDestinoDesarrollo(process.env)
-  const cliente = new pg.Client({
+/** Opens a connection to the DEVELOPMENT database, verifying the server certificate. */
+export async function connectDev() {
+  const { connectionString } = readDevTarget(process.env)
+  const client = new pg.Client({
     connectionString,
-    ssl: { ca: readFileSync(CERTIFICADO, 'utf8'), rejectUnauthorized: true },
+    ssl: { ca: readFileSync(CERTIFICATE, 'utf8'), rejectUnauthorized: true },
     application_name: 'rumbo-scripts',
   })
-  await cliente.connect()
-  return cliente
+  await client.connect()
+  return client
 }

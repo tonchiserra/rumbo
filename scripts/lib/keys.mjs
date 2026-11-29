@@ -1,14 +1,14 @@
-// La app solo usa la clave publicable. Nunca se escribe una clave secreta en ningún archivo.
+// The app only uses the publishable key. A secret key is never written to any file.
 
 /**
- * @param {unknown} datos salida JSON de `supabase projects api-keys`
+ * @param {unknown} data JSON output of `supabase projects api-keys`
  * @returns {string}
  */
-export function elegirClavePublicable(datos) {
-  const lista = Array.isArray(datos) ? datos : Array.isArray(datos?.keys) ? datos.keys : []
-  const clave = lista
+export function pickPublishableKey(data) {
+  const list = Array.isArray(data) ? data : Array.isArray(data?.keys) ? data.keys : []
+  const key = list
     .map((item) => item?.api_key)
-    .find((valor) => typeof valor === 'string' && valor.startsWith('sb_publishable_'))
-  if (!clave) throw new Error('No se encontró la clave publicable (sb_publishable_...) del proyecto')
-  return clave
+    .find((value) => typeof value === 'string' && value.startsWith('sb_publishable_'))
+  if (!key) throw new Error('Could not find the project publishable key (sb_publishable_...)')
+  return key
 }

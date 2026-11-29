@@ -1,33 +1,33 @@
-// Corre la CLI de Supabase SIEMPRE contra el proyecto de DESARROLLO en la nube.
-// Uso: node scripts/supabase-desarrollo.mjs <comando...> [--guardar-en <archivo>]
-// --guardar-en escribe la salida estándar en el archivo solo si el comando termina bien.
+// Runs the Supabase CLI ALWAYS against the cloud DEVELOPMENT project.
+// Usage: node scripts/supabase-dev.mjs <command...> [--save-to <file>]
+// --save-to writes the standard output to the file only if the command succeeds.
 import { spawnSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
-import { leerDestinoDesarrollo } from './lib/destino-desarrollo.mjs'
+import { readDevTarget } from './lib/dev-target.mjs'
 
-const { ref, password } = leerDestinoDesarrollo(process.env)
-const argumentos = process.argv.slice(2)
+const { ref, password } = readDevTarget(process.env)
+const args = process.argv.slice(2)
 
-let archivoSalida = null
-const indice = argumentos.indexOf('--guardar-en')
-if (indice !== -1) {
-  archivoSalida = argumentos[indice + 1]
-  if (!archivoSalida) {
-    console.error('Falta el archivo después de --guardar-en')
+let outputFile = null
+const index = args.indexOf('--save-to')
+if (index !== -1) {
+  outputFile = args[index + 1]
+  if (!outputFile) {
+    console.error('Missing the file after --save-to')
     process.exit(1)
   }
-  argumentos.splice(indice, 2)
+  args.splice(index, 2)
 }
 
-const resultado = spawnSync('pnpm', ['exec', 'supabase', ...argumentos, `--remote=${ref}`], {
+const result = spawnSync('pnpm', ['exec', 'supabase', ...args, `--remote=${ref}`], {
   env: { ...process.env, SUPABASE_DB_PASSWORD: password },
-  stdio: archivoSalida ? ['inherit', 'pipe', 'inherit'] : 'inherit',
+  stdio: outputFile ? ['inherit', 'pipe', 'inherit'] : 'inherit',
   encoding: 'utf8',
   maxBuffer: 20 * 1024 * 1024,
 })
 
-if (resultado.status !== 0) process.exit(resultado.status ?? 1)
-if (archivoSalida) {
-  writeFileSync(archivoSalida, resultado.stdout)
-  console.log(`Guardado en ${archivoSalida}`)
+if (result.status !== 0) process.exit(result.status ?? 1)
+if (outputFile) {
+  writeFileSync(outputFile, result.stdout)
+  console.log(`Saved to ${outputFile}`)
 }

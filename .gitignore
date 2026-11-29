@@ -1,21 +1,21 @@
-# Dependencias y builds
+# Dependencies and builds
 node_modules/
 .next/
 out/
 dist/
 coverage/
 
-# Entorno y secretos
+# Environment and secrets
 .env
 .env.*
 !.env.example
 !.env.db.example
 .vercel/
 
-# Claude Code (config local)
+# Claude Code (local config)
 .claude/settings.local.json
 
-# Sistema
+# System
 .DS_Store
 *.log
 
@@ -28,5 +28,5 @@ test-results/
 next-env.d.ts
 *.tsbuildinfo
 
-# Worktrees de agentes
+# Agent worktrees
 .claude/worktrees/

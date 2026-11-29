@@ -1,51 +1,49 @@
-// Valida que los scripts hablen SOLO con el proyecto de desarrollo en la nube.
-// Producción nunca recibe seed ni tests pgTAP.
+// Ensures the scripts talk ONLY to the cloud development project.
+// Production never gets seed data or pgTAP tests.
 
-const FORMATO_REF = /^[a-z]{20}$/
-const HOST_DIRECTO = /^db\.([a-z]{20})\.supabase\.co$/
-const PARAMETROS_SSL = ['ssl', 'sslmode', 'sslrootcert', 'sslcert', 'sslkey']
+const REF_FORMAT = /^[a-z]{20}$/
+const DIRECT_HOST = /^db\.([a-z]{20})\.supabase\.co$/
+const SSL_PARAMS = ['ssl', 'sslmode', 'sslrootcert', 'sslcert', 'sslkey']
 
 /**
  * @param {Record<string, string | undefined>} env
  * @returns {{ ref: string, connectionString: string, password: string }}
  */
-export function leerDestinoDesarrollo(env) {
-  const ref = env.SUPABASE_REF_DESARROLLO
-  if (!ref || !FORMATO_REF.test(ref)) {
-    throw new Error('Falta SUPABASE_REF_DESARROLLO (20 letras minúsculas) en .env.db')
+export function readDevTarget(env) {
+  const ref = env.SUPABASE_DEV_REF
+  if (!ref || !REF_FORMAT.test(ref)) {
+    throw new Error('Missing SUPABASE_DEV_REF (20 lowercase letters) in .env.db')
   }
-  const refProduccion = env.SUPABASE_REF_PRODUCCION
-  if (refProduccion && refProduccion === ref) {
-    throw new Error('SUPABASE_REF_DESARROLLO no puede ser el proyecto de producción')
+  const prodRef = env.SUPABASE_PROD_REF
+  if (prodRef && prodRef === ref) {
+    throw new Error('SUPABASE_DEV_REF cannot be the production project')
   }
 
-  const crudo = env.SUPABASE_DB_URL_DESARROLLO
-  if (!crudo) throw new Error('Falta SUPABASE_DB_URL_DESARROLLO en .env.db')
-  if (refProduccion && crudo.includes(refProduccion)) {
-    throw new Error('SUPABASE_DB_URL_DESARROLLO apunta al proyecto de producción')
+  const raw = env.SUPABASE_DEV_DB_URL
+  if (!raw) throw new Error('Missing SUPABASE_DEV_DB_URL in .env.db')
+  if (prodRef && raw.includes(prodRef)) {
+    throw new Error('SUPABASE_DEV_DB_URL points to the production project')
   }
 
   let url
   try {
-    url = new URL(crudo)
+    url = new URL(raw)
   } catch {
-    throw new Error('SUPABASE_DB_URL_DESARROLLO no es una URL válida')
+    throw new Error('SUPABASE_DEV_DB_URL is not a valid URL')
   }
   if (url.protocol !== 'postgresql:' && url.protocol !== 'postgres:') {
-    throw new Error('SUPABASE_DB_URL_DESARROLLO debe ser una URL de Postgres (postgresql://...)')
+    throw new Error('SUPABASE_DEV_DB_URL must be a Postgres URL (postgresql://...)')
   }
 
-  const usuario = decodeURIComponent(url.username)
-  const refDeLaUrl = usuario.startsWith('postgres.')
-    ? usuario.slice('postgres.'.length)
-    : HOST_DIRECTO.exec(url.hostname)?.[1]
-  if (refDeLaUrl !== ref) {
-    throw new Error('SUPABASE_DB_URL_DESARROLLO no corresponde al proyecto SUPABASE_REF_DESARROLLO')
+  const user = decodeURIComponent(url.username)
+  const urlRef = user.startsWith('postgres.') ? user.slice('postgres.'.length) : DIRECT_HOST.exec(url.hostname)?.[1]
+  if (urlRef !== ref) {
+    throw new Error('SUPABASE_DEV_DB_URL does not belong to the SUPABASE_DEV_REF project')
   }
-  if (!url.password) throw new Error('SUPABASE_DB_URL_DESARROLLO no tiene contraseña')
+  if (!url.password) throw new Error('SUPABASE_DEV_DB_URL has no password')
 
-  // Si la URL trae sslmode, pg lo usa en lugar del objeto `ssl` con la CA (y "require" no verifica nada).
-  for (const parametro of PARAMETROS_SSL) url.searchParams.delete(parametro)
+  // If the URL has sslmode, pg uses it instead of the `ssl` object with the CA (and "require" verifies nothing).
+  for (const param of SSL_PARAMS) url.searchParams.delete(param)
 
   return { ref, connectionString: url.toString(), password: decodeURIComponent(url.password) }
 }

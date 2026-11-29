@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-const RUTAS = [
+const PATHS = [
   '/totoras',
   '/totoras/guardias',
   '/totoras/conductores',
@@ -11,16 +11,16 @@ const RUTAS = [
   '/totoras/conductores/no-existe',
 ]
 
-for (const ruta of RUTAS) {
-  test(`${ruta} no tiene problemas de accesibilidad detectables (WCAG 2.2 AA)`, async ({ page }) => {
-    await page.goto(ruta)
+for (const path of PATHS) {
+  test(`${path} has no detectable accessibility issues (WCAG 2.2 AA)`, async ({ page }) => {
+    await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    // Esperar a que terminen de llegar los huecos dinámicos (guardia, disponibles, viajes).
+    // Wait for the dynamic holes (duty shift, available drivers, rides) to finish arriving.
     await page.waitForLoadState('networkidle')
 
-    const resultado = await new AxeBuilder({ page })
+    const result = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze()
-    expect(resultado.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodos)`)).toEqual([])
+    expect(result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)).toEqual([])
   })
 }

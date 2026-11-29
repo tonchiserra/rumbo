@@ -1,25 +1,25 @@
-// Vuelve a cargar los datos FICTICIOS de supabase/seed.sql en la base de DESARROLLO.
-// El seed vacía las tablas de datos y vuelve a insertar todo en una sola transacción.
+// Reloads the FAKE data from supabase/seed.sql into the DEVELOPMENT database.
+// The seed empties the data tables and inserts everything again in a single transaction.
 import { readFileSync } from 'node:fs'
-import { conectarDesarrollo } from './lib/conexion.mjs'
+import { connectDev } from './lib/connection.mjs'
 
 const sql = readFileSync(new URL('../supabase/seed.sql', import.meta.url), 'utf8')
-const cliente = await conectarDesarrollo()
+const client = await connectDev()
 try {
-  await cliente.query(sql)
-  const { rows } = await cliente.query(
-    `select (select count(*) from public.conductores)::int as conductores,
-            (select count(*) from public.turnos_guardia)::int as turnos,
-            (select count(*) from public.disponibilidades)::int as disponibles`,
+  await client.query(sql)
+  const { rows } = await client.query(
+    `select (select count(*) from public.drivers)::int as drivers,
+            (select count(*) from public.duty_shifts)::int as duty_shifts,
+            (select count(*) from public.availabilities)::int as availabilities`,
   )
-  const [conteo] = rows
+  const [counts] = rows
   console.log(
-    `Datos ficticios cargados: ${conteo.conductores} conductores, ${conteo.turnos} turnos, ${conteo.disponibles} disponibles.`,
+    `Fake data loaded: ${counts.drivers} drivers, ${counts.duty_shifts} duty shifts, ${counts.availabilities} availabilities.`,
   )
 } catch (error) {
-  await cliente.query('rollback').catch(() => {})
-  console.error(`No se pudo sembrar: ${error instanceof Error ? error.message : String(error)}`)
+  await client.query('rollback').catch(() => {})
+  console.error(`Could not seed: ${error instanceof Error ? error.message : String(error)}`)
   process.exitCode = 1
 } finally {
-  await cliente.end()
+  await client.end()
 }

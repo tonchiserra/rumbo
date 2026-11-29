@@ -5,7 +5,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'],
     environment: 'node',
-    // UTC a propósito: si algún código usa la hora local de la máquina sin querer, los tests lo detectan.
+    // UTC on purpose: if some code accidentally uses the machine's local time, the tests catch it.
     env: { TZ: 'UTC' },
   },
 })

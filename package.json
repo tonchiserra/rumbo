@@ -12,11 +12,11 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "db:test": "node --env-file-if-exists=.env.db scripts/pgtap.mjs",
-    "db:types": "node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs gen types typescript --guardar-en src/lib/supabase/database.types.ts",
-    "db:advisors": "node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs db advisors --type security --fail-on warn",
-    "env:local": "node --env-file-if-exists=.env.db scripts/generar-env-local.mjs",
-    "db:push": "node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs db push",
-    "db:seed": "node --env-file-if-exists=.env.db scripts/sembrar.mjs"
+    "db:types": "node --env-file-if-exists=.env.db scripts/supabase-dev.mjs gen types typescript --save-to src/lib/supabase/database.types.ts",
+    "db:advisors": "node --env-file-if-exists=.env.db scripts/supabase-dev.mjs db advisors --type security --fail-on warn",
+    "env:local": "node --env-file-if-exists=.env.db scripts/generate-env-local.mjs",
+    "db:push": "node --env-file-if-exists=.env.db scripts/supabase-dev.mjs db push",
+    "db:seed": "node --env-file-if-exists=.env.db scripts/seed.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

@@ -1,7 +1,7 @@
-# Certificado de Supabase
+# Supabase certificate
 
-`prod-ca-2021.crt` es la CA raíz **pública** de Supabase. Los scripts de base de datos
-(`scripts/lib/conexion.mjs`) la usan para verificar el certificado del servidor
-(equivale a `sslmode=verify-full`). Se commitea porque CI también la necesita.
+`prod-ca-2021.crt` is Supabase's **public** root CA. The database scripts
+(`scripts/lib/connection.mjs`) use it to verify the server certificate
+(equivalent to `sslmode=verify-full`). It is committed because CI needs it too.
 
-Descarga: dashboard del proyecto → Database → Settings → SSL Configuration → Download certificate.
+Download: project dashboard → Database → Settings → SSL Configuration → Download certificate.

@@ -1,29 +1,29 @@
-// SOLO para los E2E: prende o apaga la disponibilidad de un conductor ficticio en la base de DESARROLLO.
-// Uso: node --env-file-if-exists=.env.db scripts/e2e-disponibilidad.mjs <prender|apagar> <slug>
-import { conectarDesarrollo } from './lib/conexion.mjs'
+// ONLY for the E2E tests: turns a fake driver's availability on or off in the DEVELOPMENT database.
+// Usage: node --env-file-if-exists=.env.db scripts/e2e-availability.mjs <on|off> <slug>
+import { connectDev } from './lib/connection.mjs'
 
-const [accion, slug] = process.argv.slice(2)
-if (!['prender', 'apagar'].includes(accion) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug ?? '')) {
-  console.error('Uso: e2e-disponibilidad.mjs <prender|apagar> <slug>')
+const [action, slug] = process.argv.slice(2)
+if (!['on', 'off'].includes(action) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug ?? '')) {
+  console.error('Usage: e2e-availability.mjs <on|off> <slug>')
   process.exit(1)
 }
 
-const cliente = await conectarDesarrollo()
+const client = await connectDev()
 try {
-  if (accion === 'prender') {
-    const { rowCount } = await cliente.query(
-      `insert into public.disponibilidades (conductor_id, localidad_id, hasta)
-       select id, localidad_id, now() + interval '1 hour' from public.conductores where slug = $1
-       on conflict (conductor_id) do update set hasta = excluded.hasta`,
+  if (action === 'on') {
+    const { rowCount } = await client.query(
+      `insert into public.availabilities (driver_id, town_id, available_until)
+       select id, town_id, now() + interval '1 hour' from public.drivers where slug = $1
+       on conflict (driver_id) do update set available_until = excluded.available_until`,
       [slug],
     )
-    if (rowCount === 0) throw new Error(`No existe el conductor ${slug}`)
+    if (rowCount === 0) throw new Error(`Driver ${slug} does not exist`)
   } else {
-    await cliente.query(
-      'delete from public.disponibilidades where conductor_id in (select id from public.conductores where slug = $1)',
+    await client.query(
+      'delete from public.availabilities where driver_id in (select id from public.drivers where slug = $1)',
       [slug],
     )
   }
 } finally {
-  await cliente.end()
+  await client.end()
 }

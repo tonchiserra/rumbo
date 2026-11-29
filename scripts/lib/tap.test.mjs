@@ -1,85 +1,85 @@
 import { describe, expect, it } from 'vitest'
-import { analizarTap, extraerLineasTap, verificarAislamiento } from './tap.mjs'
+import { checkIsolation, extractTapLines, parseTap } from './tap.mjs'
 
-describe('analizarTap', () => {
-  it('da ok cuando pasan todos los tests del plan', () => {
-    const resumen = analizarTap(['1..2', 'ok 1 - uno', 'ok 2 - dos'])
-    expect(resumen).toEqual({ plan: 2, pasaron: 2, fallaron: [], diagnosticos: [], ok: true })
+describe('parseTap', () => {
+  it('is ok when every test in the plan passes', () => {
+    const summary = parseTap(['1..2', 'ok 1 - one', 'ok 2 - two'])
+    expect(summary).toEqual({ plan: 2, passed: 2, failed: [], diagnostics: [], ok: true })
   })
 
-  it('junta los tests que fallan con su número y descripción', () => {
-    const resumen = analizarTap(['1..2', 'ok 1 - uno', 'not ok 2 - dos', '# Failed test 2: "dos"'])
-    expect(resumen.ok).toBe(false)
-    expect(resumen.fallaron).toEqual([{ numero: 2, descripcion: 'dos' }])
-    expect(resumen.diagnosticos).toEqual(['# Failed test 2: "dos"'])
+  it('collects the failing tests with their number and description', () => {
+    const summary = parseTap(['1..2', 'ok 1 - one', 'not ok 2 - two', '# Failed test 2: "two"'])
+    expect(summary.ok).toBe(false)
+    expect(summary.failed).toEqual([{ number: 2, description: 'two' }])
+    expect(summary.diagnostics).toEqual(['# Failed test 2: "two"'])
   })
 
-  it('no da ok si corrieron menos tests que los planeados', () => {
-    const resumen = analizarTap(['1..3', 'ok 1 - uno', 'ok 2 - dos', '# Looks like you planned 3 tests but ran 2'])
-    expect(resumen.ok).toBe(false)
-    expect(resumen.pasaron).toBe(2)
+  it('is not ok if fewer tests ran than planned', () => {
+    const summary = parseTap(['1..3', 'ok 1 - one', 'ok 2 - two', '# Looks like you planned 3 tests but ran 2'])
+    expect(summary.ok).toBe(false)
+    expect(summary.passed).toBe(2)
   })
 
-  it('no da ok si no hay plan', () => {
-    expect(analizarTap(['ok 1 - uno']).ok).toBe(false)
+  it('is not ok if there is no plan', () => {
+    expect(parseTap(['ok 1 - one']).ok).toBe(false)
   })
 
-  it('acepta tests sin descripción', () => {
-    expect(analizarTap(['1..1', 'ok 1']).ok).toBe(true)
+  it('accepts tests without a description', () => {
+    expect(parseTap(['1..1', 'ok 1']).ok).toBe(true)
   })
 
-  it('ignora líneas que no son TAP', () => {
-    expect(analizarTap(['1..1', '{"role":"anon"}', 'ok 1 - uno']).ok).toBe(true)
+  it('ignores lines that are not TAP', () => {
+    expect(parseTap(['1..1', '{"role":"anon"}', 'ok 1 - one']).ok).toBe(true)
   })
 })
 
-describe('extraerLineasTap', () => {
-  it('toma los textos de todas las filas de todos los resultados y separa las líneas', () => {
-    const resultados = [
+describe('extractTapLines', () => {
+  it('takes the texts of every row of every result and splits the lines', () => {
+    const results = [
       { rows: [] },
       { rows: [{ plan: '1..2' }] },
-      { rows: [{ is: 'ok 1 - uno' }] },
+      { rows: [{ is: 'ok 1 - one' }] },
       { rows: [{ set_config: '{"role":"anon"}' }] },
-      { rows: [{ results_eq: 'not ok 2 - dos\n# Failed test 2' }] },
+      { rows: [{ results_eq: 'not ok 2 - two\n# Failed test 2' }] },
       { rows: [{ finish: '# Looks like you failed 1 test of 2' }] },
     ]
-    expect(extraerLineasTap(resultados)).toEqual([
+    expect(extractTapLines(results)).toEqual([
       '1..2',
-      'ok 1 - uno',
+      'ok 1 - one',
       '{"role":"anon"}',
-      'not ok 2 - dos',
+      'not ok 2 - two',
       '# Failed test 2',
       '# Looks like you failed 1 test of 2',
     ])
   })
 
-  it('acepta un único resultado (archivo con una sola sentencia)', () => {
-    expect(extraerLineasTap({ rows: [{ plan: '1..0' }] })).toEqual(['1..0'])
+  it('accepts a single result (file with a single statement)', () => {
+    expect(extractTapLines({ rows: [{ plan: '1..0' }] })).toEqual(['1..0'])
   })
 
-  it('ignora valores que no son texto', () => {
-    expect(extraerLineasTap([{ rows: [{ n: 3, nada: null }] }])).toEqual([])
+  it('ignores values that are not text', () => {
+    expect(extractTapLines([{ rows: [{ n: 3, nothing: null }] }])).toEqual([])
   })
 })
 
-describe('verificarAislamiento', () => {
-  it('acepta un archivo que empieza con begin y termina con rollback', () => {
-    expect(verificarAislamiento('begin;\nselect 1;\nrollback;\n')).toBeNull()
+describe('checkIsolation', () => {
+  it('accepts a file that starts with begin and ends with rollback', () => {
+    expect(checkIsolation('begin;\nselect 1;\nrollback;\n')).toBeNull()
   })
 
-  it('ignora comentarios y mayúsculas', () => {
-    expect(verificarAislamiento('-- comentario\nBEGIN;\nselect 1;\nROLLBACK;')).toBeNull()
+  it('ignores comments and uppercase', () => {
+    expect(checkIsolation('-- comment\nBEGIN;\nselect 1;\nROLLBACK;')).toBeNull()
   })
 
-  it('rechaza un archivo sin begin', () => {
-    expect(verificarAislamiento('select 1;\nrollback;')).toMatch(/begin/)
+  it('rejects a file without begin', () => {
+    expect(checkIsolation('select 1;\nrollback;')).toMatch(/begin/)
   })
 
-  it('rechaza un archivo sin rollback al final', () => {
-    expect(verificarAislamiento('begin;\nselect 1;')).toMatch(/rollback/)
+  it('rejects a file without rollback at the end', () => {
+    expect(checkIsolation('begin;\nselect 1;')).toMatch(/rollback/)
   })
 
-  it('rechaza un archivo con commit', () => {
-    expect(verificarAislamiento('begin;\ncommit;\nbegin;\nrollback;')).toMatch(/commit/)
+  it('rejects a file with commit', () => {
+    expect(checkIsolation('begin;\ncommit;\nbegin;\nrollback;')).toMatch(/commit/)
   })
 })
