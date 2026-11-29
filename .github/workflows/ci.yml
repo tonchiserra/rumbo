@@ -49,7 +49,8 @@ jobs:
       SUPABASE_DEV_DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
       # The dev scripts refuse to run if the development values point to production.
       SUPABASE_PROD_REF: ${{ vars.SUPABASE_PROD_REF }}
-      # Migrations and advisors need a Supabase access token; pgTAP only needs the database URL.
+      # Migrations, privilege checks and advisors need a Supabase access token; pgTAP only needs
+      # the database URL.
       HAS_DEV_ACCESS_TOKEN: ${{ secrets.SUPABASE_DEV_ACCESS_TOKEN != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,6 +70,11 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_DEV_ACCESS_TOKEN }}
       - name: pgTAP tests
         run: pnpm db:test
+      - name: Read-only privilege checks
+        if: env.HAS_DEV_ACCESS_TOKEN == 'true' && github.actor != 'dependabot[bot]'
+        run: pnpm db:verify
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_DEV_ACCESS_TOKEN }}
       - name: Supabase advisors
         if: env.HAS_DEV_ACCESS_TOKEN == 'true' && github.actor != 'dependabot[bot]'
         run: pnpm db:advisors

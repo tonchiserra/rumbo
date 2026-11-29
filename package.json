@@ -14,6 +14,7 @@
     "db:test": "node --env-file-if-exists=.env.db scripts/pgtap.mjs",
     "db:types": "node --env-file-if-exists=.env.db scripts/supabase-dev.mjs gen types typescript --save-to src/lib/supabase/database.types.ts",
     "db:advisors": "node --env-file-if-exists=.env.db scripts/advisors.mjs",
+    "db:verify": "node --env-file-if-exists=.env.db scripts/verify-privileges.mjs",
     "env:local": "node --env-file-if-exists=.env.db scripts/generate-env-local.mjs",
     "db:push": "node --env-file-if-exists=.env.db scripts/supabase-dev.mjs db push",
     "db:seed": "node --env-file-if-exists=.env.db scripts/seed.mjs"

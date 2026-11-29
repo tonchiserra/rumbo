@@ -24,6 +24,7 @@ Mobile-first web app for local taxi services ("remises") in small towns, startin
   - `pnpm db:seed`: reloads the fake data (truncates first).
   - `pnpm db:test`: pgTAP tests with our own runner (`scripts/pgtap.mjs`), no Docker.
   - `pnpm db:advisors`: security advisors; fails on any WARN/ERROR not listed, with a reason, in `supabase/advisors-allowlist.json`.
+  - `pnpm db:verify`: read-only privilege checks (`supabase/checks/privileges.sql`). The production workflow runs the same file against production.
   - `pnpm db:types`: regenerates `src/lib/supabase/database.types.ts` from the development project.
   - `pnpm env:local`: writes `.env.local` with the URL and the publishable key.
   - Every script refuses to run against any project other than development.
