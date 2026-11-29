@@ -348,6 +348,7 @@ Para que las tareas 2 a 13 puedan correr en paralelo sin chocar en `package.json
 - No modificar `package.json` ni `pnpm-lock.yaml`. Si hiciera falta, reportarlo en lugar de cambiarlo.
 - En un worktree nuevo, correr primero `pnpm install --frozen-lockfile`.
 - Nota de pnpm 11: `pnpm add -E` no fija la versión de un paquete que ya estaba con rango (deja `^`). Para fijarlo, usar `pnpm pkg set`. En los nombres con `:` o `@`, usar la notación con corchetes: `'scripts["test:e2e"]=…'`.
+- Nota de la tarea 6: `db:start` corre `supabase start --exclude studio,logflare,vector,imgproxy,edge-runtime,mailpit,supavisor` para ahorrar disco y memoria. Quedan Postgres, Auth, Storage, Realtime, PostgREST, postgres-meta y Kong, que es lo que usa este plan. Si hace falta Studio, correr `pnpm exec supabase start` sin el `--exclude`.
 
 ---
 

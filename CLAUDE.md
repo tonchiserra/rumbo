@@ -12,7 +12,7 @@ App web mobile first de remises para pueblos (empieza en Totoras, Santa Fe). Pro
 - `pnpm dev`: servidor de desarrollo. Antes, `pnpm db:start` y `pnpm env:local`.
 - `pnpm test`: tests unitarios (Vitest).
 - `pnpm typecheck` y `pnpm lint`.
-- `pnpm db:start`, `pnpm db:stop`, `pnpm db:reset`: Supabase local (Docker).
+- `pnpm db:start`, `pnpm db:stop`, `pnpm db:reset`: Supabase local (Docker). `db:start` excluye Studio, logflare, vector, imgproxy, edge-runtime, mailpit y supavisor para ahorrar disco.
 - `pnpm db:test`: tests pgTAP.
 - `pnpm db:types`: regenera los tipos de la base.
 - `pnpm db:advisors`: advisors de seguridad.
