@@ -2,6 +2,7 @@ import { Suspense, ViewTransition } from 'react'
 import { Esqueleto } from '@/componentes/esqueleto'
 import { TransicionPagina } from '@/componentes/transicion-pagina'
 import { obtenerLocalidadOFallar } from '@/lib/datos/localidades'
+import { Disponibles } from './disponibles'
 import { GuardiaAhora } from './guardia-ahora'
 
 export default function Inicio({ params }: PageProps<'/[localidad]'>) {
@@ -38,6 +39,10 @@ async function ContenidoInicio({ params }: Pick<PageProps<'/[localidad]'>, 'para
           </ViewTransition>
         </Suspense>
       </section>
+
+      <Suspense fallback={<Esqueleto className="h-40" />}>
+        <Disponibles localidad={localidad} />
+      </Suspense>
     </div>
   )
 }
