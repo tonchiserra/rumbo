@@ -20,3 +20,24 @@ export function activeSection(path: string, town: string): Section | null {
   const segment = parts[1] ?? ''
   return SECTIONS.find((section) => section.segment === segment)?.segment ?? null
 }
+
+/** Driver dashboard sections (bottom navigation of /panel). The hrefs are user-visible, in Spanish. */
+export const PANEL_SECTIONS = [
+  { href: '/panel', label: 'Estado' },
+  { href: '/panel/perfil', label: 'Perfil' },
+  { href: '/panel/tarifas', label: 'Tarifas' },
+  { href: '/panel/viajes', label: 'Viajes' },
+  { href: '/panel/guardias', label: 'Guardias' },
+] as const
+
+export type PanelSection = (typeof PANEL_SECTIONS)[number]['href']
+
+export function activePanelSection(path: string): PanelSection | null {
+  const clean = path.replace(/\/+$/, '')
+  if (clean === '/panel') return '/panel'
+  return (
+    PANEL_SECTIONS.find(
+      (section) => section.href !== '/panel' && (clean === section.href || clean.startsWith(`${section.href}/`)),
+    )?.href ?? null
+  )
+}
