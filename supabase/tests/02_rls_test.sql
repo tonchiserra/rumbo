@@ -243,7 +243,8 @@ select lives_ok(
 select lives_ok(
   $$insert into public.destinations (town_id, name) values ('10000000-0000-4000-8000-000000000001', 'Cañada de Gómez')$$,
   'the admin creates destinations');
-select is((select count(*)::int from public.profiles), 5, 'the admin sees every profile');
+-- Only this test's users: the seed's E2E users (auth.users is not truncated) also have profiles.
+select is((select count(*)::int from public.profiles where id::text like '30000000-0000-4000-8000-%'), 5, 'the admin sees every profile');
 select lives_ok($$select id from public.invitations$$, 'the admin can read invitations');
 select throws_ok($$update public.profiles set role = 'driver' where id = '30000000-0000-4000-8000-00000000000a'$$,
   '42501', null, 'roles are only changed through SQL, not even by the admin');

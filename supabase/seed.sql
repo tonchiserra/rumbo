@@ -11,6 +11,63 @@ begin;
 -- or profiles.
 truncate public.towns, public.services, public.claim_attempts cascade;
 
+-- E2E test users (contract of plans 3-4, section 6), signed in with a password,
+-- which is enabled only in the development project (spec 9.1). The password
+-- comes from E2E_PASSWORD through set_config('rumbo.e2e_password', ...) in
+-- scripts/seed.mjs: it is never written in the repo. Without it, the users are
+-- not created and the rest of the seed loads the same.
+--   admin@test.local: admin, no driver.
+--   ana@test.local:   owner of ana-perez (linked further down).
+--   new@test.local:   no driver (self-registration and invitation E2E).
+do $$
+declare
+  v_password text := nullif(current_setting('rumbo.e2e_password', true), '');
+  v_user record;
+begin
+  if v_password is null then
+    raise notice 'E2E_PASSWORD is not set: the E2E test users were not created';
+    return;
+  end if;
+
+  for v_user in
+    select * from (values
+      ('00000000-0000-4000-8000-0000000000a1'::uuid, 'admin@test.local'),
+      ('00000000-0000-4000-8000-0000000000a2'::uuid, 'ana@test.local'),
+      ('00000000-0000-4000-8000-0000000000a3'::uuid, 'new@test.local')
+    ) as test_user(id, email)
+  loop
+    -- The token columns must be '' (not null): Supabase Auth cannot read nulls there.
+    insert into auth.users (
+      instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+      raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+      confirmation_token, recovery_token, email_change_token_new, email_change
+    ) values (
+      '00000000-0000-0000-0000-000000000000', v_user.id, 'authenticated', 'authenticated', v_user.email,
+      extensions.crypt(v_password, extensions.gen_salt('bf')), now(),
+      '{"provider":"email","providers":["email"]}', '{}', now(), now(),
+      '', '', '', ''
+    )
+    on conflict (id) do update
+      set email = excluded.email,
+          encrypted_password = excluded.encrypted_password,
+          email_confirmed_at = excluded.email_confirmed_at,
+          updated_at = now();
+
+    insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+    values (
+      v_user.id::text, v_user.id,
+      jsonb_build_object('sub', v_user.id::text, 'email', v_user.email, 'email_verified', true),
+      'email', now(), now(), now()
+    )
+    on conflict (provider_id, provider) do nothing;
+  end loop;
+
+  -- on_auth_user_created made the profiles (role driver); roles are only changed through SQL.
+  update public.profiles set role = 'admin' where id = '00000000-0000-4000-8000-0000000000a1';
+  update public.profiles set role = 'driver'
+   where id in ('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000a3');
+end $$;
+
 insert into public.towns (id, slug, name, province) values
   ('00000000-0000-4000-8000-000000000001', 'totoras', 'Totoras', 'Santa Fe');
 
@@ -40,7 +97,8 @@ select d.town_id, d.id, null, v.price
     ('Cañada de Gómez', 20000)
   ) as v(name, price) on v.name = d.name;
 
--- Fake drivers (8 visible and 1 hidden without consent)
+-- Fake drivers: 8 visible and 2 hidden without consent. Julián Ríos is the
+-- admin-created driver that the invitation E2E claims (scripts/e2e-fixtures.mjs).
 insert into public.drivers
   (id, town_id, slug, name, phone, bio, vehicle_make, vehicle_model, vehicle_color, vehicle_seats, status, visible, source, consented_at)
 values
@@ -52,7 +110,14 @@ values
   ('00000000-0000-4000-8000-000000000106', '00000000-0000-4000-8000-000000000001', 'fabian-rossi', 'Fabián Rossi', '+5493476000106', 'Acepto mascotas.', 'Peugeot', '408', 'Gris', 4, 'active', true, 'admin', now()),
   ('00000000-0000-4000-8000-000000000107', '00000000-0000-4000-8000-000000000001', 'gabriela-luna', 'Gabriela Luna', '+5493476000107', null, 'Ford', 'Focus', 'Blanco', 4, 'active', true, 'admin', now()),
   ('00000000-0000-4000-8000-000000000108', '00000000-0000-4000-8000-000000000001', 'hernan-vega', 'Hernán Vega', '+5493476000108', null, 'Toyota', 'Corolla', 'Plata', 4, 'active', true, 'admin', now()),
-  ('00000000-0000-4000-8000-000000000109', '00000000-0000-4000-8000-000000000001', 'ivan-molina', 'Iván Molina', '+5493476000109', null, 'Fiat', 'Siena', 'Verde', 4, 'active', false, 'admin', null);
+  ('00000000-0000-4000-8000-000000000109', '00000000-0000-4000-8000-000000000001', 'ivan-molina', 'Iván Molina', '+5493476000109', null, 'Fiat', 'Siena', 'Verde', 4, 'active', false, 'admin', null),
+  ('00000000-0000-4000-8000-000000000110', '00000000-0000-4000-8000-000000000001', 'julian-rios', 'Julián Ríos', '+5493476000110', null, 'Renault', 'Kangoo', 'Blanco', 4, 'active', false, 'admin', null);
+
+-- Ana's profile belongs to the E2E user ana@test.local (nothing happens if the user was not created).
+update public.drivers d
+   set user_id = u.id
+  from auth.users u
+ where u.email = 'ana@test.local' and d.slug = 'ana-perez';
 
 -- Services: everyone works within the town; some offer more
 insert into public.driver_services (driver_id, service_id)
@@ -84,8 +149,9 @@ select dest.town_id, dest.id, d.id, v.price, now() - make_interval(days => v.day
   join public.drivers d on d.slug = v.slug
   join public.destinations dest on dest.name = v.destination and dest.town_id = d.town_id;
 
--- Duty shifts: rotation over the 9 drivers, from one week ago to two months ahead
--- (always covers the current shift, including day 1 before 06:00)
+-- Duty shifts: rotation over the first 9 drivers by slug (Julián Ríos, the 10th,
+-- has none), from one week ago to two months ahead (always covers the current
+-- shift, including day 1 before 06:00)
 insert into public.duty_shifts (town_id, date, period, driver_id)
 select t.id, shift_day::date, p.period, d.id
   from public.towns t
