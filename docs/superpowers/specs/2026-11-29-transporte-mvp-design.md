@@ -59,7 +59,7 @@ Supabase va en una **cuenta nueva** dedicada al proyecto, porque la cuenta actua
 - **Turno actual:** se calcula en el servidor con la hora local de la localidad (sección 8.1). El caché de la página de inicio expira en el próximo cambio de turno.
 - **Escrituras:** Server Actions con la sesión del usuario, validadas con Zod y sujetas a RLS, también para el admin. Devuelven un resultado tipado (`{ ok: true, data } | { ok: false, error: { code, message } }`).
 - **Clave secreta de Supabase:** no se usa en ningún momento mientras la app corre. Las operaciones que necesitan privilegios extra se hacen con funciones SQL acotadas (sección 9.3).
-- **Tiempo real:** el cliente se suscribe a los cambios de `conductores` de su localidad (Realtime Postgres Changes, respeta RLS) para "Disponibles ahora". Además usa un temporizador local para sacar de la lista a quien llega a `disponible_hasta`, ya que el vencimiento por tiempo no genera un evento en la base.
+- **Tiempo real:** el cliente se suscribe a los cambios de la tabla `disponibilidades` de su localidad (Realtime Postgres Changes, respeta RLS) para "Disponibles ahora". Es una tabla aparte de `conductores` para que los eventos solo transporten `conductor_id`, `localidad_id` y `hasta`, y para que prender o apagar la disponibilidad no invalide el caché de los perfiles. Además usa un temporizador local para sacar de la lista a quien llega a `hasta`, ya que el vencimiento por tiempo no genera un evento en la base.
 - **Sesión:** `@supabase/ssr` con cookies httpOnly, Secure y SameSite. `proxy.ts` solo refresca la sesión. La autorización se verifica de nuevo en cada página protegida y en cada Server Action, además de RLS.
 
 ## 6. Mapa de pantallas
@@ -101,9 +101,16 @@ Restricción: `inicio_turno_dia < inicio_turno_noche`.
 Un trigger crea la fila al registrarse el usuario. **El rol solo se cambia por SQL**: no hay política de UPDATE para usuarios. El primer admin se asigna en el script inicial.
 
 ### `conductores`
-`id`, `localidad_id`, `user_id` (nullable, único; null hasta que el perfil se reclama), `slug` (único por localidad), `nombre`, `foto_path`, `telefono` (E.164), `whatsapp` (E.164, default = teléfono), `bio`, `vehiculo_marca`, `vehiculo_modelo`, `vehiculo_color`, `vehiculo_lugares`, `estado` (`pendiente` | `activo` | `suspendido`), `visible` (bool), `origen` (`admin` | `registro`), `consentimiento_at`, `disponible_hasta` (timestamptz, nullable).
-- "Disponible ahora" ⇔ `estado = 'activo' AND visible AND disponible_hasta > now()`.
-- El conductor **no puede** modificar `estado`, `visible`, `localidad_id`, `user_id`, `origen` ni `slug`. Se protege con privilegios a nivel de columna y RLS.
+`id`, `localidad_id`, `user_id` (nullable, único; null hasta que el perfil se reclama), `slug` (único por localidad), `nombre`, `foto_path`, `telefono` (E.164), `whatsapp` (E.164, nullable; si es null se usa `telefono`), `bio`, `vehiculo_marca`, `vehiculo_modelo`, `vehiculo_color`, `vehiculo_lugares`, `estado` (`pendiente` | `activo` | `suspendido`), `visible` (bool), `origen` (`admin` | `registro`), `consentimiento_at`.
+- El conductor **no puede** modificar `estado`, `visible`, `localidad_id`, `user_id`, `origen`, `slug` ni `consentimiento_at`. Lo protege un trigger `BEFORE INSERT OR UPDATE`, porque el admin y los conductores comparten el rol `authenticated` y los privilegios por columna no los distinguen. En un INSERT de un no-admin, el trigger fuerza `estado = 'pendiente'`, `visible = false`, `origen = 'registro'`, `user_id = auth.uid()` y `consentimiento_at = now()`.
+- El rol `anon` tiene SELECT solo sobre las columnas públicas. Quedan excluidas `user_id`, `origen` y `consentimiento_at`, así que las lecturas anónimas deben listar columnas (nunca `select *`).
+- Restricción: `visible` implica `consentimiento_at IS NOT NULL`.
+
+### `disponibilidades`
+`conductor_id` (PK), `localidad_id`, `hasta` (timestamptz), `updated_at`.
+- "Disponible ahora" ⇔ existe la fila, `hasta > now()` y el conductor está `activo` y `visible`.
+- "Ya no estoy disponible" borra la fila.
+- Es la tabla publicada en Realtime.
 
 ### `servicios` y `conductor_servicios`
 Catálogo (`id`, `slug`, `nombre`, `icono`) y tabla de relación (`conductor_id`, `servicio_id`).
@@ -118,7 +125,9 @@ Semilla inicial editable por SQL: dentro del pueblo, larga distancia, aeropuerto
 
 ### `tarifas`
 `id`, `localidad_id`, `destino_id`, `conductor_id` (nullable; null = tarifa base de la localidad), `precio` (entero, pesos), `nota`, `actualizado_at`.
-Único: (`destino_id`, `conductor_id`). Para la tarifa base se usa un índice único parcial donde `conductor_id IS NULL`.
+Único: `UNIQUE NULLS NOT DISTINCT (destino_id, conductor_id)`, que también impide dos tarifas base para el mismo destino.
+
+**Consistencia de localidad:** `turnos_guardia`, `tarifas`, `viajes_compartidos` y `disponibilidades` referencian a `conductores (id, localidad_id)`, y `tarifas` además a `destinos (id, localidad_id)`, con claves foráneas compuestas. Así un turno o una tarifa nunca mezcla localidades.
 
 ### `viajes_compartidos`
 `id`, `localidad_id`, `conductor_id`, `origen`, `destino`, `sale_at` (timestamptz), `lugares_total`, `lugares_libres`, `precio_por_persona`, `punto_encuentro`, `notas`, `estado` (`publicado` | `cancelado`).
@@ -145,7 +154,7 @@ Con `t` = hora actual en la `zona_horaria` de la localidad y `hoy` = fecha local
 Es una función pura en TypeScript, con tests de bordes: 05:59, 06:00, 21:59, 22:00, 23:59, 00:00 y cambio de mes y de año. Si el turno no está cargado, se muestra "No hay guardia cargada para este turno" y se destacan los disponibles. La "próxima guardia" de un conductor es el primer turno suyo cuyo fin es posterior a la hora actual.
 
 ### 8.2 Disponibilidad
-El conductor elige entre 1 h, 2 h, 4 h o "hasta el próximo cambio de turno". La app guarda `disponible_hasta`, con un máximo de 12 h. "Ya no estoy disponible" lo pone en null. No hace falta ningún proceso de limpieza: el estado se calcula comparando con la hora actual.
+El conductor elige entre 1 h, 2 h, 4 h o "hasta el próximo cambio de turno". La app guarda `disponibilidades.hasta` (upsert), con un máximo de 12 h. "Ya no estoy disponible" borra la fila. No hace falta ningún proceso de limpieza: el estado se calcula comparando con la hora actual.
 
 ### 8.3 Tarifas
 Para cada destino, el perfil del conductor muestra su tarifa propia o, si no tiene, la tarifa base marcada como "tarifa de referencia". Toda tarifa muestra "actualizado hace X días". Si pasaron más de 60 días, se marca "puede estar desactualizada".
@@ -167,7 +176,7 @@ Para cada destino, el perfil del conductor muestra su tarifa propia o, si no tie
 - **Datos iniciales:** durante el desarrollo se usan datos ficticios. Los datos reales se cargan recién con el consentimiento de cada conductor o la validación del admin.
 
 ### 8.6 Contacto
-- Teléfonos validados y normalizados a E.164 (`libphonenumber-js`, región AR).
+- Teléfonos validados y normalizados a E.164 (`libphonenumber-js`, región AR). Un número argentino escrito sin "15" ni "9" no permite saber si es celular, así que el formulario pregunta "¿Es celular?" (por defecto sí). El número de WhatsApp siempre se guarda como celular (`+549…`).
 - Links: `tel:+549…` y `https://wa.me/549…?text=…`.
 - Mensajes por defecto:
   - Perfil o guardia: "Hola {nombre}, te escribo desde {app}. Necesito un remis."
@@ -188,25 +197,31 @@ Solo con **Google OAuth** (Supabase Auth). No hay login por email en el MVP, as�
 | turnos_guardia | leer | leer | todo |
 | tarifas | leer de base y de visibles | gestionar las propias | todo |
 | viajes_compartidos | leer publicados futuros de visibles | gestionar los propios | todo |
+| disponibilidades | leer las de visibles | gestionar la propia | todo |
 | invitaciones, intentos_reclamo | nada | nada (solo vía función) | crear y leer invitaciones |
 | perfiles | nada | leer el propio | leer todos |
 
 Reglas de implementación:
 - Las políticas usan `TO anon` / `TO authenticated` junto con predicados de pertenencia (`(select auth.uid())`).
 - Los UPDATE llevan `USING` y `WITH CHECK`.
-- El chequeo de admin es una función `es_admin()` que lee `perfiles`, en un esquema no expuesto, con `search_path` fijo.
+- El chequeo de admin es una función `private.es_admin()` que lee `perfiles`, en el esquema no expuesto `private`, con `search_path` fijo. Lo mismo para `private.mi_conductor()` y `private.mi_conductor_editable()` (esta última devuelve null si el conductor está suspendido).
 - Un conductor `suspendido` no puede escribir nada.
 - Nunca se usa `user_metadata` para autorizar.
+- **Permisos explícitos:** las tablas nuevas no se exponen solas a la Data API. Cada migración declara sus `GRANT`.
+- **Funciones:** la primera migración revoca por defecto `EXECUTE` a `PUBLIC` sobre funciones nuevas. Las funciones `SECURITY DEFINER` en `public` son endpoints RPC intencionales, con `search_path = ''` y `GRANT EXECUTE` explícito por rol.
 - Se corren los advisors de Supabase en cada cambio de esquema.
 
 ### 9.3 Reclamar una invitación
-Función SQL `reclamar_invitacion(token text)`: `SECURITY DEFINER`, `search_path` fijo, `EXECUTE` revocado a `PUBLIC` y `anon`, otorgado solo a `authenticated`. En una sola transacción:
-1. Si el usuario tiene más de 10 intentos fallidos en la última hora, rechaza.
-2. Busca la invitación por `sha256(token)`, que no esté vencida ni usada, cuyo conductor no tenga `user_id` y siempre que el usuario no tenga ya un conductor.
-3. Asigna `user_id = auth.uid()`, marca `consentimiento_at`, `visible = true` y `usado_at`.
-4. Registra el intento, exitoso o no.
+Tres funciones SQL:
+- **`crear_invitacion(conductor_id)`:** `SECURITY INVOKER`, solo admin. Borra las invitaciones sin usar de ese conductor, genera un token de 32 bytes aleatorios (base64url, sin padding), guarda solo su SHA-256 y devuelve el token una única vez.
+- **`ver_invitacion(token)`:** `SECURITY DEFINER`, para `anon` y `authenticated`. Devuelve nombre, foto y localidad del conductor si la invitación es válida. Se usa para la vista previa "¿Sos {nombre}?".
+- **`reclamar_invitacion(token)`:** `SECURITY DEFINER`, solo `authenticated`. En una sola transacción:
+  1. Si el usuario tiene 10 o más intentos fallidos en la última hora, rechaza con error.
+  2. Busca la invitación por `sha256(token)`, que no esté vencida ni usada, cuyo conductor no tenga `user_id` ni esté suspendido, y siempre que el usuario no tenga ya un conductor.
+  3. Si es válida, asigna `user_id = auth.uid()`, marca `consentimiento_at`, `visible = true` y `usado_at`, y devuelve el id del conductor.
+  4. Si no lo es, **devuelve null en lugar de lanzar un error**, para que el intento fallido quede registrado (un error desharía el registro).
 
-El token es de 32 bytes aleatorios en base64url y solo viaja en el link.
+El token solo viaja en el link.
 
 ### 9.4 Flujos
 - **A. Invitación:** el admin crea el conductor y genera la invitación, que se comparte por WhatsApp con mensaje armado. El conductor abre `/reclamar/[token]`, ve una vista previa ("¿Sos {nombre}?"), entra con Google, acepta publicar sus datos y llega a `/panel`.
@@ -252,7 +267,8 @@ El token es de 32 bytes aleatorios en base64url y solo viaja en el link.
 - Observabilidad: logs de Vercel, Speed Insights y Web Analytics (dentro de los límites gratuitos).
 
 ## 12. Seguridad
-- **Headers:** CSP estricta, HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictiva y `frame-ancestors 'none'`. La CSP con nonce de Next obliga a renderizar todo de forma dinámica, así que en el plan se valida una variante compatible con el caché (hashes o SRI). Si ninguna es viable, se documenta el trade-off y se decide con el usuario.
+- **Headers:** CSP, HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictiva y `frame-ancestors 'none'`.
+- **CSP (verificado con Next 16.4.6):** la CSP con nonce obliga a renderizar de forma dinámica y es incompatible con PPR/`cacheComponents`. La variante con SRI no cubre los scripts inline que genera Next. La opción compatible con el caché es una CSP estática con `script-src 'self' 'unsafe-inline'`, más `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'` y `connect-src` limitado a Supabase. **Pendiente de confirmación del usuario** (ver plan 1).
 - **Datos:** Zod en toda entrada del servidor. RLS en todas las tablas, con tests (sección 13).
 - **Archivos:** las fotos se validan por tipo (solo imágenes) y tamaño (máx. 2 MB). El cliente las reduce a unos 512 px en WebP antes de subir.
 - **Clave secreta:** la clave secreta de Supabase nunca se usa en runtime. La publishable key es la única expuesta al navegador.
