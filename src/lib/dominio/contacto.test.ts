@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { linkLlamada, linkWhatsApp, mensajeContacto, mensajeReservaViaje, primerNombre } from './contacto'
+import { linkLlamada, linkWhatsApp, mensajeContacto, mensajeReservaViaje, numeroWhatsApp, primerNombre } from './contacto'
 
 const AR = 'America/Argentina/Buenos_Aires'
 
@@ -50,5 +50,19 @@ describe('mensajes', () => {
         zonaHoraria: AR,
       }),
     ).toContain('quiero reservar 3 lugares para el viaje a Rosario')
+  })
+})
+
+describe('numeroWhatsApp', () => {
+  it('usa el WhatsApp cargado', () => {
+    expect(numeroWhatsApp({ telefono: '+543476400000', whatsapp: '+5493476000001' })).toBe('+5493476000001')
+  })
+
+  it('si no hay WhatsApp, usa el teléfono cuando es celular', () => {
+    expect(numeroWhatsApp({ telefono: '+5493476000001', whatsapp: null })).toBe('+5493476000001')
+  })
+
+  it('si no hay WhatsApp y el teléfono es fijo, no hay WhatsApp', () => {
+    expect(numeroWhatsApp({ telefono: '+543476400000', whatsapp: null })).toBeNull()
   })
 })

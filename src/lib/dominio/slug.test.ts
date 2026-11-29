@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LARGO_MAXIMO_SLUG, slugify, slugUnico } from './slug'
+import { esSlugValido, LARGO_MAXIMO_SLUG, slugify, slugUnico } from './slug'
 
 describe('slugify', () => {
   it.each([
@@ -34,4 +34,17 @@ describe('slugUnico', () => {
     const resultado = slugUnico(base, new Set([base]))
     expect(resultado).toBe(`${'a'.repeat(LARGO_MAXIMO_SLUG - 2)}-2`)
   })
+})
+
+describe('esSlugValido', () => {
+  it.each(['ana-perez', 'totoras', 'a1-b2'])('acepta %s', (slug) => {
+    expect(esSlugValido(slug)).toBe(true)
+  })
+
+  it.each(['', 'Ana', '-ana', 'ana-', 'ana--perez', 'ana perez', '_', 'a'.repeat(LARGO_MAXIMO_SLUG + 1)])(
+    'rechaza "%s"',
+    (slug) => {
+      expect(esSlugValido(slug)).toBe(false)
+    },
+  )
 })

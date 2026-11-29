@@ -20,3 +20,10 @@ export function slugUnico(base: string, existentes: ReadonlySet<string>): string
     if (!existentes.has(candidato)) return candidato
   }
 }
+
+const FORMATO_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+/** Mismo formato que el CHECK de la base. Se usa para descartar URLs inválidas antes de consultar (y de crear entradas de caché). */
+export function esSlugValido(texto: string): boolean {
+  return texto.length <= LARGO_MAXIMO_SLUG && FORMATO_SLUG.test(texto)
+}
