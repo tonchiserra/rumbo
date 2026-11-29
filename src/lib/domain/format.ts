@@ -9,6 +9,13 @@ export function formatPrice(pesos: number): string {
   return priceFormatter.format(pesos)
 }
 
+const plainNumberFormatter = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 })
+
+/** Value for a price input: "48.000", without the currency sign (parsePrice reads it back). */
+export function priceInputText(pesos: number): string {
+  return plainNumberFormatter.format(pesos)
+}
+
 /** "jueves 12 de noviembre" */
 export function longDate(instant: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('es-AR', {

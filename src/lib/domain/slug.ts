@@ -27,3 +27,19 @@ const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/
 export function isValidSlug(text: string): boolean {
   return text.length <= MAX_SLUG_LENGTH && SLUG_FORMAT.test(text)
 }
+
+/**
+ * The first `count` free candidates, in order: base, base-2, base-3…
+ * A signed-in driver only sees the slugs of visible drivers (RLS), so the insert can still hit
+ * the unique constraint: the caller tries the next candidate (see insertDriverWithUniqueSlug).
+ */
+export function slugCandidates(base: string, taken: ReadonlySet<string>, count: number): string[] {
+  const used = new Set(taken)
+  const candidates: string[] = []
+  while (candidates.length < count) {
+    const candidate = uniqueSlug(base, used)
+    candidates.push(candidate)
+    used.add(candidate)
+  }
+  return candidates
+}

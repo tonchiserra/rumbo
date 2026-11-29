@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidSlug, MAX_SLUG_LENGTH, slugify, uniqueSlug } from './slug'
+import { isValidSlug, MAX_SLUG_LENGTH, slugCandidates, slugify, uniqueSlug } from './slug'
 
 describe('slugify', () => {
   it.each([
@@ -47,4 +47,14 @@ describe('isValidSlug', () => {
       expect(isValidSlug(slug)).toBe(false)
     },
   )
+})
+
+describe('slugCandidates', () => {
+  it('lists the free candidates in order', () => {
+    expect(slugCandidates('ana-perez', new Set(), 3)).toEqual(['ana-perez', 'ana-perez-2', 'ana-perez-3'])
+  })
+
+  it('skips the slugs already known to be taken', () => {
+    expect(slugCandidates('ana', new Set(['ana', 'ana-3']), 3)).toEqual(['ana-2', 'ana-4', 'ana-5'])
+  })
 })
