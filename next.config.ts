@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  experimental: {
+    // Profile photos are uploaded by a Server Action (httpOnly session, plan 3 decision 1). The
+    // resized photo weighs 50–150 KB; the limit is the bucket's 2 MB plus the multipart overhead.
+    serverActions: { bodySizeLimit: '2.1mb' },
+  },
   async redirects() {
     // Temporary (307): once there are more towns, `/` becomes a town picker.
     return [{ source: '/', destination: `/${DEFAULT_TOWN}`, permanent: false }]
