@@ -1,32 +1,82 @@
 [
   {
     "lint": "anon_security_definer_function_executable",
-    "function": "public.public_duty_shifts",
+    "object": "public.public_duty_shifts",
     "reason": "Intentional public endpoint (spec 8.5): the duty calendar shows the on-call driver's name and phone even when the profile is hidden. Read-only, range capped at 62 days, excludes suspended drivers."
   },
   {
     "lint": "authenticated_security_definer_function_executable",
-    "function": "public.public_duty_shifts",
+    "object": "public.public_duty_shifts",
     "reason": "Same public endpoint, called by signed-in users."
   },
   {
     "lint": "anon_security_definer_function_executable",
-    "function": "public.preview_invitation",
+    "object": "public.preview_invitation",
     "reason": "Intentional (spec 9.3): the claim page shows '¿Sos {nombre}?' before signing in. Only returns name, photo and town for a valid, unused, unexpired token hash."
   },
   {
     "lint": "authenticated_security_definer_function_executable",
-    "function": "public.preview_invitation",
+    "object": "public.preview_invitation",
     "reason": "Same preview, called by signed-in users."
   },
   {
     "lint": "authenticated_security_definer_function_executable",
-    "function": "public.claim_invitation",
+    "object": "public.claim_invitation",
     "reason": "Intentional (spec 9.3): a signed-in user claims a driver profile. Checks auth.uid(), rate-limits failed attempts and records every attempt; anon cannot execute it."
   },
   {
     "lint": "auth_leaked_password_protection",
     "entity": "Auth",
     "reason": "Leaked password protection (HaveIBeenPwned) is only available on Supabase Pro; the project is on the free plan. Mitigation: Auth requires at least 10 characters with letters and digits (supabase/config.jsonc, pushed to the development project), and the sign-up and new-password forms validate the same rules (src/lib/validation/auth.ts). Revisit when moving to Pro."
+  },
+  {
+    "lint": "multiple_permissive_policies",
+    "object": "public.availabilities",
+    "reason": "Separate public-read, own-row and admin policies are the RLS matrix of spec 9.2, tested in 02_rls_test. The auth helpers are wrapped in (select ...) and run once per statement; the table holds one row per driver."
+  },
+  {
+    "lint": "multiple_permissive_policies",
+    "object": "public.destinations",
+    "reason": "Public read plus admin management (spec 9.2), tested in 02_rls_test. The admin check is wrapped in (select ...); a few rows per town."
+  },
+  {
+    "lint": "multiple_permissive_policies",
+    "object": "public.driver_services",
+    "reason": "Public read of visible drivers' services, own rows and admin (spec 9.2), tested in 02_rls_test. The auth helpers are wrapped in (select ...); a few rows per driver."
+  },
+  {
+    "lint": "multiple_permissive_policies",
+    "object": "public.drivers",
+    "reason": "Public read of active visible drivers, own row (read, self signup, self edit) and admin (spec 9.2), tested in 02_rls_test. The auth helpers are wrapped in (select ...); tens of rows per town."
+  },
+  {
+    "lint": "multiple_permissive_policies",
+    "object": "public.duty_shifts",
+    "reason": "Public read plus admin management (spec 9.2), tested in 02_rls_test. The admin check is wrapped in (select ...); about 62 rows per town and month."
+  },
+  {
+    "lint": "multiple_permissive_policies",
+    "object": "public.fares",
+    "reason": "Public read of base fares and visible drivers' fares, own rows and admin (spec 9.2), tested in 02_rls_test. The auth helpers are wrapped in (select ...); hundreds of rows at most."
+  },
+  {
+    "lint": "multiple_permissive_policies",
+    "object": "public.profiles",
+    "reason": "Users read their own profile and the admin reads all (spec 9.2), tested in 02_rls_test. Both checks are wrapped in (select ...); one row per user."
+  },
+  {
+    "lint": "multiple_permissive_policies",
+    "object": "public.services",
+    "reason": "Public read plus admin management (spec 9.2); the public read is tested in 02_rls_test. The admin check is wrapped in (select ...); a catalog of seven rows."
+  },
+  {
+    "lint": "multiple_permissive_policies",
+    "object": "public.shared_rides",
+    "reason": "Public read of future published rides, own rows and admin (spec 9.2), tested in 02_rls_test. The auth helpers are wrapped in (select ...); tens of rows."
+  },
+  {
+    "lint": "multiple_permissive_policies",
+    "object": "public.towns",
+    "reason": "Public read plus admin management (spec 9.2); the public read is tested in 02_rls_test. The admin check is wrapped in (select ...); one row per town."
   }
 ]
