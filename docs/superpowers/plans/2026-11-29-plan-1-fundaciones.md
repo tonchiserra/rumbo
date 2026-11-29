@@ -339,6 +339,18 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ---
 
+### Preparación para la ejecución en paralelo (hecha el 2026-11-29)
+
+Para que las tareas 2 a 13 puedan correr en paralelo sin chocar en `package.json` y `pnpm-lock.yaml`, ya están instaladas **todas** las dependencias del plan con versión exacta, y definidos **todos** los scripts (`test`, `test:watch`, `test:e2e`, `db:*`, `env:local`). Chromium de Playwright también está instalado.
+
+**Consecuencia para quien ejecute una tarea:**
+- Saltear los pasos de `pnpm add …` y `pnpm pkg set scripts…`.
+- No modificar `package.json` ni `pnpm-lock.yaml`. Si hiciera falta, reportarlo en lugar de cambiarlo.
+- En un worktree nuevo, correr primero `pnpm install --frozen-lockfile`.
+- Nota de pnpm 11: `pnpm add -E` no fija la versión de un paquete que ya estaba con rango (deja `^`). Para fijarlo, usar `pnpm pkg set`. En los nombres con `:` o `@`, usar la notación con corchetes: `'scripts["test:e2e"]=…'`.
+
+---
+
 ### Tarea 2: Dominio de zona horaria y turnos de guardia
 
 **Archivos:**
