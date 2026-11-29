@@ -1,10 +1,10 @@
 -- =====================================================================
--- transporte · Endurecimiento de permisos
--- Supabase otorga por defecto TRUNCATE, REFERENCES, TRIGGER y MAINTAIN a
--- anon, authenticated y service_role en las tablas nuevas de public, aunque
--- auto_expose_new_tables esté en false. TRUNCATE ignora RLS, así que se
--- revocan. También se revoca el uso de secuencias (las columnas identity
--- las completa Postgres; nadie de la API necesita nextval/setval).
+-- Rumbo · Privilege hardening
+-- By default Supabase grants TRUNCATE, REFERENCES, TRIGGER and MAINTAIN to
+-- anon, authenticated and service_role on new tables in public, even when
+-- auto_expose_new_tables is false. TRUNCATE bypasses RLS, so they are
+-- revoked. Sequence usage is revoked as well (Postgres fills identity
+-- columns; nobody on the API needs nextval/setval).
 -- =====================================================================
 
 revoke truncate, references, trigger, maintain
