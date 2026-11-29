@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { dutyAssignmentSchema, monthSchema, priceSchema, readBaseFareForm, readDestinationForm } from './admin'
+import { dutyAssignmentSchema, monthSchema, readBaseFareForm, readDestinationForm } from './admin'
+import { priceField } from './price'
 
 function form(entries: Record<string, string>): FormData {
   const data = new FormData()
@@ -7,7 +8,9 @@ function form(entries: Record<string, string>): FormData {
   return data
 }
 
-describe('priceSchema', () => {
+const PRICE_MESSAGE = 'Escribí el precio en pesos, sin centavos (por ejemplo 45.000).'
+
+describe('readBaseFareForm', () => {
   it('accepts whole pesos the way people write them', () => {
     for (const [input, price] of [
       ['45000', 45000],
@@ -15,20 +18,17 @@ describe('priceSchema', () => {
       ['$ 3.000', 3000],
       ['100000000', 100000000],
     ] as const) {
-      expect(priceSchema.parse(input)).toBe(price)
+      expect(readBaseFareForm(form({ price: input })).data).toEqual({ price })
     }
   })
 
-  it('rejects what is not a whole positive amount, with the first message in Spanish', () => {
-    for (const [input, message] of [
-      ['', 'Escribí el precio.'],
-      ['abc', 'Escribí el precio en pesos, solo números.'],
-      ['12,50', 'Escribí el precio en pesos, solo números.'],
-      ['0', 'El precio tiene que ser mayor a cero.'],
-      ['100000001', 'El precio es demasiado alto.'],
-    ] as const) {
-      expect(priceSchema.safeParse(input).error?.issues[0]?.message).toBe(message)
+  it('rejects what is not a whole positive amount with the message of the driver fares', () => {
+    for (const input of ['', 'abc', '12,50', '0', '100000001']) {
+      const message = readBaseFareForm(form({ price: input })).error?.issues[0]?.message
+      expect(message).toBe(PRICE_MESSAGE)
+      expect(message).toBe(priceField.safeParse(input).error?.issues[0]?.message)
     }
+    expect(readBaseFareForm(new FormData()).error?.issues[0]).toMatchObject({ path: ['price'], message: PRICE_MESSAGE })
   })
 })
 
@@ -65,10 +65,5 @@ describe('admin forms', () => {
     expect(readDestinationForm(form({ name: '  Rosario ' })).data).toEqual({ name: 'Rosario' })
     expect(readDestinationForm(form({ name: 'R' })).error?.issues[0]?.message).toBe('Escribí al menos 2 letras.')
     expect(readDestinationForm(new FormData()).error?.issues[0]?.message).toBe('Escribí el nombre del destino.')
-  })
-
-  it('reads the base fare', () => {
-    expect(readBaseFareForm(form({ price: '45.000' })).data).toEqual({ price: 45000 })
-    expect(readBaseFareForm(new FormData()).error?.issues[0]?.message).toBe('Escribí el precio.')
   })
 })
