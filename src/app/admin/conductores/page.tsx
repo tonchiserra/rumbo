@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { AddDriverForm } from '@/components/admin/add-driver-form'
 import { AdminDriverCard } from '@/components/admin/admin-driver-card'
 import { EmptyState } from '@/components/empty-state'
 import { Skeleton } from '@/components/skeleton'
 import { adminContext } from '@/lib/admin/context'
 import { listAdminDrivers } from '@/lib/admin/drivers'
 import { unwrap } from '@/lib/admin/query'
+import { listServices } from '@/lib/data/services'
 import { splitForAdmin } from '@/lib/domain/driver-admin'
 import { serverNow } from '@/lib/time'
 
@@ -25,8 +27,8 @@ export default function AdminDriversPage() {
 async function DriversContent() {
   const { supabase, town } = await adminContext('/admin/conductores')
   const now = await serverNow()
-  const drivers = unwrap(await listAdminDrivers(supabase, town.id, now), 'the drivers')
-  const { pending, others } = splitForAdmin(drivers)
+  const [drivers, services] = await Promise.all([listAdminDrivers(supabase, town.id, now), listServices()])
+  const { pending, others } = splitForAdmin(unwrap(drivers, 'the drivers'))
 
   return (
     <>
@@ -45,6 +47,18 @@ async function DriversContent() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="add-title" className="flex flex-col gap-3">
+        <h2 id="add-title" className="text-lg font-semibold">
+          Agregar conductor
+        </h2>
+        <details className="rounded-2xl border border-black/10 p-4">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium">Cargar un conductor nuevo</summary>
+          <div className="mt-3">
+            <AddDriverForm services={services} />
+          </div>
+        </details>
       </section>
 
       <section aria-labelledby="all-title" className="flex flex-col gap-3">

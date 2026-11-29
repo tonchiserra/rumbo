@@ -1,7 +1,9 @@
 'use server'
 
+import { refresh } from 'next/cache'
+import { driverColumns, insertDriverWithUniqueSlug, syncDriverServices } from '@/lib/actions/drivers'
 import { invalidateVisibility } from '@/lib/actions/invalidate'
-import { failure, failureFromPostgres, success, type ActionResult } from '@/lib/actions/result'
+import { failure, failureFromPostgres, failureFromZod, success, type ActionResult } from '@/lib/actions/result'
 import { adminContext } from '@/lib/admin/context'
 import { getDriverState } from '@/lib/admin/drivers'
 import type { AdminSupabase } from '@/lib/admin/query'
@@ -9,6 +11,7 @@ import { DRIVER_PHOTOS_BUCKET } from '@/lib/data/photos'
 import { availableDriverActions, type DriverAction } from '@/lib/domain/driver-admin'
 import type { TablesUpdate } from '@/lib/supabase/database.types'
 import { idSchema } from '@/lib/validation/admin'
+import { readDriverForm } from '@/lib/validation/driver'
 
 const RETURN_TO = '/admin/conductores'
 const MISSING = 'No encontramos ese conductor. Recargá la página.'
@@ -39,6 +42,68 @@ async function updateDriver(driverId: unknown, action: DriverAction, changes: Ta
   // Visibility changes what RLS lets the public see in every list (plan 2, notes for plans 3 and 4).
   invalidateVisibility(townId, id)
   return success(undefined)
+}
+
+/**
+ * Loaded by the admin (spec 8.5): active, hidden, source 'admin', no consent and no account until the
+ * driver claims the invitation. The slug is generated on the server, never by the user (contract, section 3).
+ */
+export async function addDriver(form: FormData): Promise<ActionResult<{ id: string; name: string }>> {
+  const { supabase, town } = await adminContext(RETURN_TO)
+  const parsed = readDriverForm(form)
+  if (!parsed.success) return failureFromZod(parsed.error)
+  const driver = parsed.data
+
+  const inserted = await insertDriverWithUniqueSlug(supabase, {
+    ...driverColumns(driver),
+    town_id: town.id,
+    status: 'active',
+    visible: false,
+    source: 'admin',
+  })
+  if ('error' in inserted) return failureFromPostgres(inserted.error)
+
+  if (driver.services.length > 0) {
+    const servicesError = await syncDriverServices(supabase, inserted.id, driver.services)
+    if (servicesError) {
+      // Two requests are not one transaction (decision 11): undo the driver so a retry leaves no duplicate.
+      const undone = await supabase.from('drivers').delete().eq('id', inserted.id)
+      if (undone.error) console.error(`[admin] could not undo driver ${inserted.id} after its services failed: ${undone.error.message}`)
+      return failureFromPostgres(servicesError)
+    }
+  }
+
+  // The new driver is hidden, so no public page changes (spec 5: invalidate only what changed).
+  // refresh() re-renders this page so the card shows up in the list.
+  refresh()
+  return success({ id: inserted.id, name: driver.name })
+}
+
+/**
+ * create_invitation() deletes the unused invitations of the driver, stores only the hash and returns the
+ * token exactly once (spec 9.3). The token only travels back in this result (decision 8).
+ */
+export async function createDriverInvitation(driverId: string): Promise<ActionResult<{ token: string; expiresAt: string }>> {
+  const checked = await checkDriverAction(driverId, 'invite')
+  if (!checked.ok) return checked
+  const { supabase, driverId: id } = checked.data
+  const created = await supabase.rpc('create_invitation', { p_driver_id: id })
+  if (created.error) {
+    // P0002: the driver claimed their profile in the meantime.
+    return created.error.code === 'P0002' ? failure('conflict', STALE) : failureFromPostgres(created.error)
+  }
+  const invitation = await supabase
+    .from('invitations')
+    .select('expires_at')
+    .eq('driver_id', id)
+    .is('used_at', null)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .single()
+  if (invitation.error) return failureFromPostgres(invitation.error)
+  // No public data changed: refresh() re-renders the list so the card knows about the pending invitation.
+  refresh()
+  return success({ token: created.data, expiresAt: invitation.data.expires_at })
 }
 
 /** Self-registration approved: active and visible (spec 9.4 B). Signups already gave their consent. */

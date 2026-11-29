@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { isValidMonth } from '@/lib/domain/calendar'
-import { MAX_PRICE, parsePrice } from './price'
+import { formText } from './form-data'
+import { MAX_PRICE, priceField } from './price'
 
 /** Same limit as the fares_price_range CHECK (one constant for the driver's fares and the admin's). */
 export { MAX_PRICE }
@@ -27,31 +28,14 @@ export const destinationNameSchema = z
   .min(2, 'Escribí al menos 2 letras.')
   .max(60, 'Usá hasta 60 caracteres.')
 
-/** Whole pesos, read with the same parsePrice as the driver's fares: "45000", "45.000" and "$ 45.000". */
-export const priceSchema = z
-  .string({ error: 'Escribí el precio.' })
-  .trim()
-  .min(1, 'Escribí el precio.')
-  .transform((text, ctx) => {
-    const value = parsePrice(text)
-    if (value === null) {
-      ctx.addIssue({ code: 'custom', message: 'Escribí el precio en pesos, solo números.' })
-      return z.NEVER
-    }
-    return value
-  })
-  .pipe(
-    z
-      .number()
-      .int()
-      .min(1, 'El precio tiene que ser mayor a cero.')
-      .max(MAX_PRICE, 'El precio es demasiado alto.'),
-  )
-
 export function readDestinationForm(form: FormData) {
   return z.object({ name: destinationNameSchema }).safeParse({ name: form.get('name') })
 }
 
+/**
+ * The town's base fare. Same input and same message as the driver's own fares (priceField: parsePrice
+ * reads "45000", "45.000" and "$ 45.000"), so both forms answer alike.
+ */
 export function readBaseFareForm(form: FormData) {
-  return z.object({ price: priceSchema }).safeParse({ price: form.get('price') })
+  return z.object({ price: priceField }).safeParse({ price: formText(form, 'price') })
 }
