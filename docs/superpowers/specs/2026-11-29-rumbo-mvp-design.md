@@ -1,311 +1,317 @@
-# Rumbo — Diseño del MVP
+# Rumbo — MVP Design
 
-- **Fecha:** 2026-11-29
-- **Estado:** borrador para revisión
-- **Nombre:** Rumbo (decidido el 2026-11-29; antes era "transporte", provisorio).
+- **Date:** 2026-11-29
+- **Status:** draft for review
+- **Name:** Rumbo (decided on 2026-11-29; previously "transporte", provisional).
 
-## 1. Contexto y objetivo
+## Language
 
-En pueblos como Totoras (Santa Fe) no hay apps de transporte. Existen remises y particulares que hacen viajes largos, pero no hay una forma práctica de saber qué remis está disponible, cuánto cobra ni cómo contactarlo. La información de guardias se publica una vez por mes como imagen en una cuenta de Instagram del pueblo, y servicios nuevos (por ejemplo un "remis compartido" Totoras → Rosario) casi no se conocen.
+- **Code is in English:** identifiers, file and folder names, database objects, comments, tests, commits and documentation, this spec included.
+- **Only what the end user sees is in Spanish (rioplatense):** UI copy, WhatsApp messages, user-facing error messages and user-visible URLs (`/totoras/guardias`). This spec quotes that copy in Spanish, with an English gloss where it helps.
+- `docs/glossary.md` is the binding naming contract: it maps every domain term between the Spanish UI and the English code, and lists the exact database names.
 
-**Objetivo del MVP:** una app web, mobile first, donde cualquier persona del pueblo pueda ver al instante quién está de guardia, quién está disponible, los perfiles y precios de los conductores y los viajes compartidos publicados, y contactar a un conductor con un toque (llamada o WhatsApp).
+## 1. Context and goal
 
-**Criterio de éxito:** un producto lo bastante pulido y confiable como para mostrárselo a las autoridades del pueblo, con la base preparada para crecer a pueblos vecinos.
+In towns like Totoras (Santa Fe) there are no ride-hailing apps. There are remises ("remis", plural "remises", is the local term for a taxi service run with private cars and booked by phone) and private drivers who do long-distance trips, but there is no practical way to know which remis is available, how much it charges or how to contact it. The duty shift schedule (the "guardias": which remis is on call each day and night) is published once a month as an image on a town Instagram account, and new services (for example a "remis compartido", a shared remis from Totoras to Rosario) are barely known.
 
-**Naturaleza del proyecto:** proyecto personal, sin monetización.
+**MVP goal:** a mobile-first web app where anyone in town can instantly see who is on duty, who is available, the drivers' profiles and prices and the published shared rides, and contact a driver with one tap (call or WhatsApp).
 
-## 2. Usuarios
+**Success criterion:** a product polished and reliable enough to show to the town authorities, with a foundation ready to grow to neighboring towns.
 
-| Usuario | Cuenta | Qué hace |
+**Nature of the project:** personal project, no monetization.
+
+## 2. Users
+
+| User | Account | What they do |
 |---|---|---|
-| Pasajero | No (MVP) | Consulta guardias, disponibles, perfiles, tarifas y viajes compartidos. Contacta por llamada o WhatsApp. |
-| Conductor | Sí (Google) | Mantiene su perfil, se marca disponible, publica tarifas y viajes compartidos. |
-| Admin | Sí (Google) | Carga y aprueba conductores, arma la grilla mensual de guardias, administra destinos y tarifa base. |
+| Passenger | No (MVP) | Checks duty shifts, available drivers, profiles, fares and shared rides. Contacts drivers by call or WhatsApp. |
+| Driver | Yes (Google) | Maintains their profile, marks themselves available, publishes fares and shared rides. |
+| Admin | Yes (Google) | Adds and approves drivers, builds the monthly duty shift grid, manages destinations and the base fare. |
 
-## 3. Alcance
+## 3. Scope
 
-### Incluido en el MVP
-1. Directorio público por localidad: inicio, guardias, conductores, perfil, tarifas y viajes compartidos.
-2. "De guardia ahora" y "Disponibles ahora", con actualización en tiempo real.
-3. Contacto por llamada (`tel:`) y por WhatsApp (`wa.me`) con mensaje armado según el contexto.
-4. Panel del conductor: perfil, foto, servicios, disponibilidad, tarifas, viajes compartidos y sus guardias.
-5. Panel admin: alta de conductores, invitaciones, aprobación de registros, suspensión, grilla mensual de guardias, destinos y tarifa base.
-6. Alta de conductores por dos vías: cargados por el admin y reclamados por invitación, o autoregistrados y aprobados por el admin.
-7. App instalable (manifest PWA, sin modo offline).
+### Included in the MVP
+1. Public directory per town: home, duty shifts, drivers, profile, fares and shared rides.
+2. "De guardia ahora" (on duty now) and "Disponibles ahora" (available now), with real-time updates.
+3. Contact by call (`tel:`) and by WhatsApp (`wa.me`) with a message prefilled for the context.
+4. Driver dashboard: profile, photo, services, availability, fares, shared rides and their duty shifts.
+5. Admin panel: adding drivers, invitations, signup approval, suspension, monthly duty shift grid, destinations and base fare.
+6. Driver onboarding in two ways: created by the admin and claimed through an invitation, or self-registered and approved by the admin.
+7. Installable app (PWA manifest, no offline mode).
 
-### Fuera del MVP (etapas futuras, cada una con su propia spec)
-- **Etapa 2:** cuentas de pasajero y puntajes/reseñas de pasajeros a conductores. Las reseñas son solo para conductores.
-- **Etapa 3:** pedido de viaje desde la app con aceptación del conductor en tiempo real.
-- Pagos, login por email, notificaciones push, modo offline, admins por localidad, gestión de localidades desde la UI.
+### Out of the MVP (future stages, each with its own spec)
+- **Stage 2:** passenger accounts and passenger ratings/reviews of drivers. Reviews are for drivers only.
+- **Stage 3:** ride requests from the app with real-time acceptance by the driver.
+- Payments, email login, push notifications, offline mode, per-town admins, managing towns from the UI.
 
 ## 4. Stack
 
-| Capa | Elección | Motivo |
+| Layer | Choice | Reason |
 |---|---|---|
-| Framework | Next.js (App Router), TypeScript estricto | Comunidad y ecosistema React. Server Components minimizan el JS en el cliente. |
-| Backend / datos | Supabase en región `sa-east-1` (São Paulo): Postgres + RLS, Auth, Storage, Realtime | Todo en un solo servicio. Seguridad a nivel de base. Tiempo real listo para la etapa 3. |
-| Hosting | Vercel Hobby, funciones en `gru1` (São Paulo) | Plataforma nativa de Next. Gratuito para uso personal no comercial. |
-| Validación | Zod | Valida todos los datos que entran en el servidor. |
-| Estilos | Tailwind CSS v4 + design tokens en variables CSS | Los tokens visuales y de movimiento se definen en la etapa `/design`. |
-| Animación | `<ViewTransition>` de React, CSS (incluye scroll-driven animations) y Motion (`LazyMotion`) solo para gestos y física | Primero lo más liviano. |
-| Tests | Vitest, pgTAP (`supabase test db`), Playwright + axe, Lighthouse CI | |
-| CI/CD | GitHub (repo privado) + GitHub Actions + integración Git de Vercel | |
+| Framework | Next.js (App Router), strict TypeScript | Community and React ecosystem. Server Components minimize client-side JS. |
+| Backend / data | Supabase in region `sa-east-1` (São Paulo): Postgres + RLS, Auth, Storage, Realtime | Everything in a single service. Database-level security. Realtime ready for stage 3. |
+| Hosting | Vercel Hobby, functions in `gru1` (São Paulo) | Next's native platform. Free for personal, non-commercial use. |
+| Validation | Zod | Validates all data entering the server. |
+| Styles | Tailwind CSS v4 + design tokens in CSS variables | Visual and motion tokens are defined in the `/design` stage. |
+| Animation | React `<ViewTransition>`, CSS (including scroll-driven animations) and Motion (`LazyMotion`) only for gestures and physics | Lightest option first. |
+| Tests | Vitest, pgTAP (own runner, `scripts/pgtap.mjs`), Playwright + axe, Lighthouse CI | |
+| CI/CD | GitHub (private repo) + GitHub Actions + Vercel Git integration | |
 
-Supabase va en una **cuenta nueva** dedicada al proyecto, porque la cuenta actual ya usa sus 2 proyectos gratuitos. Esa cuenta aloja los proyectos **desarrollo** y **producción**. **Decisión del usuario (2026-11-29): no se usa Supabase local ni Docker; se trabaja siempre contra la nube.**
+Supabase lives in a **new account** dedicated to the project, because the current account already uses its 2 free projects. That account hosts the **development** and **production** projects. **User decision (2026-11-29): no local Supabase and no Docker; work always happens against the cloud.**
 
-## 5. Arquitectura
+## 5. Architecture
 
-- **Lecturas públicas:** Server Components que leen con un cliente de Supabase **sin cookies** (publishable key, rol `anon`, sujeto a RLS), para que las páginas públicas sean cacheables. El cliente con sesión (`@supabase/ssr`) solo se usa en `/panel`, `/admin` y las Server Actions. Los datos se cachean con tags por localidad y entidad (`conductores:{localidad}`, `conductor:{id}`, `guardias:{localidad}`, `tarifas:{localidad}`, `viajes:{localidad}`). Cada mutación invalida solo los tags afectados.
-- **Turno actual:** se calcula en el servidor en cada request, con la hora local de la localidad (sección 8.1), sobre los turnos cacheados (tag `guardias:{localidad}`). Es un hueco dinámico dentro de la página cacheada, así que cambia justo a la hora del cambio de turno. Un caché que venciera en el cambio de turno no alcanza: `cacheLife` revalida en segundo plano y la primera visita después del cambio vería el turno anterior.
-- **Escrituras:** Server Actions con la sesión del usuario, validadas con Zod y sujetas a RLS, también para el admin. Devuelven un resultado tipado (`{ ok: true, data } | { ok: false, error: { code, message } }`).
-- **Clave secreta de Supabase:** no se usa en ningún momento mientras la app corre. Las operaciones que necesitan privilegios extra se hacen con funciones SQL acotadas (sección 9.3).
-- **Tiempo real:** el cliente se suscribe a los cambios de la tabla `disponibilidades` de su localidad (Realtime Postgres Changes, respeta RLS) para "Disponibles ahora". Es una tabla aparte de `conductores` para que los eventos solo transporten `conductor_id`, `localidad_id` y `hasta`, y para que prender o apagar la disponibilidad no invalide el caché de los perfiles. Además usa un temporizador local para sacar de la lista a quien llega a `hasta`, ya que el vencimiento por tiempo no genera un evento en la base.
-- **Sesión:** `@supabase/ssr` con cookies httpOnly, Secure y SameSite. `proxy.ts` solo refresca la sesión. La autorización se verifica de nuevo en cada página protegida y en cada Server Action, además de RLS.
+- **Public reads:** Server Components that read with a Supabase client **without cookies** (publishable key, `anon` role, subject to RLS), so that public pages are cacheable. The session client (`@supabase/ssr`) is only used in `/panel`, `/admin` and the Server Actions. Data is cached with tags per town and entity (`drivers:{townId}`, `driver:{driverId}`, `duty-shifts:{townId}`, `fares:{townId}`, `shared-rides:{townId}`). Each mutation invalidates only the affected tags.
+- **Current shift:** computed on the server on every request, with the town's local time (section 8.1), over the cached duty shifts (tag `duty-shifts:{townId}`). It is a dynamic hole inside the cached page, so it changes exactly at the shift change time. A cache that expired at the shift change would not be enough: `cacheLife` revalidates in the background, and the first visit after the change would see the previous shift.
+- **Writes:** Server Actions with the user's session, validated with Zod and subject to RLS, also for the admin. They return a typed result (`{ ok: true, data } | { ok: false, error: { code, message } }`).
+- **Supabase secret key:** never used at any point while the app runs. Operations that need extra privileges go through narrow SQL functions (section 9.3).
+- **Realtime:** the client subscribes to changes in the `availabilities` table for its town (Realtime Postgres Changes, which respects RLS) for "Disponibles ahora". It is a table separate from `drivers` so that events only carry `driver_id`, `town_id` and `available_until`, and so that turning availability on or off does not invalidate the profile cache. The client also uses a local timer to remove from the list anyone who reaches `available_until`, since expiry by time does not produce a database event.
+- **Session:** `@supabase/ssr` with httpOnly, Secure and SameSite cookies. `proxy.ts` only refreshes the session. Authorization is checked again on every protected page and in every Server Action, on top of RLS.
 
-## 6. Mapa de pantallas
+## 6. Screen map
 
-Las URLs públicas incluyen la localidad. Mientras exista una sola, `/` redirige a `/totoras`.
+Public URLs include the town. While there is only one, `/` redirects to `/totoras`. Visible path segments are UI, so they stay in Spanish; the `[town]` parameter is internal.
 
-| Ruta | Acceso | Contenido |
+| Route | Access | Content |
 |---|---|---|
-| `/[localidad]` | Público | De guardia ahora (destacado, con llamar y WhatsApp), disponibles ahora, próximos viajes compartidos |
-| `/[localidad]/guardias` | Público | Calendario del mes con franjas día y noche, con el turno actual resaltado |
-| `/[localidad]/conductores` | Público | Directorio con filtro por servicios |
-| `/[localidad]/conductores/[slug]` | Público | Perfil: foto, vehículo, servicios, tarifas, próximas guardias, llamar y WhatsApp |
-| `/[localidad]/viajes` | Público | Viajes compartidos próximos y botón de reserva por WhatsApp |
-| `/[localidad]/tarifas` | Público | Tarifa base por destino |
-| `/ingresar` | Público | Login con Google |
-| `/registro` | Logueado sin perfil | Alta de conductor (queda pendiente) |
-| `/reclamar/[token]` | Público, luego logueado | Tomar un perfil cargado por el admin |
-| `/panel` | Conductor | Mi estado: botón "Estoy disponible" |
-| `/panel/perfil` | Conductor | Datos, foto, vehículo, servicios |
-| `/panel/tarifas` | Conductor | Precios por destino |
-| `/panel/viajes` | Conductor | Publicar, duplicar, editar lugares y cancelar viajes compartidos |
-| `/panel/guardias` | Conductor | Mis próximas guardias |
-| `/admin/conductores` | Admin | Alta, invitaciones, aprobación de pendientes, suspensión, visibilidad |
-| `/admin/guardias` | Admin | Grilla mensual de turnos y "copiar mes anterior" |
-| `/admin/tarifas` | Admin | Destinos y tarifa base de la localidad |
+| `/[town]` | Public | On duty now (featured, with call and WhatsApp), available now, upcoming shared rides |
+| `/[town]/guardias` | Public | Calendar of the month with day and night periods, with the current shift highlighted |
+| `/[town]/conductores` | Public | Directory with a filter by services |
+| `/[town]/conductores/[slug]` | Public | Profile: photo, vehicle, services, fares, upcoming duty shifts, call and WhatsApp |
+| `/[town]/viajes` | Public | Upcoming shared rides and a booking button through WhatsApp |
+| `/[town]/tarifas` | Public | Base fare per destination |
+| `/ingresar` | Public | Login with Google |
+| `/registro` | Signed in, without a driver profile | Driver signup (stays pending) |
+| `/reclamar/[token]` | Public, then signed in | Take over a profile created by the admin |
+| `/panel` | Driver | My status: "Estoy disponible" (I'm available) button |
+| `/panel/perfil` | Driver | Details, photo, vehicle, services |
+| `/panel/tarifas` | Driver | Prices per destination |
+| `/panel/viajes` | Driver | Publish, duplicate, edit seats and cancel shared rides |
+| `/panel/guardias` | Driver | My upcoming duty shifts |
+| `/admin/conductores` | Admin | Adding drivers, invitations, approval of pending drivers, suspension, visibility |
+| `/admin/guardias` | Admin | Monthly duty shift grid and "copiar mes anterior" (copy previous month) |
+| `/admin/tarifas` | Admin | Destinations and the town's base fare |
 
-Después del login, la app redirige según el caso: admin → `/admin/conductores`; conductor con perfil → `/panel`; usuario sin perfil de conductor → `/registro`.
+After login, the app redirects by case: admin → `/admin/conductores`; driver with a profile → `/panel`; user without a driver profile → `/registro`.
 
-## 7. Modelo de datos
+## 7. Data model
 
-Todas las tablas están en el esquema `public`, con RLS habilitado y `created_at` / `updated_at`.
+All tables live in the `public` schema, with RLS enabled and `created_at` / `updated_at`.
 
-### `localidades`
-`id`, `slug` (único), `nombre`, `provincia`, `zona_horaria` (default `America/Argentina/Buenos_Aires`), `inicio_turno_dia` (time, default 06:00), `inicio_turno_noche` (time, default 22:00), `activa`.
-Restricción: `inicio_turno_dia < inicio_turno_noche`.
+### `towns`
+`id`, `slug` (unique), `name`, `province`, `time_zone` (default `America/Argentina/Buenos_Aires`), `day_shift_start` (time, default 06:00), `night_shift_start` (time, default 22:00), `active`.
+Constraint: `day_shift_start < night_shift_start`.
 
-### `perfiles`
-`id` (= `auth.users.id`), `rol` (`conductor` | `admin`, default `conductor`).
-Un trigger crea la fila al registrarse el usuario. **El rol solo se cambia por SQL**: no hay política de UPDATE para usuarios. El primer admin se asigna en el script inicial.
+### `profiles`
+`id` (= `auth.users.id`), `role` (`driver` | `admin`, default `driver`).
+A trigger creates the row when the user signs up. **The role is only changed through SQL**: there is no UPDATE policy for users. The first admin is assigned in the initial script.
 
-### `conductores`
-`id`, `localidad_id`, `user_id` (nullable, único; null hasta que el perfil se reclama), `slug` (único por localidad), `nombre`, `foto_path`, `telefono` (E.164), `whatsapp` (E.164, nullable; si es null se usa `telefono`), `bio`, `vehiculo_marca`, `vehiculo_modelo`, `vehiculo_color`, `vehiculo_lugares`, `estado` (`pendiente` | `activo` | `suspendido`), `visible` (bool), `origen` (`admin` | `registro`), `consentimiento_at`.
-- El conductor **no puede** modificar `estado`, `visible`, `localidad_id`, `user_id`, `origen`, `slug` ni `consentimiento_at`. Lo protege un trigger `BEFORE INSERT OR UPDATE`, porque el admin y los conductores comparten el rol `authenticated` y los privilegios por columna no los distinguen. En un INSERT de un no-admin, el trigger fuerza `estado = 'pendiente'`, `visible = false`, `origen = 'registro'`, `user_id = auth.uid()` y `consentimiento_at = now()`.
-- El rol `anon` tiene SELECT solo sobre las columnas públicas. Quedan excluidas `user_id`, `origen` y `consentimiento_at`, así que las lecturas anónimas deben listar columnas (nunca `select *`).
-- Restricción: `visible` implica `consentimiento_at IS NOT NULL`.
+### `drivers`
+`id`, `town_id`, `user_id` (nullable, unique; null until the driver profile is claimed), `slug` (unique per town), `name`, `photo_path`, `phone` (E.164), `whatsapp` (E.164, nullable; if null, `phone` is used), `bio`, `vehicle_make`, `vehicle_model`, `vehicle_color`, `vehicle_seats`, `status` (`pending` | `active` | `suspended`), `visible` (bool), `source` (`admin` | `signup`), `consented_at`.
+- The driver **cannot** change `status`, `visible`, `town_id`, `user_id`, `source`, `slug` or `consented_at`. A `BEFORE INSERT OR UPDATE` trigger protects them, because the admin and the drivers share the `authenticated` role and column privileges cannot tell them apart. On an INSERT by a non-admin, the trigger forces `status = 'pending'`, `visible = false`, `source = 'signup'`, `user_id = auth.uid()` and `consented_at = now()`.
+- The `anon` role has SELECT only on the public columns. `user_id`, `source` and `consented_at` are excluded, so anonymous reads must list columns (never `select *`).
+- Constraint: `visible` implies `consented_at IS NOT NULL`.
 
-### `disponibilidades`
-`conductor_id` (PK), `localidad_id`, `hasta` (timestamptz), `updated_at`.
-- "Disponible ahora" ⇔ existe la fila, `hasta > now()` y el conductor está `activo` y `visible`.
-- "Ya no estoy disponible" borra la fila.
-- Es la tabla publicada en Realtime.
+### `availabilities`
+`driver_id` (PK), `town_id`, `available_until` (timestamptz), `updated_at`.
+- "Available now" ⇔ the row exists, `available_until > now()`, and the driver is `active` and `visible`.
+- "Ya no estoy disponible" (I'm no longer available) deletes the row.
+- It is the table published in Realtime.
 
-### `servicios` y `conductor_servicios`
-Catálogo (`id`, `slug`, `nombre`, `icono`) y tabla de relación (`conductor_id`, `servicio_id`).
-Semilla inicial editable por SQL: dentro del pueblo, larga distancia, aeropuerto, viajes compartidos, mascotas, equipaje grande, accesible.
+### `services` and `driver_services`
+Catalog (`id`, `slug`, `name`, `icon`) and join table (`driver_id`, `service_id`).
+Initial seed, editable through SQL (seed content stays in Spanish): "dentro del pueblo" (in town), "larga distancia" (long distance), "aeropuerto" (airport), "viajes compartidos" (shared rides), "mascotas" (pets), "equipaje grande" (large luggage), "accesible" (accessible).
 
-### `turnos_guardia`
-`id`, `localidad_id`, `fecha` (date), `franja` (`dia` | `noche`), `conductor_id`.
-Único: (`localidad_id`, `fecha`, `franja`). El turno `noche` de la fecha D va desde `inicio_turno_noche` de D hasta `inicio_turno_dia` de D+1.
+### `duty_shifts`
+`id`, `town_id`, `date` (date), `period` (`day` | `night`), `driver_id`.
+Unique: (`town_id`, `date`, `period`). The `night` shift of date D runs from D's `night_shift_start` to D+1's `day_shift_start`.
 
-### `destinos`
-`id`, `localidad_id`, `nombre`, `orden`. Ejemplos editables: dentro del pueblo, Rosario, aeropuerto de Rosario, Cañada de Gómez.
+### `destinations`
+`id`, `town_id`, `name`, `sort_order`. Editable examples: "dentro del pueblo" (in town), Rosario, "aeropuerto de Rosario" (Rosario airport), Cañada de Gómez.
 
-### `tarifas`
-`id`, `localidad_id`, `destino_id`, `conductor_id` (nullable; null = tarifa base de la localidad), `precio` (entero, pesos), `nota`, `actualizado_at`.
-Único: `UNIQUE NULLS NOT DISTINCT (destino_id, conductor_id)`, que también impide dos tarifas base para el mismo destino.
+### `fares`
+`id`, `town_id`, `destination_id`, `driver_id` (nullable; null = the town's base fare), `price` (integer, pesos), `note`, `updated_at`.
+Unique: `UNIQUE NULLS NOT DISTINCT (destination_id, driver_id)`, which also prevents two base fares for the same destination.
 
-**Consistencia de localidad:** `turnos_guardia`, `tarifas`, `viajes_compartidos` y `disponibilidades` referencian a `conductores (id, localidad_id)`, y `tarifas` además a `destinos (id, localidad_id)`, con claves foráneas compuestas. Así un turno o una tarifa nunca mezcla localidades.
+**Town consistency:** `duty_shifts`, `fares`, `shared_rides` and `availabilities` reference `drivers (id, town_id)`, and `fares` also references `destinations (id, town_id)`, with composite foreign keys. That way a duty shift or a fare never mixes towns.
 
-### `viajes_compartidos`
-`id`, `localidad_id`, `conductor_id`, `origen`, `destino`, `sale_at` (timestamptz), `lugares_total`, `lugares_libres`, `precio_por_persona`, `punto_encuentro`, `notas`, `estado` (`publicado` | `cancelado`).
-Restricciones: `0 <= lugares_libres <= lugares_total`. "Completo" no es un estado: se deriva de `lugares_libres = 0`.
+### `shared_rides`
+`id`, `town_id`, `driver_id`, `origin`, `destination`, `departs_at` (timestamptz), `total_seats`, `available_seats`, `price_per_person`, `meeting_point`, `notes`, `status` (`published` | `cancelled`).
+Constraints: `0 <= available_seats <= total_seats`. "Full" ("Completo" in the UI) is not a status: it is derived from `available_seats = 0`.
 
-### `invitaciones`
-`id`, `conductor_id`, `token_hash` (SHA-256), `expira_at` (creación + 7 días), `usado_at`, `creado_por`.
-Al generar una invitación nueva se invalidan las anteriores de ese conductor.
+### `invitations`
+`id`, `driver_id`, `token_hash` (SHA-256), `expires_at` (creation + 7 days), `used_at`, `created_by`.
+Generating a new invitation invalidates that driver's previous ones.
 
-### `intentos_reclamo`
-`user_id`, `creado_at`, `exitoso`. Se usa para limitar los intentos de reclamo (sección 9.3).
+### `claim_attempts`
+`user_id`, `created_at`, `succeeded`. Used to limit claim attempts (section 9.3).
 
 ### Storage
-Bucket `fotos-conductores` con lectura pública. Ruta: `{conductor_id}/{uuid}.webp`. Insertar, leer metadatos, actualizar y borrar requiere ser el dueño del conductor o admin. El upsert necesita las tres políticas: INSERT, SELECT y UPDATE.
+Bucket `driver-photos` with public read. Path: `{driver_id}/{uuid}.webp`. Inserting, reading metadata, updating and deleting require being the driver's owner or an admin. Upsert needs all three policies: INSERT, SELECT and UPDATE.
 
-## 8. Reglas de negocio
+## 8. Business rules
 
-### 8.1 De guardia ahora
-Con `t` = hora actual en la `zona_horaria` de la localidad y `hoy` = fecha local:
-- `inicio_turno_dia <= t < inicio_turno_noche` → turno (`hoy`, `dia`)
-- `t >= inicio_turno_noche` → turno (`hoy`, `noche`)
-- `t < inicio_turno_dia` → turno (`hoy − 1`, `noche`)
+### 8.1 On duty now
+With `t` = current time in the town's `time_zone` and `today` = local date:
+- `day_shift_start <= t < night_shift_start` → shift (`today`, `day`)
+- `t >= night_shift_start` → shift (`today`, `night`)
+- `t < day_shift_start` → shift (`today − 1`, `night`)
 
-Es una función pura en TypeScript, con tests de bordes: 05:59, 06:00, 21:59, 22:00, 23:59, 00:00 y cambio de mes y de año. Si el turno no está cargado, se muestra "No hay guardia cargada para este turno" y se destacan los disponibles. La "próxima guardia" de un conductor es el primer turno suyo cuyo fin es posterior a la hora actual.
+It is a pure TypeScript function, with edge-case tests: 05:59, 06:00, 21:59, 22:00, 23:59, 00:00, and month and year rollovers. If the shift is not loaded, the page shows "No hay guardia cargada para este turno" (no duty shift loaded for this shift) and highlights the available drivers. A driver's "next duty shift" is their first shift whose end is later than the current time.
 
-### 8.2 Disponibilidad
-El conductor elige entre 1 h, 2 h, 4 h o "hasta el próximo cambio de turno". La app guarda `disponibilidades.hasta` (upsert), con un máximo de 12 h. "Ya no estoy disponible" borra la fila. No hace falta ningún proceso de limpieza: el estado se calcula comparando con la hora actual.
+### 8.2 Availability
+The driver chooses 1 h, 2 h, 4 h or "hasta el próximo cambio de turno" (until the next shift change). The app stores `availabilities.available_until` (upsert), with a maximum of 12 h. "Ya no estoy disponible" deletes the row. No cleanup process is needed: availability is computed by comparing with the current time.
 
-### 8.3 Tarifas
-Para cada destino, el perfil del conductor muestra su tarifa propia o, si no tiene, la tarifa base marcada como "tarifa de referencia". Toda tarifa muestra "actualizado hace X días". Si pasaron más de 60 días, se marca "puede estar desactualizada".
+### 8.3 Fares
+For each destination, the driver's profile shows their own fare or, if they have none, the base fare labeled "tarifa de referencia" (reference fare). Every fare shows "actualizado hace X días" (updated X days ago). If more than 60 days have passed, it is flagged "puede estar desactualizada" (may be out of date).
 
-### 8.4 Viajes compartidos
-- Se publican eligiendo una o varias fechas, y se crea una fila por fecha. Existe un botón "duplicar".
-- Son visibles mientras `estado = 'publicado' AND sale_at > now()`.
-- El conductor ajusta `lugares_libres` a mano.
-- La reserva es por WhatsApp con un mensaje armado que incluye destino, fecha, hora y cantidad de lugares.
+### 8.4 Shared rides
+- They are published by choosing one or more dates, and one row is created per date. There is a "duplicar" (duplicate) button.
+- They are visible while `status = 'published' AND departs_at > now()`.
+- The driver adjusts `available_seats` by hand.
+- Booking is through WhatsApp with a prefilled message that includes destination, date, time and number of seats.
 
-### 8.5 Visibilidad y consentimiento
-- Un conductor cargado por el admin nace `activo` con `visible = false`.
-- Pasa a visible cuando reclama su invitación y acepta publicar sus datos (`consentimiento_at`), o cuando el admin marca que dio su consentimiento.
-- Un conductor autoregistrado da su consentimiento al registrarse y nace `pendiente`.
-- **El calendario de guardias muestra nombre y teléfono del conductor de turno aunque el perfil no sea visible**, porque esa información ya se publica oficialmente. Lo que no se muestra es el perfil completo.
-  - Para habilitar esto se usa la función de solo lectura `turnos_publicos(localidad_slug text, desde date, hasta date)`: `SECURITY DEFINER`, `search_path` fijo, `EXECUTE` otorgado a `anon` y `authenticated`, con un rango máximo de 62 días. Devuelve `fecha`, `franja`, `conductor_id`, `nombre`, `telefono`, `whatsapp`, y `slug` y `foto_path` solo si el conductor es visible. Excluye conductores `suspendidos`.
-  - Es un endpoint público intencional y acotado. RLS sobre `conductores` no cambia.
-  - No se usa una vista `security_invoker`, porque aplicaría el RLS del anónimo y ocultaría a los conductores no visibles.
-- **Datos iniciales:** durante el desarrollo se usan datos ficticios. Los datos reales se cargan recién con el consentimiento de cada conductor o la validación del admin.
+### 8.5 Visibility and consent
+- A driver created by the admin starts `active` with `visible = false`.
+- They become visible when they claim their invitation and accept publishing their details (`consented_at`), or when the admin records that they gave their consent.
+- A self-registered driver gives their consent when signing up and starts `pending`.
+- **The duty shift calendar shows the on-duty driver's name and phone number even if their profile is not visible**, because that information is already published officially. What is not shown is the full profile.
+  - To allow this, the read-only function `public_duty_shifts(p_town_slug text, p_from date, p_to date)` is used: `SECURITY DEFINER`, fixed `search_path`, `EXECUTE` granted to `anon` and `authenticated`, with a maximum range of 62 days. It returns `date`, `period`, `driver_id`, `name`, `phone`, `whatsapp`, and `slug` and `photo_path` only if the driver is visible. It excludes `suspended` drivers.
+  - It is an intentional, narrow public endpoint. RLS on `drivers` does not change.
+  - A `security_invoker` view is not used, because it would apply the anonymous user's RLS and hide the non-visible drivers.
+- **Initial data:** fake data is used during development. Real data is loaded only with each driver's consent or the admin's validation.
 
-### 8.6 Contacto
-- Teléfonos validados y normalizados a E.164 (`libphonenumber-js`, región AR). Un número argentino escrito sin "15" ni "9" no permite saber si es celular, así que el formulario pregunta "¿Es celular?" (por defecto sí). El número de WhatsApp siempre se guarda como celular (`+549…`).
-- Links: `tel:+549…` y `https://wa.me/549…?text=…`.
-- Mensajes por defecto:
-  - Perfil o guardia: "Hola {nombre}, te escribo desde {app}. Necesito un remis."
-  - Viaje compartido: "Hola {nombre}, quiero reservar {n} lugar(es) para el viaje a {destino} del {fecha} a las {hora}."
+### 8.6 Contact
+- Phone numbers are validated and normalized to E.164 (`libphonenumber-js`, region AR). An Argentine number written without "15" or "9" does not reveal whether it is a mobile, so the form asks "¿Es celular?" (is it a mobile?), defaulting to yes. The WhatsApp number is always stored as a mobile (`+549…`).
+- Links: `tel:+549…` and `https://wa.me/549…?text=…`.
+- Default messages (UI copy, in Spanish):
+  - Profile or duty shift: "Hola {nombre}, te escribo desde {app}. Necesito un remis."
+  - Shared ride: "Hola {nombre}, quiero reservar {n} lugar(es) para el viaje a {destino} del {fecha} a las {hora}."
 
-## 9. Autenticación y autorización
+## 9. Authentication and authorization
 
 ### 9.1 Login
-Solo con **Google OAuth** (Supabase Auth). No hay login por email en el MVP, así que no hace falta SMTP ni captcha. En el proyecto de desarrollo existe además login con contraseña, solo para usuarios de prueba de los tests E2E. Está deshabilitado en producción.
+Only **Google OAuth** (Supabase Auth). There is no email login in the MVP, so no SMTP or captcha is needed. The development project also has password login, only for the E2E test users. It is disabled in production.
 
-### 9.2 Matriz de permisos (RLS)
+### 9.2 Permission matrix (RLS)
 
-| Recurso | Anónimo | Conductor | Admin |
+| Resource | Anonymous | Driver | Admin |
 |---|---|---|---|
-| localidades, servicios, destinos | leer | leer | todo |
-| conductores | leer activos y visibles; datos de guardia vía `turnos_publicos()` | leer los públicos y el propio; editar el propio (columnas permitidas) | todo |
-| conductor_servicios | leer de visibles | gestionar los propios | todo |
-| turnos_guardia | leer | leer | todo |
-| tarifas | leer de base y de visibles | gestionar las propias | todo |
-| viajes_compartidos | leer publicados futuros de visibles | gestionar los propios | todo |
-| disponibilidades | leer las de visibles | gestionar la propia | todo |
-| invitaciones, intentos_reclamo | nada | nada (solo vía función) | crear y leer invitaciones |
-| perfiles | nada | leer el propio | leer todos |
+| towns, services, destinations | read | read | all |
+| drivers | read active and visible; duty shift data through `public_duty_shifts()` | read the public ones and their own; edit their own (allowed columns) | all |
+| driver_services | read those of visible drivers | manage their own | all |
+| duty_shifts | read | read | all |
+| fares | read base fares and those of visible drivers | manage their own | all |
+| shared_rides | read future published rides of visible drivers | manage their own | all |
+| availabilities | read those of visible drivers | manage their own | all |
+| invitations, claim_attempts | none | none (only through functions) | create and read invitations |
+| profiles | none | read their own | read all |
 
-Reglas de implementación:
-- Las políticas usan `TO anon` / `TO authenticated` junto con predicados de pertenencia (`(select auth.uid())`).
-- Los UPDATE llevan `USING` y `WITH CHECK`.
-- El chequeo de admin es una función `private.es_admin()` que lee `perfiles`, en el esquema no expuesto `private`, con `search_path` fijo. Lo mismo para `private.mi_conductor()` y `private.mi_conductor_editable()` (esta última devuelve null si el conductor está suspendido).
-- Un conductor `suspendido` no puede escribir nada.
-- Nunca se usa `user_metadata` para autorizar.
-- **Permisos explícitos:** las tablas nuevas no se exponen solas a la Data API. Cada migración declara sus `GRANT`.
-- **Funciones:** la primera migración revoca por defecto `EXECUTE` a `PUBLIC` sobre funciones nuevas. Las funciones `SECURITY DEFINER` en `public` son endpoints RPC intencionales, con `search_path = ''` y `GRANT EXECUTE` explícito por rol.
-- Se corren los advisors de Supabase en cada cambio de esquema.
+Implementation rules:
+- Policies use `TO anon` / `TO authenticated` together with ownership predicates (`(select auth.uid())`).
+- UPDATE policies have both `USING` and `WITH CHECK`.
+- The admin check is a function `private.is_admin()` that reads `profiles`, in the non-exposed `private` schema, with a fixed `search_path`. The same goes for `private.my_driver_id()` and `private.my_editable_driver_id()` (the latter returns null if the driver is suspended).
+- A `suspended` driver cannot write anything.
+- `user_metadata` is never used for authorization.
+- **Explicit privileges:** new tables are not exposed to the Data API automatically. Each migration declares its `GRANT`s.
+- **Functions:** the first migration revokes `EXECUTE` from `PUBLIC` by default on new functions. `SECURITY DEFINER` functions in `public` are intentional RPC endpoints, with `search_path = ''` and an explicit `GRANT EXECUTE` per role.
+- The Supabase advisors run on every schema change.
 
-### 9.3 Reclamar una invitación
-Tres funciones SQL:
-- **`crear_invitacion(conductor_id)`:** `SECURITY INVOKER`, solo admin. Borra las invitaciones sin usar de ese conductor, genera un token de 32 bytes aleatorios (base64url, sin padding), guarda solo su SHA-256 y devuelve el token una única vez.
-- **`ver_invitacion(token)`:** `SECURITY DEFINER`, para `anon` y `authenticated`. Devuelve nombre, foto y localidad del conductor si la invitación es válida. Se usa para la vista previa "¿Sos {nombre}?".
-- **`reclamar_invitacion(token)`:** `SECURITY DEFINER`, solo `authenticated`. En una sola transacción:
-  1. Si el usuario tiene 10 o más intentos fallidos en la última hora, rechaza con error.
-  2. Busca la invitación por `sha256(token)`, que no esté vencida ni usada, cuyo conductor no tenga `user_id` ni esté suspendido, y siempre que el usuario no tenga ya un conductor.
-  3. Si es válida, asigna `user_id = auth.uid()`, marca `consentimiento_at`, `visible = true` y `usado_at`, y devuelve el id del conductor.
-  4. Si no lo es, **devuelve null en lugar de lanzar un error**, para que el intento fallido quede registrado (un error desharía el registro).
+### 9.3 Claiming an invitation
+Three SQL functions:
+- **`create_invitation(p_driver_id)`:** `SECURITY INVOKER`, admin only. Deletes that driver's unused invitations, generates a token of 32 random bytes (base64url, no padding), stores only its SHA-256 and returns the token exactly once.
+- **`preview_invitation(p_token)`:** `SECURITY DEFINER`, for `anon` and `authenticated`. Returns the driver's name, photo and town if the invitation is valid. It is used for the "¿Sos {nombre}?" (is this you, {name}?) preview.
+- **`claim_invitation(p_token)`:** `SECURITY DEFINER`, `authenticated` only. In a single transaction:
+  1. If the user has 10 or more failed attempts in the last hour, it rejects with an error.
+  2. It looks up the invitation by `sha256(p_token)`, which must be neither expired nor used, and whose driver has no `user_id` and is not suspended, provided the user does not already have a driver.
+  3. If it is valid, it sets `user_id = auth.uid()`, sets `consented_at`, `visible = true` and `used_at`, and returns the driver id.
+  4. If it is not, it **returns null instead of raising an error**, so that the failed attempt stays recorded (an error would roll back the record).
 
-El token solo viaja en el link.
+The token only travels in the link.
 
-### 9.4 Flujos
-- **A. Invitación:** el admin crea el conductor y genera la invitación, que se comparte por WhatsApp con mensaje armado. El conductor abre `/reclamar/[token]`, ve una vista previa ("¿Sos {nombre}?"), entra con Google, acepta publicar sus datos y llega a `/panel`.
-- **B. Autoregistro:** el conductor entra con Google, completa `/registro` y queda `pendiente` con "Tu perfil está en revisión". El admin ve un contador de pendientes y aprueba (`activo`, `visible`) o rechaza.
-- **C. Suspensión:** el admin pone `suspendido`. El conductor desaparece del sitio público y RLS le bloquea las escrituras.
+### 9.4 Flows
+- **A. Invitation:** the admin creates the driver and generates the invitation, which is shared through WhatsApp with a prefilled message. The driver opens `/reclamar/[token]`, sees a preview ("¿Sos {nombre}?"), signs in with Google, accepts publishing their details and lands on `/panel`.
+- **B. Self-registration:** the driver signs in with Google, fills in `/registro` and stays `pending`, with "Tu perfil está en revisión" (your profile is under review). The admin sees a counter of pending drivers and approves (`active`, `visible`) or rejects.
+- **C. Suspension:** the admin sets `suspended`. The driver disappears from the public site and RLS blocks their writes.
 
-## 10. Frontend y animación
+## 10. Frontend and animation
 
-### 10.1 Principios
+### 10.1 Principles
 - Mobile first.
-- Server Components por defecto. Componentes de cliente solo para lo interactivo: disponibilidad, lista en tiempo real, formularios y grilla de guardias.
-- Elementos nativos primero: `<dialog>`, Popover API y formularios HTML. No hay kit de UI pesado. Las piezas complejas, como un bottom sheet arrastrable, se eligen en la etapa `/design`.
-- Formularios con `useActionState` y `useOptimistic`.
-- Fuentes con `next/font` e imágenes con `next/image`.
+- Server Components by default. Client components only for interactive parts: availability, the real-time list, forms and the duty shift grid.
+- Native elements first: `<dialog>`, the Popover API and HTML forms. No heavy UI kit. Complex pieces, such as a draggable bottom sheet, are chosen in the `/design` stage.
+- Forms with `useActionState` and `useOptimistic`.
+- Fonts with `next/font` and images with `next/image`.
 
-### 10.2 Capas de animación
+### 10.2 Animation layers
 
-| Capa | Herramienta | Uso |
+| Layer | Tool | Use |
 |---|---|---|
-| Navegación | `<ViewTransition>` de React + tipos de transición | Deslizamiento direccional adelante/atrás. Elemento compartido: la foto del conductor de la tarjeta al perfil. |
-| Entrada, salida y reordenamiento | `<ViewTransition>` | Altas y bajas en "Disponibles ahora", listas, avisos |
-| Gestos y física | Motion con `LazyMotion` + `m` | Arrastre de sheets, swipe, rebote del botón de disponibilidad |
-| Scroll | CSS `animation-timeline: view()` | Aparición de secciones al hacer scroll |
-| Microinteracciones | CSS | Estado presionado, skeletons, indicadores |
+| Navigation | React `<ViewTransition>` + transition types | Directional forward/back slide. Shared element: the driver's photo, from the card to the profile. |
+| Enter, exit and reorder | `<ViewTransition>` | Additions and removals in "Disponibles ahora", lists, toasts |
+| Gestures and physics | Motion with `LazyMotion` + `m` | Dragging sheets, swipe, bounce of the availability button |
+| Scroll | CSS `animation-timeline: view()` | Sections appearing on scroll |
+| Microinteractions | CSS | Pressed state, skeletons, indicators |
 
-### 10.3 Reglas
-- Cada componente define sus animaciones de entrada, salida y cambio de estado, usando tokens de movimiento (duraciones y curvas) definidos en `/design`.
-- Solo se animan `transform` y `opacity`. Duraciones de 150 a 300 ms. Ninguna animación bloquea la interacción.
-- Se respeta `prefers-reduced-motion`: las animaciones se reducen a fundidos o se apagan.
-- Sin soporte de View Transitions, la app funciona igual pero sin transición.
-- Antes de implementar se verifica en la documentación de la versión instalada de Next/React el estado de `<ViewTransition>` (estable o experimental) y la configuración que requiere.
-- Las animaciones se auditan con las skills `review-animations` e `improve-animations`.
+### 10.3 Rules
+- Each component defines its enter, exit and state-change animations, using motion tokens (durations and easing curves) defined in `/design`.
+- Only `transform` and `opacity` are animated. Durations from 150 to 300 ms. No animation blocks interaction.
+- `prefers-reduced-motion` is respected: animations are reduced to fades or turned off.
+- Without View Transitions support, the app works the same, just without transitions.
+- Before implementing, check the documentation of the installed Next/React version for the status of `<ViewTransition>` (stable or experimental) and the configuration it requires.
+- Animations are audited with the `review-animations` and `improve-animations` skills.
 
-### 10.4 Instalable
-`manifest.webmanifest` con íconos, `display: standalone` y colores del tema (definidos en `/design`). Sin service worker en el MVP.
+### 10.4 Installable
+`manifest.webmanifest` with icons, `display: standalone` and theme colors (defined in `/design`). No service worker in the MVP.
 
-## 11. Manejo de errores
-- Las Server Actions devuelven resultados tipados con mensajes en español. Nunca se muestran errores crudos de la base.
-- Avisos animados. La UI optimista vuelve atrás sola si la acción falla.
-- `error.tsx` y `not-found.tsx` por segmento, más `global-error.tsx`, con acciones de reintentar y volver al inicio.
-- Si se cae la conexión de tiempo real, aparece el indicador "reconectando" y la lista se refresca cada 30 s hasta reconectar.
-- Estados vacíos diseñados: sin guardia cargada, sin disponibles, sin viajes, sin tarifas.
-- Observabilidad: logs de Vercel, Speed Insights y Web Analytics (dentro de los límites gratuitos).
+## 11. Error handling
+- Server Actions return typed results with messages in Spanish. Raw database errors are never shown.
+- Animated toasts. Optimistic UI rolls back on its own if the action fails.
+- `error.tsx` and `not-found.tsx` per segment, plus `global-error.tsx`, with retry and back-to-home actions.
+- If the real-time connection drops, the "reconectando" (reconnecting) indicator appears and the list refreshes every 30 s until it reconnects.
+- Designed empty states: no duty shift loaded, no available drivers, no shared rides, no fares.
+- Observability: Vercel logs, Speed Insights and Web Analytics (within the free limits).
 
-## 12. Seguridad
-- **Headers:** CSP, HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictiva y `frame-ancestors 'none'`.
-- **CSP (verificado con Next 16.4.6):** la CSP con nonce obliga a renderizar de forma dinámica y es incompatible con PPR/`cacheComponents`. La variante con SRI no cubre los scripts inline que genera Next. La opción compatible con el caché es una CSP estática con `script-src 'self' 'unsafe-inline'`, más `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'` y `connect-src` limitado a Supabase. **Decisión del usuario (2026-11-29): CSP estática compatible con el caché.**
-- **Datos:** Zod en toda entrada del servidor. RLS en todas las tablas, con tests (sección 13).
-- **Archivos:** las fotos se validan por tipo (solo imágenes) y tamaño (máx. 2 MB). El cliente las reduce a unos 512 px en WebP antes de subir.
-- **Clave secreta:** la clave secreta de Supabase nunca se usa en runtime. La publishable key es la única expuesta al navegador.
-- **Dependencias:** versiones fijas, lockfile commiteado, alertas automáticas (Dependabot) y actualización rápida de parches de Next, React y Supabase.
-- **Datos personales:** no se guardan datos de pasajeros. De los conductores solo se publica lo consentido.
-- **Firewall:** el firewall de Vercel queda con su configuración por defecto.
+## 12. Security
+- **Headers:** CSP, HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a restrictive `Permissions-Policy` and `frame-ancestors 'none'`.
+- **CSP (verified with Next 16.4.6):** a nonce-based CSP forces dynamic rendering and is incompatible with PPR/`cacheComponents`. The SRI variant does not cover the inline scripts that Next generates. The cache-compatible option is a static CSP with `script-src 'self' 'unsafe-inline'`, plus `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'` and `connect-src` limited to Supabase. **User decision (2026-11-29): static, cache-compatible CSP.**
+- **Data:** Zod on every server input. RLS on every table, with tests (section 13).
+- **Files:** photos are validated by type (images only) and size (max. 2 MB). The client downscales them to about 512 px in WebP before uploading.
+- **Secret key:** the Supabase secret key is never used at runtime. The publishable key is the only one exposed to the browser.
+- **Dependencies:** pinned versions, committed lockfile, automatic alerts (Dependabot) and prompt patch updates for Next, React and Supabase.
+- **Personal data:** no passenger data is stored. For drivers, only what they consented to is published.
+- **Firewall:** the Vercel firewall keeps its default configuration.
 
 ## 13. Tests
 
-| Tipo | Herramienta | Cobertura mínima |
+| Type | Tool | Minimum coverage |
 |---|---|---|
-| Unitarios | Vitest | Turno actual (8.1), vencimiento de disponibilidad, antigüedad de tarifas, normalización de teléfonos, armado de mensajes y links de WhatsApp, generación de slugs |
-| Base de datos | pgTAP (`supabase test db`) | Un anónimo no ve pendientes, suspendidos ni ocultos. Un conductor no edita a otro ni modifica columnas protegidas. Invitación de un solo uso, vencida y con límite de intentos. Storage solo en la carpeta propia. |
-| E2E | Playwright (viewport de celular) + axe | Inicio → perfil → link de WhatsApp correcto. Disponibilidad del conductor visible en la vista pública. Publicar un viaje compartido. Grilla de guardias del admin. Flujo de invitación. |
-| Performance | Lighthouse CI (móvil, 4G simulado) | LCP ≤ 2,5 s (objetivo 2 s), INP ≤ 200 ms, CLS ≤ 0,05. JS de primera carga ≤ 150 KB gzip en rutas públicas. Se ajusta una sola vez tras medir el proyecto base y queda fijo en CI. |
+| Unit | Vitest | Current shift (8.1), availability expiry, fare age, phone normalization, building WhatsApp messages and links, slug generation |
+| Database | pgTAP (`pnpm db:test`) | An anonymous user does not see pending, suspended or hidden drivers. A driver cannot edit another driver or change protected columns. Invitations are single-use, expire and have an attempt limit. Storage only in one's own folder. |
+| E2E | Playwright (phone viewport) + axe | Home → profile → correct WhatsApp link. Driver availability visible in the public view. Publishing a shared ride. Admin duty shift grid. Invitation flow. |
+| Performance | Lighthouse CI (mobile, simulated 4G) | LCP ≤ 2.5 s (target 2 s), INP ≤ 200 ms, CLS ≤ 0.05. First-load JS ≤ 150 KB gzip on public routes. Adjusted once after measuring the base project, then fixed in CI. |
 
-Los tests de base de datos y los E2E corren contra el **proyecto de desarrollo en la nube**, nunca contra producción. Los tests pgTAP vacían tablas dentro de una transacción que se revierte al final. Como `supabase test db` usa un contenedor Docker y no hay psql instalado, en el plan 2 se define un runner de pgTAP sin Docker.
+Database and E2E tests run against the **cloud development project**, never against production. pgTAP tests empty tables inside a transaction that is rolled back at the end. `supabase test db` needs a Docker container and psql is not installed, so pgTAP runs through our own runner without Docker (`scripts/pgtap.mjs`, `pnpm db:test`), which refuses any target other than the development project.
 
-## 14. Entornos y despliegue
-- **Entornos:** desarrollo (proyecto Supabase 1, en la nube: desarrollo local de Next, tests y vistas previas de Vercel, con datos ficticios) y producción (proyecto Supabase 2). No hay Supabase local.
-- **Repo:** privado en GitHub. Vercel crea una vista previa por PR y despliega producción desde `main`.
-- **GitHub Actions:** typecheck, lint, Vitest, pgTAP, Playwright y Lighthouse CI.
-- **Migraciones:** viven en `supabase/migrations`. Se aplican a desarrollo desde CI al pushear a una rama con PR, y a producción al mergear a `main`.
-- **Keep-alive:** una tarea diaria de Vercel Schedules hace una consulta mínima a cada proyecto de Supabase para evitar la pausa por 7 días de inactividad.
-- **Dominio:** `*.vercel.app` hasta tener nombre.
-- **Herramientas necesarias:** Vercel CLI (no instalada aún) y Supabase CLI (devDependency). Docker no.
+## 14. Environments and deployment
+- **Environments:** development (Supabase project 1, in the cloud: local Next development, tests and Vercel previews, with fake data) and production (Supabase project 2). There is no local Supabase.
+- **Repo:** private on GitHub. Vercel creates a preview per PR and deploys production from `main`.
+- **GitHub Actions:** typecheck, lint, Vitest, pgTAP, Playwright and Lighthouse CI.
+- **Migrations:** they live in `supabase/migrations`. They are applied to development from CI when pushing to a branch with a PR, and to production when merging to `main`.
+- **Keep-alive:** a daily Vercel Schedules task runs a minimal query against each Supabase project to avoid the pause after 7 days of inactivity.
+- **Domain:** `*.vercel.app` until a custom domain is chosen.
+- **Required tools:** Vercel CLI (not installed yet) and Supabase CLI (devDependency). No Docker.
 
-## 15. Riesgos y supuestos
-- **Cuenta adicional de Supabase:** se crea para sortear el límite de 2 proyectos gratuitos. Es una zona gris de los términos del servicio. Alternativa sin riesgo: que la organización sea de otra persona y el usuario participe con rol Developer.
-- **Vercel Hobby:** solo admite uso personal no comercial. Si el proyecto pasa a la municipalidad o a ser un negocio, hay que pasar a Pro o migrar.
-- **`<ViewTransition>`:** puede seguir siendo experimental en la versión instalada (se verifica antes de implementar).
-- **CSP vs caché:** ver sección 12.
-- **Conductores sin cuenta de Google:** si aparecen, se agrega login por código de email (Resend como SMTP y Turnstile) sin cambios en el resto.
-- **Datos reales:** solo con consentimiento. Los nombres y teléfonos del calendario de Instagram no se cargan hasta tener ese consentimiento o la validación del admin.
+## 15. Risks and assumptions
+- **Additional Supabase account:** created to get around the limit of 2 free projects. It is a gray area of the terms of service. Risk-free alternative: the organization belongs to someone else and the user joins it with the Developer role.
+- **Vercel Hobby:** only allows personal, non-commercial use. If the project is handed over to the municipality or becomes a business, it has to move to Pro or migrate.
+- **`<ViewTransition>`:** it may still be experimental in the installed version (checked before implementing).
+- **CSP vs cache:** see section 12.
+- **Drivers without a Google account:** if they show up, email code login is added (Resend as SMTP, plus Turnstile) without changes to the rest.
+- **Real data:** only with consent. The names and phone numbers from the Instagram calendar are not loaded until there is that consent or the admin's validation.
 
-## 16. Skills del proyecto
-Instaladas en `.claude/skills/` (registradas en `skills-lock.json`):
+## 16. Project skills
+Installed in `.claude/skills/` (registered in `skills-lock.json`):
 - `supabase`
 - `supabase-postgres-best-practices`
 - `vercel-react-view-transitions`
@@ -315,4 +321,4 @@ Instaladas en `.claude/skills/` (registradas en `skills-lock.json`):
 - `animation-vocabulary`
 - `playwright-cli`
 
-También se usan las skills globales `frontend-design`, `impeccable`, `vercel-react-best-practices`, `react-doctor`, `modern-web-guidance`, `accessibility`, `web-perf`, `core-web-vitals`, `security-review` y `security-best-practices`.
+The global skills `frontend-design`, `impeccable`, `vercel-react-best-practices`, `react-doctor`, `modern-web-guidance`, `accessibility`, `web-perf`, `core-web-vitals`, `security-review` and `security-best-practices` are used too.

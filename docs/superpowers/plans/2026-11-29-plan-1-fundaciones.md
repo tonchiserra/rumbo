@@ -1,5 +1,7 @@
 # Plan 1: Fundaciones (implementación)
 
+> **Historical record (executed).** This plan was written and executed with Spanish identifiers. On 2026-11-29 the codebase was translated to English: see `docs/glossary.md` for the current names. The code blocks below show the original Spanish names; the source of truth is the code.
+
 > **Para agentes:** ejecutar tarea por tarea, en orden. Cada tarea termina con un commit y deja el proyecto funcionando. Los pasos usan checkboxes (`- [ ]`) para seguir el avance. Antes de escribir código de Next.js, leer la guía correspondiente en `node_modules/next/dist/docs/` (lo indica `AGENTS.md`). Antes de tocar SQL, cargar las skills `supabase` y `supabase-postgres-best-practices`.
 
 **Objetivo:** dejar listo el esqueleto del proyecto con estas partes, todas testeadas:
