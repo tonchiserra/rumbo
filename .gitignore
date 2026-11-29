@@ -26,3 +26,6 @@ test-results/
 # Next.js / TypeScript
 next-env.d.ts
 *.tsbuildinfo
+
+# Worktrees de agentes
+.claude/worktrees/
