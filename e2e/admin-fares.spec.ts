@@ -4,29 +4,30 @@ import { signIn } from './support/session'
 // Same text as the driver's own fares (src/lib/validation/price.ts): both forms read the price alike.
 const PRICE_MESSAGE = 'Escribí el precio en pesos, sin centavos (por ejemplo 45.000).'
 
-// Edits the base fare of "Cañada de Gómez" and puts the seed value back. The public fares test only checks
-// the order of the destinations and the Rosario fare, so both can run at the same time. The other tests
-// of this file change nothing in the database.
+// Edits the base fare of "Aeropuerto de Rosario" and puts the seed value back (55.000). No other spec reads
+// that fare: e2e/panel-fares.spec.ts relies on the Cañada de Gómez base fare and e2e/public-site.spec.ts on
+// the order of the destinations and the Rosario fare, and the specs run in parallel against the same
+// database. The other tests of this file change nothing in the database.
 test('the admin changes a base fare and the public fares page shows it', async ({ page }) => {
   await signIn(page, 'admin')
   await page.goto('/admin/tarifas')
-  const card = page.getByRole('article', { name: 'Cañada de Gómez', exact: true })
-  await card.getByLabel('Tarifa base (en pesos)').fill('21.500')
+  const card = page.getByRole('article', { name: 'Aeropuerto de Rosario', exact: true })
+  await card.getByLabel('Tarifa base (en pesos)').fill('56.500')
   await card.getByRole('button', { name: /^Guardar la tarifa base/ }).click()
   await expect(card.getByText('Tarifa guardada.')).toBeVisible()
-  await expect(card).toContainText('21.500')
+  await expect(card).toContainText('56.500')
   await expect(card).toContainText('Actualizado hoy')
-  await expect(card.getByLabel('Tarifa base (en pesos)')).toHaveValue('21.500')
+  await expect(card.getByLabel('Tarifa base (en pesos)')).toHaveValue('56.500')
 
   // invalidateFares: the public page shows the new price right away.
   await page.goto('/totoras/tarifas')
-  await expect(page.getByRole('definition').nth(3)).toContainText('21.500')
+  await expect(page.getByRole('definition').nth(2)).toContainText('56.500')
 
   await page.goto('/admin/tarifas')
-  await card.getByLabel('Tarifa base (en pesos)').fill('20000')
+  await card.getByLabel('Tarifa base (en pesos)').fill('55000')
   await card.getByRole('button', { name: /^Guardar la tarifa base/ }).click()
   await expect(card.getByText('Tarifa guardada.')).toBeVisible()
-  await expect(card.getByLabel('Tarifa base (en pesos)')).toHaveValue('20.000')
+  await expect(card.getByLabel('Tarifa base (en pesos)')).toHaveValue('55.000')
 })
 
 test('a wrong price is rejected in Spanish and the field keeps what was typed', async ({ page }) => {
