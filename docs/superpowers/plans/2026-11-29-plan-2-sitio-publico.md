@@ -775,13 +775,14 @@ git rm scripts/supabase-env-local.mjs
 
 ```bash
 cd /Users/tonchi/Desktop/Projects/transporte
-pnpm pkg delete scripts.db:start scripts.db:stop scripts.db:reset
-pnpm pkg set scripts.db:push="node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs db push"
-pnpm pkg set scripts.db:types="node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs gen types typescript --guardar-en src/lib/supabase/database.types.ts"
-pnpm pkg set scripts.db:advisors="node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs db advisors --type security --fail-on warn"
-pnpm pkg set scripts.db:test="node --env-file-if-exists=.env.db scripts/pgtap.mjs"
-pnpm pkg set scripts.db:seed="node --env-file-if-exists=.env.db scripts/sembrar.mjs"
-pnpm pkg set scripts.env:local="node --env-file-if-exists=.env.db scripts/generar-env-local.mjs"
+# pnpm 11 no acepta ":" en la ruta con puntos de `pnpm pkg`: los nombres van entre corchetes.
+pnpm pkg delete 'scripts["db:start"]' 'scripts["db:stop"]' 'scripts["db:reset"]'
+pnpm pkg set 'scripts["db:push"]=node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs db push'
+pnpm pkg set 'scripts["db:types"]=node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs gen types typescript --guardar-en src/lib/supabase/database.types.ts'
+pnpm pkg set 'scripts["db:advisors"]=node --env-file-if-exists=.env.db scripts/supabase-desarrollo.mjs db advisors --type security --fail-on warn'
+pnpm pkg set 'scripts["db:test"]=node --env-file-if-exists=.env.db scripts/pgtap.mjs'
+pnpm pkg set 'scripts["db:seed"]=node --env-file-if-exists=.env.db scripts/sembrar.mjs'
+pnpm pkg set 'scripts["env:local"]=node --env-file-if-exists=.env.db scripts/generar-env-local.mjs'
 ```
 
 `--env-file-if-exists` (Node ≥ 22.9) no falla si `.env.db` no existe: en CI las variables llegan como secretos del entorno.
