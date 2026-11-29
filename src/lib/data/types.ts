@@ -1,56 +1,56 @@
-import type { Tarifa } from '@/lib/dominio/tarifas'
-import type { ConfigTurnos, Franja } from '@/lib/dominio/turnos'
+import type { Fare } from '@/lib/domain/fares'
+import type { ShiftConfig, ShiftPeriod } from '@/lib/domain/shifts'
 
-export type Localidad = { id: string; slug: string; nombre: string; provincia: string; config: ConfigTurnos }
+export type Town = { id: string; slug: string; name: string; province: string; config: ShiftConfig }
 
-export type Servicio = { slug: string; nombre: string }
+export type Service = { slug: string; name: string }
 
-export type Vehiculo = { marca: string | null; modelo: string | null; color: string | null; lugares: number | null }
+export type Vehicle = { make: string | null; model: string | null; color: string | null; seats: number | null }
 
-export type ConductorPublico = {
+export type PublicDriver = {
   id: string
   slug: string
-  nombre: string
-  fotoPath: string | null
-  telefono: string
+  name: string
+  photoPath: string | null
+  phone: string
   whatsapp: string | null
   bio: string | null
-  vehiculo: Vehiculo
-  servicios: Servicio[]
+  vehicle: Vehicle
+  services: Service[]
 }
 
-/** Lo mínimo para mostrar a un conductor en una lista. Es lo que se pasa a los componentes de cliente. */
-export type ConductorResumen = Pick<ConductorPublico, 'id' | 'slug' | 'nombre' | 'fotoPath' | 'telefono' | 'whatsapp'> & {
-  vehiculo: string | null
+/** The minimum to show a driver in a list. This is what gets passed to Client Components. */
+export type DriverSummary = Pick<PublicDriver, 'id' | 'slug' | 'name' | 'photoPath' | 'phone' | 'whatsapp'> & {
+  vehicle: string | null
 }
 
-export type TurnoPublico = {
-  fecha: string
-  franja: Franja
-  conductorId: string
-  nombre: string
-  telefono: string
+export type PublicDutyShift = {
+  date: string
+  period: ShiftPeriod
+  driverId: string
+  name: string
+  phone: string
   whatsapp: string | null
-  /** null si el perfil del conductor no es visible (spec 8.5). */
+  /** null if the driver's profile is not visible (spec 8.5). */
   slug: string | null
-  fotoPath: string | null
+  photoPath: string | null
 }
 
-export type Destino = { id: string; nombre: string }
+export type Destination = { id: string; name: string }
 
-export type TarifasLocalidad = { destinos: Destino[]; tarifas: Tarifa[] }
+export type TownFares = { destinations: Destination[]; fares: Fare[] }
 
-export type ViajePublico = {
+export type PublicSharedRide = {
   id: string
-  origen: string
-  destino: string
-  saleAt: string
-  lugaresTotal: number
-  lugaresLibres: number
-  precioPorPersona: number
-  puntoEncuentro: string | null
-  notas: string | null
-  conductor: { nombre: string; slug: string; telefono: string; whatsapp: string | null }
+  origin: string
+  destination: string
+  departsAt: string
+  totalSeats: number
+  availableSeats: number
+  pricePerPerson: number
+  meetingPoint: string | null
+  notes: string | null
+  driver: { name: string; slug: string; phone: string; whatsapp: string | null }
 }
 
-export type Disponibilidad = { conductorId: string; hasta: string }
+export type Availability = { driverId: string; availableUntil: string }

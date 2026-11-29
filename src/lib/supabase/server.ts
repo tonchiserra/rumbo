@@ -1,30 +1,30 @@
 import 'server-only'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { envPublico } from '@/lib/env'
+import { publicEnv } from '@/lib/env'
 import type { Database } from './database.types'
 
 /**
- * Cliente con la sesión del usuario (cookies). Para /panel, /admin y Server Actions.
- * No usar dentro de 'use cache': cookies() está prohibido ahí.
- * Para verificar al usuario en el servidor usar `auth.getClaims()`, nunca `getSession()`.
+ * Client with the user's session (cookies). For /panel, /admin and Server Actions.
+ * Do not use it inside 'use cache': cookies() is not allowed there.
+ * To verify the user on the server use `auth.getClaims()`, never `getSession()`.
  */
-export async function crearClienteServidor() {
-  const env = envPublico()
-  const almacenCookies = await cookies()
+export async function createServerSupabaseClient() {
+  const env = publicEnv()
+  const cookieStore = await cookies()
   return createServerClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
     cookies: {
       getAll() {
-        return almacenCookies.getAll()
+        return cookieStore.getAll()
       },
-      setAll(cookiesParaGuardar) {
+      setAll(cookiesToSet) {
         try {
-          for (const { name, value, options } of cookiesParaGuardar) {
-            almacenCookies.set(name, value, options)
+          for (const { name, value, options } of cookiesToSet) {
+            cookieStore.set(name, value, options)
           }
         } catch {
-          // Llamado desde un Server Component: no se pueden escribir cookies.
-          // proxy.ts (plan 3) se encarga de refrescar la sesión.
+          // Called from a Server Component: cookies cannot be written.
+          // proxy.ts (plan 3) takes care of refreshing the session.
         }
       },
     },

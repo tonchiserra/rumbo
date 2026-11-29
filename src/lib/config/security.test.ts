@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { cabecerasSeguridad, construirCsp } from './seguridad'
+import { buildCsp, securityHeaders } from './security'
 
-describe('construirCsp', () => {
-  it('en producción permite Supabase por HTTPS y WSS, sin unsafe-eval', () => {
-    const csp = construirCsp({ supabaseUrl: 'https://abcd.supabase.co', desarrollo: false })
+describe('buildCsp', () => {
+  it('in production allows Supabase over HTTPS and WSS, without unsafe-eval', () => {
+    const csp = buildCsp({ supabaseUrl: 'https://abcd.supabase.co', development: false })
     expect(csp).toContain("connect-src 'self' https://abcd.supabase.co wss://abcd.supabase.co")
     expect(csp).toContain("img-src 'self' data: blob: https://abcd.supabase.co")
     expect(csp).toContain("frame-ancestors 'none'")
@@ -13,21 +13,21 @@ describe('construirCsp', () => {
     expect(csp).not.toContain('unsafe-eval')
   })
 
-  it('con Supabase local usa ws:// para Realtime', () => {
-    const csp = construirCsp({ supabaseUrl: 'http://127.0.0.1:54321', desarrollo: false })
+  it('with a plain-HTTP Supabase URL uses ws:// for Realtime', () => {
+    const csp = buildCsp({ supabaseUrl: 'http://127.0.0.1:54321', development: false })
     expect(csp).toContain("connect-src 'self' http://127.0.0.1:54321 ws://127.0.0.1:54321")
   })
 
-  it('en desarrollo agrega unsafe-eval (lo necesita React en modo dev)', () => {
-    const csp = construirCsp({ supabaseUrl: 'http://127.0.0.1:54321', desarrollo: true })
+  it('in development adds unsafe-eval (React needs it in dev mode)', () => {
+    const csp = buildCsp({ supabaseUrl: 'http://127.0.0.1:54321', development: true })
     expect(csp).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval'")
   })
 })
 
-describe('cabecerasSeguridad', () => {
-  it('incluye todas las cabeceras requeridas', () => {
-    const claves = cabecerasSeguridad({ supabaseUrl: 'https://abcd.supabase.co', desarrollo: false }).map((c) => c.key)
-    expect(claves).toEqual([
+describe('securityHeaders', () => {
+  it('includes every required header', () => {
+    const keys = securityHeaders({ supabaseUrl: 'https://abcd.supabase.co', development: false }).map((h) => h.key)
+    expect(keys).toEqual([
       'Content-Security-Policy',
       'Strict-Transport-Security',
       'X-Content-Type-Options',

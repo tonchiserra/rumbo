@@ -1,25 +1,25 @@
 import 'server-only'
 import { cacheLife, cacheTag } from 'next/cache'
-import { crearClientePublico } from '@/lib/supabase/publico'
-import { SELECCION_VIAJE } from './columnas'
-import { aViajePublico } from './mapeos'
+import { createPublicSupabaseClient } from '@/lib/supabase/public'
+import { SHARED_RIDE_SELECT } from './columns'
+import { toPublicSharedRide } from './mappers'
 import { tags } from './tags'
-import type { ViajePublico } from './tipos'
+import type { PublicSharedRide } from './types'
 
 /**
- * Viajes publicados y futuros de conductores visibles (lo filtra RLS al llenar el caché).
- * Como el caché puede tener viajes que ya salieron, la pantalla vuelve a filtrar con la hora actual.
+ * Published, future rides of visible drivers (RLS filters them when the cache is filled).
+ * Since the cache may hold rides that already left, the screen filters again with the current time.
  */
-export async function listarViajes(localidadId: string): Promise<ViajePublico[]> {
+export async function listSharedRides(townId: string): Promise<PublicSharedRide[]> {
   'use cache'
   cacheLife('hours')
-  cacheTag(tags.viajes(localidadId))
-  const { data, error } = await crearClientePublico()
-    .from('viajes_compartidos')
-    .select(SELECCION_VIAJE)
-    .eq('localidad_id', localidadId)
-    .order('sale_at')
+  cacheTag(tags.sharedRides(townId))
+  const { data, error } = await createPublicSupabaseClient()
+    .from('shared_rides')
+    .select(SHARED_RIDE_SELECT)
+    .eq('town_id', townId)
+    .order('departs_at')
     .limit(100)
-  if (error) throw new Error(`No se pudieron leer los viajes: ${error.message}`)
-  return data.map(aViajePublico)
+  if (error) throw new Error(`Could not read the shared rides: ${error.message}`)
+  return data.map(toPublicSharedRide)
 }

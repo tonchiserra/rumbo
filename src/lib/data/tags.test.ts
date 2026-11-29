@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { tags } from './tags'
 
-// Los planes 3 y 4 invalidan estos mismos tags desde las Server Actions: cambiar un nombre acá es un cambio de contrato.
+// Plans 3 and 4 invalidate these same tags from Server Actions: renaming one here is a contract change.
 describe('tags', () => {
-  it('arma los tags por localidad y por entidad', () => {
-    expect(tags.localidades()).toBe('localidades')
-    expect(tags.servicios()).toBe('servicios')
-    expect(tags.conductores('loc-1')).toBe('conductores:loc-1')
-    expect(tags.conductor('con-1')).toBe('conductor:con-1')
-    expect(tags.guardias('loc-1')).toBe('guardias:loc-1')
-    expect(tags.tarifas('loc-1')).toBe('tarifas:loc-1')
-    expect(tags.viajes('loc-1')).toBe('viajes:loc-1')
-    expect(tags.disponibilidades('loc-1')).toBe('disponibilidades:loc-1')
+  it('builds the tags per town and per entity', () => {
+    expect(tags.towns()).toBe('towns')
+    expect(tags.services()).toBe('services')
+    expect(tags.drivers('town-1')).toBe('drivers:town-1')
+    expect(tags.driver('driver-1')).toBe('driver:driver-1')
+    expect(tags.dutyShifts('town-1')).toBe('duty-shifts:town-1')
+    expect(tags.fares('town-1')).toBe('fares:town-1')
+    expect(tags.sharedRides('town-1')).toBe('shared-rides:town-1')
+    expect(tags.availabilities('town-1')).toBe('availabilities:town-1')
   })
 })

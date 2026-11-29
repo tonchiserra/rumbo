@@ -1,11 +1,11 @@
 import { ImageResponse } from 'next/og'
-import { COLOR_TEMA, NOMBRE_APP } from './app'
+import { APP_NAME, THEME_COLOR } from './app'
 
 /**
- * Ícono PROVISORIO hasta la etapa /design: la inicial de la app sobre el color del tema.
- * Sirve también como "maskable": el contenido queda dentro de la zona segura (el 80 % central).
+ * PROVISIONAL icon until the /design stage: the app's initial on the theme color.
+ * It also works as "maskable": the content stays inside the safe zone (the central 80 %).
  */
-export function dibujarIcono(tamano: number): ImageResponse {
+export function drawIcon(size: number): ImageResponse {
   return new ImageResponse(
     (
       <div
@@ -15,15 +15,15 @@ export function dibujarIcono(tamano: number): ImageResponse {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: COLOR_TEMA,
+          background: THEME_COLOR,
           color: '#ffffff',
-          fontSize: Math.round(tamano * 0.5),
+          fontSize: Math.round(size * 0.5),
           fontWeight: 700,
         }}
       >
-        {NOMBRE_APP.charAt(0).toUpperCase()}
+        {APP_NAME.charAt(0).toUpperCase()}
       </div>
     ),
-    { width: tamano, height: tamano },
+    { width: size, height: size },
   )
 }

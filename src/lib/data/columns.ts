@@ -1,16 +1,16 @@
 /**
- * Columnas públicas de `conductores`. El rol anon tiene SELECT solo sobre estas (migración "seguridad"),
- * así que las lecturas anónimas listan columnas: nunca `select('*')`.
- * Van `as const` para que supabase-js infiera el tipo de cada fila.
+ * Public columns of `drivers`. The anon role has SELECT only on these (security migration),
+ * so anonymous reads list columns: never `select('*')`.
+ * They are `as const` so supabase-js infers the type of each row.
  */
-export const COLUMNAS_CONDUCTOR_PUBLICO =
-  'id, slug, nombre, foto_path, telefono, whatsapp, bio, vehiculo_marca, vehiculo_modelo, vehiculo_color, vehiculo_lugares' as const
+export const PUBLIC_DRIVER_COLUMNS =
+  'id, slug, name, photo_path, phone, whatsapp, bio, vehicle_make, vehicle_model, vehicle_color, vehicle_seats' as const
 
-/** Conductor con sus servicios, a través de la tabla de relación. */
-export const SELECCION_CONDUCTOR = `${COLUMNAS_CONDUCTOR_PUBLICO}, conductor_servicios(servicios(slug, nombre))` as const
+/** Driver with their services, through the join table. */
+export const DRIVER_SELECT = `${PUBLIC_DRIVER_COLUMNS}, driver_services(services(slug, name))` as const
 
-/** `!inner` descarta el viaje si RLS oculta al conductor. */
-export const SELECCION_VIAJE =
-  'id, origen, destino, sale_at, lugares_total, lugares_libres, precio_por_persona, punto_encuentro, notas, conductores!inner(nombre, slug, telefono, whatsapp)' as const
+/** `!inner` drops the ride if RLS hides the driver. */
+export const SHARED_RIDE_SELECT =
+  'id, origin, destination, departs_at, total_seats, available_seats, price_per_person, meeting_point, notes, drivers!inner(name, slug, phone, whatsapp)' as const
 
-export const COLUMNAS_LOCALIDAD = 'id, slug, nombre, provincia, zona_horaria, inicio_turno_dia, inicio_turno_noche' as const
+export const TOWN_COLUMNS = 'id, slug, name, province, time_zone, day_shift_start, night_shift_start' as const

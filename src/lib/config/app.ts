@@ -1,11 +1,11 @@
-/** Nombre de la marca. Cambiarlo acá lo cambia en toda la app. */
-export const NOMBRE_APP = 'Rumbo'
+/** Brand name. Changing it here changes it across the whole app. */
+export const APP_NAME = 'Rumbo'
 
-export const ZONA_HORARIA_POR_DEFECTO = 'America/Argentina/Buenos_Aires'
+export const DEFAULT_TIME_ZONE = 'America/Argentina/Buenos_Aires'
 
-/** Mientras exista una sola localidad, `/` redirige acá (spec, sección 6). */
-export const LOCALIDAD_POR_DEFECTO = 'totoras'
+/** While there is a single town, `/` redirects here (spec, section 6). */
+export const DEFAULT_TOWN = 'totoras'
 
-/** PROVISORIOS hasta la etapa /design. Deben coincidir con --color-acento y --color-fondo de globals.css. */
-export const COLOR_TEMA = '#2563eb'
-export const COLOR_FONDO = '#ffffff'
+/** PROVISIONAL until the /design stage. They must match --color-accent and --color-background in globals.css. */
+export const THEME_COLOR = '#2563eb'
+export const BACKGROUND_COLOR = '#ffffff'

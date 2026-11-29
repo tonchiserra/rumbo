@@ -1,39 +1,39 @@
 import 'server-only'
 import { cacheLife, cacheTag } from 'next/cache'
 import { notFound } from 'next/navigation'
-import { esSlugValido } from '@/lib/dominio/slug'
-import { crearClientePublico } from '@/lib/supabase/publico'
-import { COLUMNAS_LOCALIDAD } from './columnas'
-import { aLocalidad } from './mapeos'
+import { isValidSlug } from '@/lib/domain/slug'
+import { createPublicSupabaseClient } from '@/lib/supabase/public'
+import { TOWN_COLUMNS } from './columns'
+import { toTown } from './mappers'
 import { tags } from './tags'
-import type { Localidad } from './tipos'
+import type { Town } from './types'
 
-export async function obtenerLocalidad(slug: string): Promise<Localidad | null> {
+export async function getTown(slug: string): Promise<Town | null> {
   'use cache'
   cacheLife('days')
-  cacheTag(tags.localidades())
-  const { data, error } = await crearClientePublico()
-    .from('localidades')
-    .select(COLUMNAS_LOCALIDAD)
+  cacheTag(tags.towns())
+  const { data, error } = await createPublicSupabaseClient()
+    .from('towns')
+    .select(TOWN_COLUMNS)
     .eq('slug', slug)
-    .eq('activa', true)
+    .eq('active', true)
     .maybeSingle()
-  if (error) throw new Error(`No se pudo leer la localidad: ${error.message}`)
-  return data ? aLocalidad(data) : null
+  if (error) throw new Error(`Could not read the town: ${error.message}`)
+  return data ? toTown(data) : null
 }
 
-export async function listarSlugsLocalidades(): Promise<string[]> {
+export async function listTownSlugs(): Promise<string[]> {
   'use cache'
   cacheLife('days')
-  cacheTag(tags.localidades())
-  const { data, error } = await crearClientePublico().from('localidades').select('slug').eq('activa', true).order('slug')
-  if (error) throw new Error(`No se pudieron leer las localidades: ${error.message}`)
-  return data.map((fila) => fila.slug)
+  cacheTag(tags.towns())
+  const { data, error } = await createPublicSupabaseClient().from('towns').select('slug').eq('active', true).order('slug')
+  if (error) throw new Error(`Could not read the towns: ${error.message}`)
+  return data.map((row) => row.slug)
 }
 
-/** Para las páginas: valida el slug de la URL antes de consultar y responde 404 si no existe. */
-export async function obtenerLocalidadOFallar(slug: string): Promise<Localidad> {
-  const localidad = esSlugValido(slug) ? await obtenerLocalidad(slug) : null
-  if (!localidad) notFound()
-  return localidad
+/** For pages: validates the URL slug before querying and responds with 404 if the town does not exist. */
+export async function getTownOrNotFound(slug: string): Promise<Town> {
+  const town = isValidSlug(slug) ? await getTown(slug) : null
+  if (!town) notFound()
+  return town
 }

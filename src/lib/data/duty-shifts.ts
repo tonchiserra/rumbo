@@ -1,27 +1,27 @@
 import 'server-only'
 import { cacheLife, cacheTag } from 'next/cache'
-import { crearClientePublico } from '@/lib/supabase/publico'
-import { aTurnoPublico } from './mapeos'
+import { createPublicSupabaseClient } from '@/lib/supabase/public'
+import { toPublicDutyShift } from './mappers'
 import { tags } from './tags'
-import type { TurnoPublico } from './tipos'
+import type { PublicDutyShift } from './types'
 
 /**
- * Turnos entre dos fechas (YYYY-MM-DD, máximo 62 días) vía turnos_publicos(): incluye nombre y teléfono
- * del conductor de guardia aunque su perfil no sea visible (spec 8.5).
+ * Shifts between two dates (YYYY-MM-DD, at most 62 days) through public_duty_shifts(): includes the name and
+ * phone of the driver on duty even when their profile is not visible (spec 8.5).
  */
-export async function obtenerTurnos(
-  localidad: { id: string; slug: string },
-  desde: string,
-  hasta: string,
-): Promise<TurnoPublico[]> {
+export async function getDutyShifts(
+  town: { id: string; slug: string },
+  from: string,
+  to: string,
+): Promise<PublicDutyShift[]> {
   'use cache'
   cacheLife('hours')
-  cacheTag(tags.guardias(localidad.id))
-  const { data, error } = await crearClientePublico().rpc('turnos_publicos', {
-    p_localidad_slug: localidad.slug,
-    p_desde: desde,
-    p_hasta: hasta,
+  cacheTag(tags.dutyShifts(town.id))
+  const { data, error } = await createPublicSupabaseClient().rpc('public_duty_shifts', {
+    p_town_slug: town.slug,
+    p_from: from,
+    p_to: to,
   })
-  if (error) throw new Error(`No se pudieron leer las guardias: ${error.message}`)
-  return data.map(aTurnoPublico)
+  if (error) throw new Error(`Could not read the duty shifts: ${error.message}`)
+  return data.map(toPublicDutyShift)
 }

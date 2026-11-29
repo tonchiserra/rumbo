@@ -1,37 +1,37 @@
-export type Cabecera = { key: string; value: string }
-export type OpcionesSeguridad = { supabaseUrl: string; desarrollo: boolean }
+export type Header = { key: string; value: string }
+export type SecurityOptions = { supabaseUrl: string; development: boolean }
 
 /**
- * CSP estática, compatible con el caché de Next 16 (cacheComponents/PPR).
- * Next genera scripts inline, por eso hace falta 'unsafe-inline' en script-src.
- * La CSP con nonce exigiría renderizar todo de forma dinámica (ver spec, sección 12).
+ * Static CSP, compatible with the Next 16 cache (cacheComponents/PPR).
+ * Next emits inline scripts, so script-src needs 'unsafe-inline'.
+ * A nonce-based CSP would require rendering everything dynamically (see spec, section 12).
  */
-export function construirCsp({ supabaseUrl, desarrollo }: OpcionesSeguridad): string {
+export function buildCsp({ supabaseUrl, development }: SecurityOptions): string {
   const supabase = new URL(supabaseUrl)
-  const protocoloRealtime = supabase.protocol === 'https:' ? 'wss:' : 'ws:'
-  const origenRealtime = `${protocoloRealtime}//${supabase.host}`
+  const realtimeProtocol = supabase.protocol === 'https:' ? 'wss:' : 'ws:'
+  const realtimeOrigin = `${realtimeProtocol}//${supabase.host}`
 
-  const directivas: Record<string, string[]> = {
+  const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
-    'script-src': ["'self'", "'unsafe-inline'", ...(desarrollo ? ["'unsafe-eval'"] : [])],
+    'script-src': ["'self'", "'unsafe-inline'", ...(development ? ["'unsafe-eval'"] : [])],
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", 'data:', 'blob:', supabase.origin],
     'font-src': ["'self'"],
-    'connect-src': ["'self'", supabase.origin, origenRealtime],
+    'connect-src': ["'self'", supabase.origin, realtimeOrigin],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],
     'frame-ancestors': ["'none'"],
   }
 
-  return Object.entries(directivas)
-    .map(([directiva, valores]) => `${directiva} ${valores.join(' ')}`)
+  return Object.entries(directives)
+    .map(([directive, values]) => `${directive} ${values.join(' ')}`)
     .join('; ')
 }
 
-export function cabecerasSeguridad(opciones: OpcionesSeguridad): Cabecera[] {
+export function securityHeaders(options: SecurityOptions): Header[] {
   return [
-    { key: 'Content-Security-Policy', value: construirCsp(opciones) },
+    { key: 'Content-Security-Policy', value: buildCsp(options) },
     { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
     { key: 'X-Frame-Options', value: 'DENY' },

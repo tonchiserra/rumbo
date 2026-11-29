@@ -1,21 +1,21 @@
 import 'server-only'
 import { cacheLife, cacheTag } from 'next/cache'
-import { crearClientePublico } from '@/lib/supabase/publico'
-import { aTarifa } from './mapeos'
+import { createPublicSupabaseClient } from '@/lib/supabase/public'
+import { toFare } from './mappers'
 import { tags } from './tags'
-import type { TarifasLocalidad } from './tipos'
+import type { TownFares } from './types'
 
-/** Destinos ordenados y todas las tarifas visibles de la localidad: las base y las de conductores visibles (RLS). */
-export async function obtenerTarifas(localidadId: string): Promise<TarifasLocalidad> {
+/** Sorted destinations and every visible fare of the town: the base fares and those of visible drivers (RLS). */
+export async function getFares(townId: string): Promise<TownFares> {
   'use cache'
   cacheLife('hours')
-  cacheTag(tags.tarifas(localidadId))
-  const cliente = crearClientePublico()
-  const [destinos, tarifas] = await Promise.all([
-    cliente.from('destinos').select('id, nombre').eq('localidad_id', localidadId).order('orden').order('nombre'),
-    cliente.from('tarifas').select('destino_id, conductor_id, precio, actualizado_at').eq('localidad_id', localidadId),
+  cacheTag(tags.fares(townId))
+  const client = createPublicSupabaseClient()
+  const [destinations, fares] = await Promise.all([
+    client.from('destinations').select('id, name').eq('town_id', townId).order('sort_order').order('name'),
+    client.from('fares').select('destination_id, driver_id, price, updated_at').eq('town_id', townId),
   ])
-  if (destinos.error) throw new Error(`No se pudieron leer los destinos: ${destinos.error.message}`)
-  if (tarifas.error) throw new Error(`No se pudieron leer las tarifas: ${tarifas.error.message}`)
-  return { destinos: destinos.data, tarifas: tarifas.data.map(aTarifa) }
+  if (destinations.error) throw new Error(`Could not read the destinations: ${destinations.error.message}`)
+  if (fares.error) throw new Error(`Could not read the fares: ${fares.error.message}`)
+  return { destinations: destinations.data, fares: fares.data.map(toFare) }
 }

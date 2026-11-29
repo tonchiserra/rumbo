@@ -1,14 +1,14 @@
 import 'server-only'
 import { cacheLife, cacheTag } from 'next/cache'
-import { crearClientePublico } from '@/lib/supabase/publico'
+import { createPublicSupabaseClient } from '@/lib/supabase/public'
 import { tags } from './tags'
-import type { Servicio } from './tipos'
+import type { Service } from './types'
 
-export async function listarServicios(): Promise<Servicio[]> {
+export async function listServices(): Promise<Service[]> {
   'use cache'
   cacheLife('days')
-  cacheTag(tags.servicios())
-  const { data, error } = await crearClientePublico().from('servicios').select('slug, nombre').order('nombre')
-  if (error) throw new Error(`No se pudieron leer los servicios: ${error.message}`)
+  cacheTag(tags.services())
+  const { data, error } = await createPublicSupabaseClient().from('services').select('slug, name').order('name')
+  if (error) throw new Error(`Could not read the services: ${error.message}`)
   return data
 }

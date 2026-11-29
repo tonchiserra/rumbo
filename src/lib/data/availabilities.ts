@@ -1,23 +1,23 @@
 import 'server-only'
 import { cacheLife, cacheTag } from 'next/cache'
-import { crearClientePublico } from '@/lib/supabase/publico'
-import { aDisponibilidad } from './mapeos'
+import { createPublicSupabaseClient } from '@/lib/supabase/public'
+import { toAvailability } from './mappers'
 import { tags } from './tags'
-import type { Disponibilidad } from './tipos'
+import type { Availability } from './types'
 
 /**
- * Estado inicial de "Disponibles ahora". El componente de cliente lo corrige con Realtime y
- * vuelve a consultar al conectarse, así que unos minutos de caché no se notan.
+ * Initial state of "Disponibles ahora". The client component corrects it with Realtime and
+ * queries again when it connects, so a few minutes of cache go unnoticed.
  */
-export async function listarDisponibilidades(localidadId: string): Promise<Disponibilidad[]> {
+export async function listAvailabilities(townId: string): Promise<Availability[]> {
   'use cache'
   cacheLife('minutes')
-  cacheTag(tags.disponibilidades(localidadId))
-  const { data, error } = await crearClientePublico()
-    .from('disponibilidades')
-    .select('conductor_id, hasta')
-    .eq('localidad_id', localidadId)
-    .gt('hasta', new Date().toISOString())
-  if (error) throw new Error(`No se pudieron leer las disponibilidades: ${error.message}`)
-  return data.map(aDisponibilidad)
+  cacheTag(tags.availabilities(townId))
+  const { data, error } = await createPublicSupabaseClient()
+    .from('availabilities')
+    .select('driver_id, available_until')
+    .eq('town_id', townId)
+    .gt('available_until', new Date().toISOString())
+  if (error) throw new Error(`Could not read the availabilities: ${error.message}`)
+  return data.map(toAvailability)
 }

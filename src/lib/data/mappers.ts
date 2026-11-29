@@ -1,161 +1,154 @@
-import { textoVehiculo } from '@/lib/dominio/formato'
-import type { Tarifa } from '@/lib/dominio/tarifas'
-import type { Franja } from '@/lib/dominio/turnos'
-import type {
-  ConductorPublico,
-  ConductorResumen,
-  Disponibilidad,
-  Localidad,
-  TurnoPublico,
-  ViajePublico,
-} from './tipos'
+import type { Fare } from '@/lib/domain/fares'
+import { vehicleText } from '@/lib/domain/format'
+import type { ShiftPeriod } from '@/lib/domain/shifts'
+import type { Availability, DriverSummary, PublicDriver, PublicDutyShift, PublicSharedRide, Town } from './types'
 
-// Los tipos de fila describen lo que devuelve cada select de @/lib/datos/columnas.
-// Los campos nullable aceptan null aunque el tipo generado diga string (pasa con las columnas de turnos_publicos).
+// The row types describe what each select in @/lib/data/columns returns.
+// Nullable fields accept null even when the generated type says string (this happens with the public_duty_shifts columns).
 
-export type FilaLocalidad = {
+export type TownRow = {
   id: string
   slug: string
-  nombre: string
-  provincia: string
-  zona_horaria: string
-  inicio_turno_dia: string
-  inicio_turno_noche: string
+  name: string
+  province: string
+  time_zone: string
+  day_shift_start: string
+  night_shift_start: string
 }
 
-export function aLocalidad(fila: FilaLocalidad): Localidad {
+export function toTown(row: TownRow): Town {
   return {
-    id: fila.id,
-    slug: fila.slug,
-    nombre: fila.nombre,
-    provincia: fila.provincia,
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    province: row.province,
     config: {
-      zonaHoraria: fila.zona_horaria,
-      inicioTurnoDia: fila.inicio_turno_dia,
-      inicioTurnoNoche: fila.inicio_turno_noche,
+      timeZone: row.time_zone,
+      dayShiftStart: row.day_shift_start,
+      nightShiftStart: row.night_shift_start,
     },
   }
 }
 
-export type FilaConductor = {
+export type DriverRow = {
   id: string
   slug: string
-  nombre: string
-  foto_path: string | null
-  telefono: string
+  name: string
+  photo_path: string | null
+  phone: string
   whatsapp: string | null
   bio: string | null
-  vehiculo_marca: string | null
-  vehiculo_modelo: string | null
-  vehiculo_color: string | null
-  vehiculo_lugares: number | null
-  conductor_servicios: { servicios: { slug: string; nombre: string } | null }[]
+  vehicle_make: string | null
+  vehicle_model: string | null
+  vehicle_color: string | null
+  vehicle_seats: number | null
+  driver_services: { services: { slug: string; name: string } | null }[]
 }
 
-export function aConductorPublico(fila: FilaConductor): ConductorPublico {
-  const servicios = fila.conductor_servicios
-    .flatMap(({ servicios: servicio }) => (servicio ? [{ slug: servicio.slug, nombre: servicio.nombre }] : []))
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+export function toPublicDriver(row: DriverRow): PublicDriver {
+  const services = row.driver_services
+    .flatMap(({ services: service }) => (service ? [{ slug: service.slug, name: service.name }] : []))
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
   return {
-    id: fila.id,
-    slug: fila.slug,
-    nombre: fila.nombre,
-    fotoPath: fila.foto_path,
-    telefono: fila.telefono,
-    whatsapp: fila.whatsapp,
-    bio: fila.bio,
-    vehiculo: {
-      marca: fila.vehiculo_marca,
-      modelo: fila.vehiculo_modelo,
-      color: fila.vehiculo_color,
-      lugares: fila.vehiculo_lugares,
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    photoPath: row.photo_path,
+    phone: row.phone,
+    whatsapp: row.whatsapp,
+    bio: row.bio,
+    vehicle: {
+      make: row.vehicle_make,
+      model: row.vehicle_model,
+      color: row.vehicle_color,
+      seats: row.vehicle_seats,
     },
-    servicios,
+    services,
   }
 }
 
-export function resumirConductor(conductor: ConductorPublico): ConductorResumen {
+export function summarizeDriver(driver: PublicDriver): DriverSummary {
   return {
-    id: conductor.id,
-    slug: conductor.slug,
-    nombre: conductor.nombre,
-    fotoPath: conductor.fotoPath,
-    telefono: conductor.telefono,
-    whatsapp: conductor.whatsapp,
-    vehiculo: textoVehiculo(conductor.vehiculo),
+    id: driver.id,
+    slug: driver.slug,
+    name: driver.name,
+    photoPath: driver.photoPath,
+    phone: driver.phone,
+    whatsapp: driver.whatsapp,
+    vehicle: vehicleText(driver.vehicle),
   }
 }
 
-export type FilaTurnoPublico = {
-  fecha: string
-  franja: Franja
-  conductor_id: string
-  nombre: string
-  telefono: string
+export type PublicDutyShiftRow = {
+  date: string
+  period: ShiftPeriod
+  driver_id: string
+  name: string
+  phone: string
   whatsapp: string | null
   slug: string | null
-  foto_path: string | null
+  photo_path: string | null
 }
 
-export function aTurnoPublico(fila: FilaTurnoPublico): TurnoPublico {
+export function toPublicDutyShift(row: PublicDutyShiftRow): PublicDutyShift {
   return {
-    fecha: fila.fecha,
-    franja: fila.franja,
-    conductorId: fila.conductor_id,
-    nombre: fila.nombre,
-    telefono: fila.telefono,
-    whatsapp: fila.whatsapp,
-    slug: fila.slug,
-    fotoPath: fila.foto_path,
+    date: row.date,
+    period: row.period,
+    driverId: row.driver_id,
+    name: row.name,
+    phone: row.phone,
+    whatsapp: row.whatsapp,
+    slug: row.slug,
+    photoPath: row.photo_path,
   }
 }
 
-export type FilaTarifa = { destino_id: string; conductor_id: string | null; precio: number; actualizado_at: string }
+export type FareRow = { destination_id: string; driver_id: string | null; price: number; updated_at: string }
 
-export function aTarifa(fila: FilaTarifa): Tarifa {
+export function toFare(row: FareRow): Fare {
   return {
-    destinoId: fila.destino_id,
-    conductorId: fila.conductor_id,
-    precio: fila.precio,
-    actualizadoAt: fila.actualizado_at,
+    destinationId: row.destination_id,
+    driverId: row.driver_id,
+    price: row.price,
+    updatedAt: row.updated_at,
   }
 }
 
-export type FilaViaje = {
+export type SharedRideRow = {
   id: string
-  origen: string
-  destino: string
-  sale_at: string
-  lugares_total: number
-  lugares_libres: number
-  precio_por_persona: number
-  punto_encuentro: string | null
-  notas: string | null
-  conductores: { nombre: string; slug: string; telefono: string; whatsapp: string | null }
+  origin: string
+  destination: string
+  departs_at: string
+  total_seats: number
+  available_seats: number
+  price_per_person: number
+  meeting_point: string | null
+  notes: string | null
+  drivers: { name: string; slug: string; phone: string; whatsapp: string | null }
 }
 
-export function aViajePublico(fila: FilaViaje): ViajePublico {
+export function toPublicSharedRide(row: SharedRideRow): PublicSharedRide {
   return {
-    id: fila.id,
-    origen: fila.origen,
-    destino: fila.destino,
-    saleAt: fila.sale_at,
-    lugaresTotal: fila.lugares_total,
-    lugaresLibres: fila.lugares_libres,
-    precioPorPersona: fila.precio_por_persona,
-    puntoEncuentro: fila.punto_encuentro,
-    notas: fila.notas,
-    conductor: {
-      nombre: fila.conductores.nombre,
-      slug: fila.conductores.slug,
-      telefono: fila.conductores.telefono,
-      whatsapp: fila.conductores.whatsapp,
+    id: row.id,
+    origin: row.origin,
+    destination: row.destination,
+    departsAt: row.departs_at,
+    totalSeats: row.total_seats,
+    availableSeats: row.available_seats,
+    pricePerPerson: row.price_per_person,
+    meetingPoint: row.meeting_point,
+    notes: row.notes,
+    driver: {
+      name: row.drivers.name,
+      slug: row.drivers.slug,
+      phone: row.drivers.phone,
+      whatsapp: row.drivers.whatsapp,
     },
   }
 }
 
-export type FilaDisponibilidad = { conductor_id: string; hasta: string }
+export type AvailabilityRow = { driver_id: string; available_until: string }
 
-export function aDisponibilidad(fila: FilaDisponibilidad): Disponibilidad {
-  return { conductorId: fila.conductor_id, hasta: fila.hasta }
+export function toAvailability(row: AvailabilityRow): Availability {
+  return { driverId: row.driver_id, availableUntil: row.available_until }
 }
