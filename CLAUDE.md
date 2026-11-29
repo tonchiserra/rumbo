@@ -13,7 +13,7 @@ App web mobile first de remises para pueblos (empieza en Totoras, Santa Fe). Pro
 - `pnpm test`: tests unitarios (Vitest).
 - `pnpm typecheck` y `pnpm lint`.
 - Base de datos: **solo Supabase en la nube**. Los scripts `db:*` y `env:local` todavía apuntan al stack local y se migran a la nube al empezar el plan 2 (ver la nota en el plan 1).
-- `pnpm test:e2e`: Playwright.
+- `pnpm test:e2e`: Playwright. **Corre solo en CI (GitHub Actions)**: en la Mac no hay navegadores instalados a propósito, por falta de espacio. No ejecutar `playwright install` localmente.
 
 ## Reglas
 

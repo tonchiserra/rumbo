@@ -3937,3 +3937,5 @@ El usuario decidió no usar más Supabase local ni Docker. El plan 1 se verific�
 3. **Runner de pgTAP sin Docker:** `supabase test db` usa un contenedor de pg_prove y psql no está instalado. Por ejemplo, un script de Node con `pg` que ejecute cada `supabase/tests/*.sql` y falle ante cualquier `not ok`. Correrlo **solo** contra desarrollo.
 4. Reescribir los scripts `db:*` (quitar `db:start`, `db:stop` y `db:reset` local; usar `--remote` en types, advisors y push) y `env:local` (tomar URL y publishable key del proyecto en la nube).
 5. Configurar en el dashboard los equivalentes de `supabase/config.jsonc`: tablas no expuestas por defecto, `site_url`, URLs de redirect, anonymous sign-ins deshabilitado y Google OAuth (plan 3). Verificar con los advisors remotos y el test `06_permisos`, porque los permisos por defecto del proyecto hospedado pueden diferir del local.
+
+**Tests E2E:** se borraron los navegadores de Playwright de la Mac. Los E2E corren solo en GitHub Actions, así que el workflow de CI se adelanta del plan 5 al comienzo del plan 2.
