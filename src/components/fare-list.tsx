@@ -1,43 +1,41 @@
-import type { Destino } from '@/lib/datos/tipos'
-import { formatearPrecio, textoAntiguedad } from '@/lib/dominio/formato'
-import { antiguedadTarifa, type TarifaParaDestino } from '@/lib/dominio/tarifas'
+import type { Destination } from '@/lib/data/types'
+import { fareAge, type DestinationFare } from '@/lib/domain/fares'
+import { ageText, formatPrice } from '@/lib/domain/format'
 
 /**
- * Precio por destino con su antigüedad (spec 8.3). `referencia` es la hora de referencia cacheada (ISO):
- * alcanza para contar días sin volver dinámica la página.
+ * Price per destination with its age (spec 8.3). `referenceTime` is the cached reference time (ISO):
+ * enough to count days without making the page dynamic.
  */
-export function ListaTarifas({
-  destinos,
-  filas,
-  referencia,
-  marcarReferencia,
+export function FareList({
+  destinations,
+  rows,
+  referenceTime,
+  markReference,
 }: {
-  destinos: Destino[]
-  filas: TarifaParaDestino[]
-  referencia: string
-  /** En el perfil se aclara cuál es la tarifa base; en la página de tarifas todas lo son. */
-  marcarReferencia: boolean
+  destinations: Destination[]
+  rows: DestinationFare[]
+  referenceTime: string
+  /** The profile points out which fare is the base one; on the fares page all of them are. */
+  markReference: boolean
 }) {
-  const nombres = new Map(destinos.map((destino) => [destino.id, destino.nombre]))
-  const ahora = new Date(referencia)
+  const names = new Map(destinations.map((destination) => [destination.id, destination.name]))
+  const now = new Date(referenceTime)
   return (
     <dl className="flex flex-col divide-y divide-black/10 rounded-2xl border border-black/10">
-      {filas.map(({ destinoId, tarifa, esReferencia }) => {
-        const antiguedad = tarifa ? antiguedadTarifa(tarifa.actualizadoAt, ahora) : null
+      {rows.map(({ destinationId, fare, isReference }) => {
+        const age = fare ? fareAge(fare.updatedAt, now) : null
         return (
-          <div key={destinoId} className="flex items-start justify-between gap-3 px-4 py-3">
-            <dt className="font-medium">{nombres.get(destinoId)}</dt>
+          <div key={destinationId} className="flex items-start justify-between gap-3 px-4 py-3">
+            <dt className="font-medium">{names.get(destinationId)}</dt>
             <dd className="text-right">
-              {tarifa && antiguedad ? (
+              {fare && age ? (
                 <>
-                  <span className="font-semibold">{formatearPrecio(tarifa.precio)}</span>
+                  <span className="font-semibold">{formatPrice(fare.price)}</span>
                   <span className="block text-xs opacity-80">
-                    {marcarReferencia && esReferencia ? 'Tarifa de referencia · ' : ''}
-                    {textoAntiguedad(antiguedad.dias)}
+                    {markReference && isReference ? 'Tarifa de referencia · ' : ''}
+                    {ageText(age.days)}
                   </span>
-                  {antiguedad.desactualizada ? (
-                    <span className="block text-xs font-medium">Puede estar desactualizada</span>
-                  ) : null}
+                  {age.stale ? <span className="block text-xs font-medium">Puede estar desactualizada</span> : null}
                 </>
               ) : (
                 <span className="text-sm opacity-80">Consultar</span>

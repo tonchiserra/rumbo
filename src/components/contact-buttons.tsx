@@ -1,34 +1,34 @@
-import { linkLlamada, linkWhatsApp, numeroWhatsApp } from '@/lib/dominio/contacto'
+import { callLink, whatsAppLink, whatsAppNumber } from '@/lib/domain/contact'
 
-/** Llamar y WhatsApp con un toque (spec 8.6). Sirve en Server y en Client Components. */
-export function BotonesContacto({
-  nombre,
-  telefono,
+/** One-tap call and WhatsApp (spec 8.6). Works in Server and Client Components. */
+export function ContactButtons({
+  name,
+  phone,
   whatsapp,
-  mensaje,
+  message,
 }: {
-  nombre: string
-  telefono: string
+  name: string
+  phone: string
   whatsapp: string | null
-  mensaje: string
+  message: string
 }) {
-  const numero = numeroWhatsApp({ telefono, whatsapp })
+  const number = whatsAppNumber({ phone, whatsapp })
   return (
     <div className="flex gap-2">
       <a
-        href={linkLlamada(telefono)}
-        className="flex h-11 flex-1 items-center justify-center rounded-lg bg-acento px-4 font-medium text-white"
+        href={callLink(phone)}
+        className="flex h-11 flex-1 items-center justify-center rounded-lg bg-accent px-4 font-medium text-white"
       >
-        Llamar<span className="sr-only"> a {nombre}</span>
+        Llamar<span className="sr-only"> a {name}</span>
       </a>
-      {numero ? (
+      {number ? (
         <a
-          href={linkWhatsApp(numero, mensaje)}
+          href={whatsAppLink(number, message)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-11 flex-1 items-center justify-center rounded-lg border border-acento px-4 font-medium text-acento"
+          className="flex h-11 flex-1 items-center justify-center rounded-lg border border-accent px-4 font-medium text-accent"
         >
-          WhatsApp<span className="sr-only"> a {nombre}</span>
+          WhatsApp<span className="sr-only"> a {name}</span>
         </a>
       ) : null}
     </div>

@@ -1,52 +1,52 @@
 import { Suspense, ViewTransition } from 'react'
-import { Esqueleto } from '@/componentes/esqueleto'
-import { TransicionPagina } from '@/componentes/transicion-pagina'
-import { obtenerLocalidadOFallar } from '@/lib/datos/localidades'
-import { Disponibles } from './disponibles'
-import { GuardiaAhora } from './guardia-ahora'
-import { ProximosViajes } from './proximos-viajes'
+import { PageTransition } from '@/components/page-transition'
+import { Skeleton } from '@/components/skeleton'
+import { getTownOrNotFound } from '@/lib/data/towns'
+import { AvailableDrivers } from './available-drivers'
+import { OnDutyNow } from './on-duty-now'
+import { UpcomingRides } from './upcoming-rides'
 
-export default function Inicio({ params }: PageProps<'/[localidad]'>) {
+export default function TownHome({ params }: PageProps<'/[town]'>) {
   return (
-    <TransicionPagina>
-      <Suspense fallback={<Esqueleto className="mt-4 h-8 w-56" />}>
-        <ContenidoInicio params={params} />
+    <PageTransition>
+      <Suspense fallback={<Skeleton className="mt-4 h-8 w-56" />}>
+        <HomeContent params={params} />
       </Suspense>
-    </TransicionPagina>
+    </PageTransition>
   )
 }
 
-async function ContenidoInicio({ params }: Pick<PageProps<'/[localidad]'>, 'params'>) {
-  const { localidad: slug } = await params
-  const localidad = await obtenerLocalidadOFallar(slug)
+async function HomeContent({ params }: Pick<PageProps<'/[town]'>, 'params'>) {
+  const { town: slug } = await params
+  const town = await getTownOrNotFound(slug)
   return (
     <div className="flex flex-col gap-8 py-4">
-      <h1 className="text-2xl font-semibold">Remises en {localidad.nombre}</h1>
+      <h1 className="text-2xl font-semibold">Remises en {town.name}</h1>
 
-      <section aria-labelledby="titulo-guardia" className="flex flex-col gap-3">
-        <h2 id="titulo-guardia" className="text-lg font-semibold">
+      <section aria-labelledby="on-duty-title" className="flex flex-col gap-3">
+        <h2 id="on-duty-title" className="text-lg font-semibold">
           De guardia ahora
         </h2>
-        {/* La guardia depende de la hora: es un hueco dinámico. El esqueleto se va y el contenido aparece. */}
+        {/* The duty shift depends on the time: it is a dynamic hole. The skeleton leaves and the content appears. */}
         <Suspense
           fallback={
-            <ViewTransition exit="desaparecer">
-              <Esqueleto className="h-44" />
+            <ViewTransition exit="disappear">
+              <Skeleton className="h-44" />
             </ViewTransition>
           }
         >
-          <ViewTransition enter="aparecer" default="none">
-            <GuardiaAhora localidad={localidad} />
+          <ViewTransition enter="appear" default="none">
+            <OnDutyNow town={town} />
           </ViewTransition>
         </Suspense>
       </section>
 
-      <Suspense fallback={<Esqueleto className="h-40" />}>
-        <Disponibles localidad={localidad} />
+      <Suspense fallback={<Skeleton className="h-40" />}>
+        <AvailableDrivers town={town} />
       </Suspense>
 
-      <Suspense fallback={<Esqueleto className="h-48" />}>
-        <ProximosViajes localidad={localidad} />
+      <Suspense fallback={<Skeleton className="h-48" />}>
+        <UpcomingRides town={town} />
       </Suspense>
     </div>
   )

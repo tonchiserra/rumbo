@@ -1,111 +1,111 @@
 @import "tailwindcss";
 
 /*
- * Tokens de diseño PROVISORIOS.
- * Se reemplazan en la etapa /design. No agregar estilos definitivos acá.
+ * PROVISIONAL design tokens.
+ * They are replaced in the /design stage. Do not add final styles here.
  */
 @theme {
-  --color-fondo: #ffffff;
-  --color-texto: #111111;
-  --color-acento: #2563eb;
+  --color-background: #ffffff;
+  --color-foreground: #111111;
+  --color-accent: #2563eb;
 }
 
 :root {
-  /* Tokens de movimiento (provisorios): duraciones de 150 a 300 ms. */
-  --duracion-rapida: 150ms;
-  --duracion-media: 220ms;
-  --duracion-lenta: 300ms;
-  --curva-salida: cubic-bezier(0.2, 0, 0, 1);
-  --curva-entrada: cubic-bezier(0.4, 0, 1, 1);
+  /* Motion tokens (provisional): durations from 150 to 300 ms. */
+  --duration-fast: 150ms;
+  --duration-medium: 220ms;
+  --duration-slow: 300ms;
+  --easing-out: cubic-bezier(0.2, 0, 0, 1);
+  --easing-in: cubic-bezier(0.4, 0, 1, 1);
 }
 
 body {
-  background: var(--color-fondo);
-  color: var(--color-texto);
+  background: var(--color-background);
+  color: var(--color-foreground);
 }
 
 /*
- * View Transitions (spec 10.2). Solo transform y opacity, de 150 a 300 ms.
- * <ViewTransition> asigna las clases (enter/exit/share) y <Link transitionTypes> pone el tipo.
+ * View Transitions (spec 10.2). Only transform and opacity, from 150 to 300 ms.
+ * <ViewTransition> assigns the classes (enter/exit/share) and <Link transitionTypes> sets the type.
  */
 ::view-transition {
-  /* Ninguna animación bloquea la interacción. */
+  /* No animation blocks interaction. */
   pointer-events: none;
 }
 
-@keyframes vt-desvanecer {
+@keyframes vt-fade-out {
   to {
     opacity: 0;
   }
 }
 
-@keyframes vt-aparecer {
+@keyframes vt-fade-in {
   from {
     opacity: 0;
   }
 }
 
-@keyframes vt-deslizar-salida {
+@keyframes vt-slide-out {
   to {
-    transform: translateX(calc(var(--vt-desplazamiento) * -1));
+    transform: translateX(calc(var(--vt-offset) * -1));
   }
 }
 
-@keyframes vt-deslizar-entrada {
+@keyframes vt-slide-in {
   from {
-    transform: translateX(var(--vt-desplazamiento));
+    transform: translateX(var(--vt-offset));
   }
 }
 
-@keyframes vt-subir {
+@keyframes vt-rise {
   from {
     transform: translateY(8px);
   }
 }
 
-/* Navegación jerárquica: adelante entra desde la derecha; atrás, desde la izquierda. */
+/* Hierarchical navigation: forward enters from the right; back, from the left. */
 ::view-transition-old(.nav-forward),
 ::view-transition-new(.nav-forward) {
-  --vt-desplazamiento: 48px;
+  --vt-offset: 48px;
 }
 
 ::view-transition-old(.nav-back),
 ::view-transition-new(.nav-back) {
-  --vt-desplazamiento: -48px;
+  --vt-offset: -48px;
 }
 
 ::view-transition-old(.nav-forward),
 ::view-transition-old(.nav-back) {
   animation:
-    var(--duracion-rapida) var(--curva-entrada) both vt-desvanecer,
-    var(--duracion-media) var(--curva-salida) both vt-deslizar-salida;
+    var(--duration-fast) var(--easing-in) both vt-fade-out,
+    var(--duration-medium) var(--easing-out) both vt-slide-out;
 }
 
 ::view-transition-new(.nav-forward),
 ::view-transition-new(.nav-back) {
   animation:
-    var(--duracion-media) var(--curva-salida) both vt-aparecer,
-    var(--duracion-media) var(--curva-salida) both vt-deslizar-entrada;
+    var(--duration-medium) var(--easing-out) both vt-fade-in,
+    var(--duration-medium) var(--easing-out) both vt-slide-in;
 }
 
-/* Elemento compartido: la foto del conductor, de la tarjeta al perfil. */
+/* Shared element: the driver's photo, from the card to the profile. */
 ::view-transition-group(.morph) {
-  animation-duration: var(--duracion-lenta);
-  animation-timing-function: var(--curva-salida);
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--easing-out);
 }
 
-/* Altas y bajas en listas, y contenido que llega después de un esqueleto. */
-::view-transition-new(.aparecer) {
+/* Additions and removals in lists, and content that arrives after a skeleton. */
+::view-transition-new(.appear) {
   animation:
-    var(--duracion-media) var(--curva-salida) both vt-aparecer,
-    var(--duracion-media) var(--curva-salida) both vt-subir;
+    var(--duration-medium) var(--easing-out) both vt-fade-in,
+    var(--duration-medium) var(--easing-out) both vt-rise;
 }
 
-::view-transition-old(.desaparecer) {
-  animation: var(--duracion-rapida) var(--curva-entrada) both vt-desvanecer;
+::view-transition-old(.disappear) {
+  animation: var(--duration-fast) var(--easing-in) both vt-fade-out;
 }
 
-/* Accesibilidad: si el usuario pide menos movimiento, se apagan animaciones y transiciones. */
+/* Accessibility: if the user asks for less motion, animations and transitions are turned off. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

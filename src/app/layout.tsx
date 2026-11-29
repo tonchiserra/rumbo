@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from 'next'
-import { COLOR_TEMA, NOMBRE_APP } from '@/lib/config/app'
+import { APP_NAME, THEME_COLOR } from '@/lib/config/app'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: { default: NOMBRE_APP, template: `%s · ${NOMBRE_APP}` },
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: 'Remises, guardias y viajes compartidos de tu pueblo.',
-  applicationName: NOMBRE_APP,
-  appleWebApp: { capable: true, title: NOMBRE_APP, statusBarStyle: 'default' },
+  applicationName: APP_NAME,
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: 'default' },
 }
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: COLOR_TEMA,
+  themeColor: THEME_COLOR,
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

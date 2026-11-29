@@ -1,59 +1,59 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { EstadoVacio } from '@/componentes/estado-vacio'
-import { Esqueleto } from '@/componentes/esqueleto'
-import { TarjetaViaje } from '@/componentes/tarjeta-viaje'
-import { TransicionPagina } from '@/componentes/transicion-pagina'
-import { obtenerLocalidadOFallar } from '@/lib/datos/localidades'
-import { listarViajes } from '@/lib/datos/viajes'
-import { capitalizar, fechaLarga } from '@/lib/dominio/formato'
-import { agruparPorDia, viajesVigentes } from '@/lib/dominio/viajes'
-import { instanteDesdeLocal } from '@/lib/dominio/zona-horaria'
-import { ahoraEnServidor } from '@/lib/tiempo'
+import { EmptyState } from '@/components/empty-state'
+import { PageTransition } from '@/components/page-transition'
+import { SharedRideCard } from '@/components/shared-ride-card'
+import { Skeleton } from '@/components/skeleton'
+import { listSharedRides } from '@/lib/data/shared-rides'
+import { getTownOrNotFound } from '@/lib/data/towns'
+import { capitalize, longDate } from '@/lib/domain/format'
+import { groupByDay, upcomingRides } from '@/lib/domain/shared-rides'
+import { instantFromLocal } from '@/lib/domain/time-zone'
+import { serverNow } from '@/lib/time'
 
 export const metadata: Metadata = { title: 'Viajes compartidos' }
 
-type Props = PageProps<'/[localidad]/viajes'>
+type Props = PageProps<'/[town]/viajes'>
 
-export default function PaginaViajes({ params }: Props) {
+export default function SharedRidesPage({ params }: Props) {
   return (
-    <TransicionPagina>
+    <PageTransition>
       <div className="flex flex-col gap-4 py-4">
         <h1 className="text-2xl font-semibold">Viajes compartidos</h1>
         <p className="text-sm opacity-80">Viajes con lugares para compartir. Reservás por WhatsApp con el conductor.</p>
-        <Suspense fallback={<Esqueleto className="h-72" />}>
-          <Viajes params={params} />
+        <Suspense fallback={<Skeleton className="h-72" />}>
+          <SharedRides params={params} />
         </Suspense>
       </div>
-    </TransicionPagina>
+    </PageTransition>
   )
 }
 
-async function Viajes({ params }: Pick<Props, 'params'>) {
-  const { localidad: slug } = await params
-  const localidad = await obtenerLocalidadOFallar(slug)
-  // El caché puede tener viajes que ya salieron: se filtra con la hora del request.
-  const [viajes, ahora] = await Promise.all([listarViajes(localidad.id), ahoraEnServidor()])
-  const vigentes = viajesVigentes(viajes, ahora)
-  const zona = localidad.config.zonaHoraria
+async function SharedRides({ params }: Pick<Props, 'params'>) {
+  const { town: slug } = await params
+  const town = await getTownOrNotFound(slug)
+  // The cache may hold rides that already left: they are filtered with the request time.
+  const [rides, now] = await Promise.all([listSharedRides(town.id), serverNow()])
+  const upcoming = upcomingRides(rides, now)
+  const timeZone = town.config.timeZone
 
-  if (vigentes.length === 0) {
+  if (upcoming.length === 0) {
     return (
-      <EstadoVacio titulo="No hay viajes compartidos publicados">Cuando un conductor publique uno, va a aparecer acá.</EstadoVacio>
+      <EmptyState title="No hay viajes compartidos publicados">Cuando un conductor publique uno, va a aparecer acá.</EmptyState>
     )
   }
 
   return (
     <div className="flex flex-col gap-6">
-      {agruparPorDia(vigentes, zona).map(({ fecha, viajes: delDia }) => (
-        <section key={fecha} aria-labelledby={`dia-${fecha}`} className="flex flex-col gap-3">
-          <h2 id={`dia-${fecha}`} className="text-lg font-semibold">
-            {capitalizar(fechaLarga(instanteDesdeLocal(fecha, 12 * 60, zona), zona))}
+      {groupByDay(upcoming, timeZone).map(({ date, rides: ofTheDay }) => (
+        <section key={date} aria-labelledby={`day-${date}`} className="flex flex-col gap-3">
+          <h2 id={`day-${date}`} className="text-lg font-semibold">
+            {capitalize(longDate(instantFromLocal(date, 12 * 60, timeZone), timeZone))}
           </h2>
           <ul className="flex flex-col gap-3">
-            {delDia.map((viaje) => (
-              <li key={viaje.id}>
-                <TarjetaViaje viaje={viaje} localidad={localidad.slug} zonaHoraria={zona} />
+            {ofTheDay.map((ride) => (
+              <li key={ride.id}>
+                <SharedRideCard ride={ride} town={town.slug} timeZone={timeZone} />
               </li>
             ))}
           </ul>

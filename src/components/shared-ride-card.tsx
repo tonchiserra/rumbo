@@ -1,54 +1,54 @@
 import Link from 'next/link'
-import { SelectorReserva } from '@/componentes/selector-reserva'
-import { HACIA_ADELANTE } from '@/componentes/transicion-pagina'
-import type { ViajePublico } from '@/lib/datos/tipos'
-import { capitalizar, fechaLarga, formatearPrecio, horaCorta } from '@/lib/dominio/formato'
-import { textoLugares } from '@/lib/dominio/viajes'
+import { BookingPicker } from '@/components/booking-picker'
+import { NAV_FORWARD } from '@/components/page-transition'
+import type { PublicSharedRide } from '@/lib/data/types'
+import { capitalize, formatPrice, longDate, shortTime } from '@/lib/domain/format'
+import { seatsText } from '@/lib/domain/shared-rides'
 
-export function TarjetaViaje({
-  viaje,
-  localidad,
-  zonaHoraria,
-  mostrarFecha = false,
+export function SharedRideCard({
+  ride,
+  town,
+  timeZone,
+  showDate = false,
 }: {
-  viaje: ViajePublico
-  localidad: string
-  zonaHoraria: string
-  /** En el inicio no hay encabezado por día: la fecha va en la tarjeta. */
-  mostrarFecha?: boolean
+  ride: PublicSharedRide
+  town: string
+  timeZone: string
+  /** The home page has no per-day heading: the date goes in the card. */
+  showDate?: boolean
 }) {
-  const sale = new Date(viaje.saleAt)
+  const departs = new Date(ride.departsAt)
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-black/10 p-4">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-semibold">
-          {viaje.origen}
+          {ride.origin}
           <span aria-hidden="true"> → </span>
           <span className="sr-only"> a </span>
-          {viaje.destino}
+          {ride.destination}
         </h3>
-        <p className="shrink-0 text-lg font-semibold">{horaCorta(sale, zonaHoraria)}</p>
+        <p className="shrink-0 text-lg font-semibold">{shortTime(departs, timeZone)}</p>
       </div>
-      {mostrarFecha ? <p className="text-sm">{capitalizar(fechaLarga(sale, zonaHoraria))}</p> : null}
+      {showDate ? <p className="text-sm">{capitalize(longDate(departs, timeZone))}</p> : null}
       <p className="text-sm">
-        {formatearPrecio(viaje.precioPorPersona)} por persona · {textoLugares(viaje.lugaresLibres)}
+        {formatPrice(ride.pricePerPerson)} por persona · {seatsText(ride.availableSeats)}
       </p>
-      {viaje.puntoEncuentro ? <p className="text-sm opacity-80">Sale de {viaje.puntoEncuentro}</p> : null}
-      {viaje.notas ? <p className="text-sm opacity-80">{viaje.notas}</p> : null}
+      {ride.meetingPoint ? <p className="text-sm opacity-80">Sale de {ride.meetingPoint}</p> : null}
+      {ride.notes ? <p className="text-sm opacity-80">{ride.notes}</p> : null}
       <p className="text-sm">
         Conductor:{' '}
-        <Link href={`/${localidad}/conductores/${viaje.conductor.slug}`} transitionTypes={HACIA_ADELANTE} className="underline">
-          {viaje.conductor.nombre}
+        <Link href={`/${town}/conductores/${ride.driver.slug}`} transitionTypes={NAV_FORWARD} className="underline">
+          {ride.driver.name}
         </Link>
       </p>
-      <SelectorReserva
-        nombreConductor={viaje.conductor.nombre}
-        telefono={viaje.conductor.telefono}
-        whatsapp={viaje.conductor.whatsapp}
-        destino={viaje.destino}
-        saleAt={viaje.saleAt}
-        lugaresLibres={viaje.lugaresLibres}
-        zonaHoraria={zonaHoraria}
+      <BookingPicker
+        driverName={ride.driver.name}
+        phone={ride.driver.phone}
+        whatsapp={ride.driver.whatsapp}
+        destination={ride.destination}
+        departsAt={ride.departsAt}
+        availableSeats={ride.availableSeats}
+        timeZone={timeZone}
       />
     </article>
   )

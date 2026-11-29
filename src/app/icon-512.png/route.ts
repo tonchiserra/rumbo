@@ -1,5 +1,5 @@
-import { dibujarIcono } from '@/lib/config/icono'
+import { drawIcon } from '@/lib/config/icon'
 
 export function GET() {
-  return dibujarIcono(512)
+  return drawIcon(512)
 }

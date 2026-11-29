@@ -2,149 +2,146 @@
 
 import Link from 'next/link'
 import { startTransition, useEffect, useMemo, useState, ViewTransition } from 'react'
-import { AvatarConductor } from '@/componentes/avatar-conductor'
-import { BotonesContacto } from '@/componentes/botones-contacto'
-import { EstadoVacio } from '@/componentes/estado-vacio'
-import { HACIA_ADELANTE } from '@/componentes/transicion-pagina'
-import { NOMBRE_APP } from '@/lib/config/app'
-import { aDisponibilidad } from '@/lib/datos/mapeos'
-import type { ConductorResumen, Disponibilidad } from '@/lib/datos/tipos'
-import { mensajeContacto } from '@/lib/dominio/contacto'
+import { ContactButtons } from '@/components/contact-buttons'
+import { DriverAvatar } from '@/components/driver-avatar'
+import { EmptyState } from '@/components/empty-state'
+import { NAV_FORWARD } from '@/components/page-transition'
+import { APP_NAME } from '@/lib/config/app'
+import { toAvailability } from '@/lib/data/mappers'
+import type { Availability, DriverSummary } from '@/lib/data/types'
 import {
-  aplicarCambio,
-  idsVigentes,
-  interpretarEvento,
-  mapaDesde,
-  msHastaProximoVencimiento,
-  type MapaDisponibles,
-} from '@/lib/dominio/disponibles'
-import { horaCorta } from '@/lib/dominio/formato'
-import { crearClienteNavegador } from '@/lib/supabase/navegador'
+  activeDriverIds,
+  applyChange,
+  msUntilNextExpiry,
+  parseRealtimeEvent,
+  toAvailabilityMap,
+  type AvailabilityMap,
+} from '@/lib/domain/available-now'
+import { contactMessage } from '@/lib/domain/contact'
+import { shortTime } from '@/lib/domain/format'
+import { createBrowserSupabaseClient } from '@/lib/supabase/browser'
 
-type Conexion = 'conectando' | 'conectado' | 'reconectando'
+type ConnectionState = 'connecting' | 'connected' | 'reconnecting'
 
-const REFRESCO_SIN_CONEXION_MS = 30_000
-const MAXIMO_TEMPORIZADOR_MS = 2_147_483_647
+const OFFLINE_REFRESH_MS = 30_000
+const MAX_TIMEOUT_MS = 2_147_483_647
 
 type Props = {
-  localidadId: string
-  localidadSlug: string
-  zonaHoraria: string
-  /** Conductores visibles de la localidad: para mostrar a quien se marca disponible después del render. */
-  conductores: ConductorResumen[]
-  iniciales: Disponibilidad[]
+  townId: string
+  townSlug: string
+  timeZone: string
+  /** Visible drivers of the town: to show whoever marks themselves available after the render. */
+  drivers: DriverSummary[]
+  initial: Availability[]
 }
 
-export function DisponiblesAhora({ localidadId, localidadSlug, zonaHoraria, conductores, iniciales }: Props) {
-  const [mapa, setMapa] = useState<MapaDisponibles>(() => mapaDesde(iniciales))
-  // null hasta el primer tick: durante el render no se puede leer la hora.
-  const [ahora, setAhora] = useState<number | null>(null)
-  const [conexion, setConexion] = useState<Conexion>('conectando')
-  const porId = useMemo(() => new Map(conductores.map((conductor) => [conductor.id, conductor])), [conductores])
+export function AvailableNow({ townId, townSlug, timeZone, drivers, initial }: Props) {
+  const [map, setMap] = useState<AvailabilityMap>(() => toAvailabilityMap(initial))
+  // null until the first tick: the time cannot be read during render.
+  const [now, setNow] = useState<number | null>(null)
+  const [connection, setConnection] = useState<ConnectionState>('connecting')
+  const byId = useMemo(() => new Map(drivers.map((driver) => [driver.id, driver])), [drivers])
 
-  // Realtime (spec, sección 5). Los cambios entran con startTransition para que animen las altas y bajas.
+  // Realtime (spec, section 5). Changes go through startTransition so additions and removals animate.
   useEffect(() => {
-    const supabase = crearClienteNavegador()
-    let intervalo: ReturnType<typeof setInterval> | undefined
+    const supabase = createBrowserSupabaseClient()
+    let interval: ReturnType<typeof setInterval> | undefined
 
-    async function refrescar() {
+    async function refresh() {
       const { data, error } = await supabase
-        .from('disponibilidades')
-        .select('conductor_id, hasta')
-        .eq('localidad_id', localidadId)
-        .gt('hasta', new Date().toISOString())
+        .from('availabilities')
+        .select('driver_id, available_until')
+        .eq('town_id', townId)
+        .gt('available_until', new Date().toISOString())
       if (error || !data) return
-      startTransition(() => setMapa(mapaDesde(data.map(aDisponibilidad))))
+      startTransition(() => setMap(toAvailabilityMap(data.map(toAvailability))))
     }
 
-    const canal = supabase
-      .channel(`disponibilidades:${localidadId}`)
+    const channel = supabase
+      .channel(`availabilities:${townId}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'disponibilidades', filter: `localidad_id=eq.${localidadId}` },
-        (evento) => {
-          const cambio = interpretarEvento(evento)
-          if (cambio) startTransition(() => setMapa((actual) => aplicarCambio(actual, cambio)))
+        { event: '*', schema: 'public', table: 'availabilities', filter: `town_id=eq.${townId}` },
+        (event) => {
+          const change = parseRealtimeEvent(event)
+          if (change) startTransition(() => setMap((current) => applyChange(current, change)))
         },
       )
-      .subscribe((estado) => {
-        if (estado === 'SUBSCRIBED') {
-          setConexion('conectado')
-          clearInterval(intervalo)
-          intervalo = undefined
-          // Cubre lo que cambió entre el render del servidor (o la caída) y la suscripción.
-          void refrescar()
-        } else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT') {
-          setConexion('reconectando')
-          intervalo ??= setInterval(() => void refrescar(), REFRESCO_SIN_CONEXION_MS)
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          setConnection('connected')
+          clearInterval(interval)
+          interval = undefined
+          // Covers whatever changed between the server render (or the outage) and the subscription.
+          void refresh()
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          setConnection('reconnecting')
+          interval ??= setInterval(() => void refresh(), OFFLINE_REFRESH_MS)
         }
       })
 
     return () => {
-      clearInterval(intervalo)
-      void supabase.removeChannel(canal)
+      clearInterval(interval)
+      void supabase.removeChannel(channel)
     }
-  }, [localidadId])
+  }, [townId])
 
-  // El vencimiento por tiempo no genera eventos: se programa un temporizador al próximo "hasta".
+  // Expiring over time does not emit events: a timer is scheduled for the next "available until".
   useEffect(() => {
-    const espera = ahora === null ? 0 : msHastaProximoVencimiento(mapa, Date.now())
-    if (espera === null) return
-    const temporizador = setTimeout(
-      () => startTransition(() => setAhora(Date.now())),
-      Math.min(espera + 50, MAXIMO_TEMPORIZADOR_MS),
-    )
-    return () => clearTimeout(temporizador)
-  }, [mapa, ahora])
+    const wait = now === null ? 0 : msUntilNextExpiry(map, Date.now())
+    if (wait === null) return
+    const timer = setTimeout(() => startTransition(() => setNow(Date.now())), Math.min(wait + 50, MAX_TIMEOUT_MS))
+    return () => clearTimeout(timer)
+  }, [map, now])
 
-  const ids = ahora === null ? Object.keys(mapa) : idsVigentes(mapa, ahora)
-  const visibles = ids
+  const ids = now === null ? Object.keys(map) : activeDriverIds(map, now)
+  const visible = ids
     .flatMap((id) => {
-      const conductor = porId.get(id)
-      const hasta = mapa[id]
-      return conductor && hasta ? [{ conductor, hasta }] : []
+      const driver = byId.get(id)
+      const availableUntil = map[id]
+      return driver && availableUntil ? [{ driver, availableUntil }] : []
     })
-    .sort((a, b) => a.conductor.nombre.localeCompare(b.conductor.nombre, 'es'))
+    .sort((a, b) => a.driver.name.localeCompare(b.driver.name, 'es'))
 
   return (
-    <section aria-labelledby="titulo-disponibles" data-conexion={conexion} className="flex flex-col gap-3">
+    <section aria-labelledby="available-now-title" data-connection={connection} className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id="titulo-disponibles" className="text-lg font-semibold">
+        <h2 id="available-now-title" className="text-lg font-semibold">
           Disponibles ahora
         </h2>
-        {conexion === 'reconectando' ? (
+        {connection === 'reconnecting' ? (
           <p role="status" className="text-sm opacity-80">
             Reconectando…
           </p>
         ) : null}
       </div>
 
-      {visibles.length === 0 ? (
-        <EstadoVacio titulo="Nadie se marcó disponible por ahora">Probá con quien está de guardia.</EstadoVacio>
+      {visible.length === 0 ? (
+        <EmptyState title="Nadie se marcó disponible por ahora">Probá con quien está de guardia.</EmptyState>
       ) : (
         <ul aria-live="polite" className="flex flex-col gap-3">
-          {visibles.map(({ conductor, hasta }) => (
-            <ViewTransition key={conductor.id} enter="aparecer" exit="desaparecer">
+          {visible.map(({ driver, availableUntil }) => (
+            <ViewTransition key={driver.id} enter="appear" exit="disappear">
               <li className="flex flex-col gap-3 rounded-2xl border border-black/10 p-4">
                 <div className="flex items-center gap-3">
-                  <AvatarConductor nombre={conductor.nombre} fotoPath={conductor.fotoPath} />
+                  <DriverAvatar name={driver.name} photoPath={driver.photoPath} />
                   <div className="min-w-0">
                     <p className="font-semibold">
-                      <Link href={`/${localidadSlug}/conductores/${conductor.slug}`} transitionTypes={HACIA_ADELANTE}>
-                        {conductor.nombre}
+                      <Link href={`/${townSlug}/conductores/${driver.slug}`} transitionTypes={NAV_FORWARD}>
+                        {driver.name}
                       </Link>
                     </p>
                     <p className="text-sm opacity-80">
-                      Disponible hasta las {horaCorta(new Date(hasta), zonaHoraria)}
-                      {conductor.vehiculo ? ` · ${conductor.vehiculo}` : ''}
+                      Disponible hasta las {shortTime(new Date(availableUntil), timeZone)}
+                      {driver.vehicle ? ` · ${driver.vehicle}` : ''}
                     </p>
                   </div>
                 </div>
-                <BotonesContacto
-                  nombre={conductor.nombre}
-                  telefono={conductor.telefono}
-                  whatsapp={conductor.whatsapp}
-                  mensaje={mensajeContacto({ nombreConductor: conductor.nombre, nombreApp: NOMBRE_APP })}
+                <ContactButtons
+                  name={driver.name}
+                  phone={driver.phone}
+                  whatsapp={driver.whatsapp}
+                  message={contactMessage({ driverName: driver.name, appName: APP_NAME })}
                 />
               </li>
             </ViewTransition>

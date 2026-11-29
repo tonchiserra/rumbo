@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-export default function NoEncontrado() {
+export default function TownNotFound() {
   return (
     <section className="py-10">
       <h1 className="text-xl font-semibold">No encontramos esta página</h1>

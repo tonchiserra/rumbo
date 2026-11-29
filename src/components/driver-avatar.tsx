@@ -1,53 +1,53 @@
 import Image from 'next/image'
 import { ViewTransition } from 'react'
-import { urlPublicaFoto } from '@/lib/datos/fotos'
-import { iniciales } from '@/lib/dominio/formato'
-import { envPublico } from '@/lib/env'
+import { publicPhotoUrl } from '@/lib/data/photos'
+import { initials } from '@/lib/domain/format'
+import { publicEnv } from '@/lib/env'
 
-const TAMANOS = {
-  chico: { px: 48, clase: 'size-12 text-base' },
-  grande: { px: 96, clase: 'size-24 text-2xl' },
+const SIZES = {
+  small: { px: 48, className: 'size-12 text-base' },
+  large: { px: 96, className: 'size-24 text-2xl' },
 } as const
 
 /**
- * Foto del conductor o sus iniciales.
- * `idTransicion` la convierte en elemento compartido entre la tarjeta del directorio y el perfil (spec 10.2).
- * Pasarlo SOLO ahí: dos elementos con el mismo nombre en la misma página rompen la transición.
- * `unoptimized`: las fotos ya se suben reducidas a ~512 px en WebP (spec, sección 12).
+ * The driver's photo or their initials.
+ * `transitionId` makes it a shared element between the directory card and the profile (spec 10.2).
+ * Pass it ONLY there: two elements with the same name on the same page break the transition.
+ * `unoptimized`: photos are already uploaded resized to ~512 px in WebP (spec, section 12).
  */
-export function AvatarConductor({
-  nombre,
-  fotoPath,
-  tamano = 'chico',
-  idTransicion,
+export function DriverAvatar({
+  name,
+  photoPath,
+  size = 'small',
+  transitionId,
 }: {
-  nombre: string
-  fotoPath: string | null
-  tamano?: keyof typeof TAMANOS
-  idTransicion?: string
+  name: string
+  photoPath: string | null
+  size?: keyof typeof SIZES
+  transitionId?: string
 }) {
-  const { px, clase } = TAMANOS[tamano]
-  const contenido = fotoPath ? (
+  const { px, className } = SIZES[size]
+  const content = photoPath ? (
     <Image
-      src={urlPublicaFoto(envPublico().NEXT_PUBLIC_SUPABASE_URL, fotoPath)}
+      src={publicPhotoUrl(publicEnv().NEXT_PUBLIC_SUPABASE_URL, photoPath)}
       alt=""
       width={px}
       height={px}
       unoptimized
-      className={`${clase} shrink-0 rounded-full object-cover`}
+      className={`${className} shrink-0 rounded-full object-cover`}
     />
   ) : (
     <span
       aria-hidden="true"
-      className={`${clase} flex shrink-0 items-center justify-center rounded-full bg-acento/10 font-semibold text-texto`}
+      className={`${className} flex shrink-0 items-center justify-center rounded-full bg-accent/10 font-semibold text-foreground`}
     >
-      {iniciales(nombre)}
+      {initials(name)}
     </span>
   )
-  if (!idTransicion) return contenido
+  if (!transitionId) return content
   return (
-    <ViewTransition name={`foto-conductor-${idTransicion}`} share="morph" default="none">
-      {contenido}
+    <ViewTransition name={`driver-photo-${transitionId}`} share="morph" default="none">
+      {content}
     </ViewTransition>
   )
 }

@@ -1,34 +1,34 @@
 import Link from 'next/link'
-import { EstadoVacio } from '@/componentes/estado-vacio'
-import { TarjetaViaje } from '@/componentes/tarjeta-viaje'
-import type { Localidad } from '@/lib/datos/tipos'
-import { listarViajes } from '@/lib/datos/viajes'
-import { viajesVigentes } from '@/lib/dominio/viajes'
-import { ahoraEnServidor } from '@/lib/tiempo'
+import { EmptyState } from '@/components/empty-state'
+import { SharedRideCard } from '@/components/shared-ride-card'
+import { listSharedRides } from '@/lib/data/shared-rides'
+import type { Town } from '@/lib/data/types'
+import { upcomingRides } from '@/lib/domain/shared-rides'
+import { serverNow } from '@/lib/time'
 
-const CANTIDAD = 3
+const COUNT = 3
 
-/** Va dentro de <Suspense>: filtra con la hora del request. */
-export async function ProximosViajes({ localidad }: { localidad: Localidad }) {
-  const [viajes, ahora] = await Promise.all([listarViajes(localidad.id), ahoraEnServidor()])
-  const proximos = viajesVigentes(viajes, ahora).slice(0, CANTIDAD)
+/** Goes inside <Suspense>: filters with the request time. */
+export async function UpcomingRides({ town }: { town: Town }) {
+  const [rides, now] = await Promise.all([listSharedRides(town.id), serverNow()])
+  const upcoming = upcomingRides(rides, now).slice(0, COUNT)
   return (
-    <section aria-labelledby="titulo-viajes" className="flex flex-col gap-3">
-      <h2 id="titulo-viajes" className="text-lg font-semibold">
+    <section aria-labelledby="rides-title" className="flex flex-col gap-3">
+      <h2 id="rides-title" className="text-lg font-semibold">
         Próximos viajes compartidos
       </h2>
-      {proximos.length === 0 ? (
-        <EstadoVacio titulo="No hay viajes compartidos publicados" />
+      {upcoming.length === 0 ? (
+        <EmptyState title="No hay viajes compartidos publicados" />
       ) : (
         <ul className="flex flex-col gap-3">
-          {proximos.map((viaje) => (
-            <li key={viaje.id}>
-              <TarjetaViaje viaje={viaje} localidad={localidad.slug} zonaHoraria={localidad.config.zonaHoraria} mostrarFecha />
+          {upcoming.map((ride) => (
+            <li key={ride.id}>
+              <SharedRideCard ride={ride} town={town.slug} timeZone={town.config.timeZone} showDate />
             </li>
           ))}
         </ul>
       )}
-      <Link href={`/${localidad.slug}/viajes`} className="text-sm underline">
+      <Link href={`/${town.slug}/viajes`} className="text-sm underline">
         Ver todos los viajes
       </Link>
     </section>

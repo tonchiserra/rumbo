@@ -1,69 +1,69 @@
 import Link from 'next/link'
-import { AvatarConductor } from '@/componentes/avatar-conductor'
-import { BotonesContacto } from '@/componentes/botones-contacto'
-import { EstadoVacio } from '@/componentes/estado-vacio'
-import { HACIA_ADELANTE } from '@/componentes/transicion-pagina'
-import { NOMBRE_APP } from '@/lib/config/app'
-import { obtenerTurnos } from '@/lib/datos/guardias'
-import type { Localidad } from '@/lib/datos/tipos'
-import { mensajeContacto } from '@/lib/dominio/contacto'
-import { horaCorta } from '@/lib/dominio/formato'
-import { buscarTurno, etiquetaFranja } from '@/lib/dominio/guardias'
-import { formatearTelefono } from '@/lib/dominio/telefono'
-import { rangoTurno, siguienteTurno, turnoActual } from '@/lib/dominio/turnos'
-import { ahoraEnServidor } from '@/lib/tiempo'
+import { ContactButtons } from '@/components/contact-buttons'
+import { DriverAvatar } from '@/components/driver-avatar'
+import { EmptyState } from '@/components/empty-state'
+import { NAV_FORWARD } from '@/components/page-transition'
+import { APP_NAME } from '@/lib/config/app'
+import { getDutyShifts } from '@/lib/data/duty-shifts'
+import type { Town } from '@/lib/data/types'
+import { contactMessage } from '@/lib/domain/contact'
+import { findShift, periodLabel } from '@/lib/domain/duty-shifts'
+import { shortTime } from '@/lib/domain/format'
+import { formatPhone } from '@/lib/domain/phone'
+import { currentShift, nextShift, shiftRange } from '@/lib/domain/shifts'
+import { serverNow } from '@/lib/time'
 
 /**
- * Turno vigente (spec 8.1), calculado en cada request con la hora local de la localidad
- * sobre turnos cacheados: cambia justo a la hora del cambio de turno. Va dentro de <Suspense>.
+ * Duty shift in effect (spec 8.1), computed on every request with the town's local time
+ * over cached shifts: it changes right at the shift change. It goes inside <Suspense>.
  */
-export async function GuardiaAhora({ localidad }: { localidad: Localidad }) {
-  const ahora = await ahoraEnServidor()
-  const turno = turnoActual(ahora, localidad.config)
-  const siguiente = siguienteTurno(turno)
-  const turnos = await obtenerTurnos({ id: localidad.id, slug: localidad.slug }, turno.fecha, siguiente.fecha)
-  const actual = buscarTurno(turnos, turno)
-  const proximo = buscarTurno(turnos, siguiente)
+export async function OnDutyNow({ town }: { town: Town }) {
+  const now = await serverNow()
+  const shift = currentShift(now, town.config)
+  const next = nextShift(shift)
+  const shifts = await getDutyShifts({ id: town.id, slug: town.slug }, shift.date, next.date)
+  const current = findShift(shifts, shift)
+  const upcoming = findShift(shifts, next)
 
-  const zona = localidad.config.zonaHoraria
-  const { inicio, fin } = rangoTurno(turno, localidad.config)
-  const franja = `Turno ${etiquetaFranja(turno.franja).toLowerCase()}, de ${horaCorta(inicio, zona)} a ${horaCorta(fin, zona)}`
+  const timeZone = town.config.timeZone
+  const { start, end } = shiftRange(shift, town.config)
+  const period = `Turno ${periodLabel(shift.period).toLowerCase()}, de ${shortTime(start, timeZone)} a ${shortTime(end, timeZone)}`
 
-  if (!actual) {
+  if (!current) {
     return (
-      <EstadoVacio titulo="No hay guardia cargada para este turno">
-        <p>{franja}. Mirá quién está disponible ahora.</p>
-      </EstadoVacio>
+      <EmptyState title="No hay guardia cargada para este turno">
+        <p>{period}. Mirá quién está disponible ahora.</p>
+      </EmptyState>
     )
   }
 
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-black/10 p-4">
-      <p className="text-sm opacity-80">{franja}</p>
+      <p className="text-sm opacity-80">{period}</p>
       <div className="flex items-center gap-3">
-        <AvatarConductor nombre={actual.nombre} fotoPath={actual.fotoPath} />
+        <DriverAvatar name={current.name} photoPath={current.photoPath} />
         <div className="min-w-0">
           <p className="text-lg font-semibold">
-            {actual.slug ? (
-              <Link href={`/${localidad.slug}/conductores/${actual.slug}`} transitionTypes={HACIA_ADELANTE}>
-                {actual.nombre}
+            {current.slug ? (
+              <Link href={`/${town.slug}/conductores/${current.slug}`} transitionTypes={NAV_FORWARD}>
+                {current.name}
               </Link>
             ) : (
-              actual.nombre
+              current.name
             )}
           </p>
-          <p className="text-sm">{formatearTelefono(actual.telefono)}</p>
+          <p className="text-sm">{formatPhone(current.phone)}</p>
         </div>
       </div>
-      <BotonesContacto
-        nombre={actual.nombre}
-        telefono={actual.telefono}
-        whatsapp={actual.whatsapp}
-        mensaje={mensajeContacto({ nombreConductor: actual.nombre, nombreApp: NOMBRE_APP })}
+      <ContactButtons
+        name={current.name}
+        phone={current.phone}
+        whatsapp={current.whatsapp}
+        message={contactMessage({ driverName: current.name, appName: APP_NAME })}
       />
-      {proximo ? (
+      {upcoming ? (
         <p className="text-sm opacity-80">
-          Después: {proximo.nombre} (turno {etiquetaFranja(siguiente.franja).toLowerCase()})
+          Después: {upcoming.name} (turno {periodLabel(next.period).toLowerCase()})
         </p>
       ) : null}
     </article>

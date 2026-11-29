@@ -1,21 +1,18 @@
-import { DisponiblesAhora } from '@/componentes/disponibles-ahora'
-import { listarConductores } from '@/lib/datos/conductores'
-import { listarDisponibilidades } from '@/lib/datos/disponibilidades'
-import { resumirConductor } from '@/lib/datos/mapeos'
-import type { Localidad } from '@/lib/datos/tipos'
+import { AvailableNow } from '@/components/available-now'
+import { listAvailabilities } from '@/lib/data/availabilities'
+import { listDrivers } from '@/lib/data/drivers'
+import { summarizeDriver } from '@/lib/data/mappers'
+import type { Town } from '@/lib/data/types'
 
-export async function Disponibles({ localidad }: { localidad: Localidad }) {
-  const [conductores, disponibilidades] = await Promise.all([
-    listarConductores(localidad.id),
-    listarDisponibilidades(localidad.id),
-  ])
+export async function AvailableDrivers({ town }: { town: Town }) {
+  const [drivers, availabilities] = await Promise.all([listDrivers(town.id), listAvailabilities(town.id)])
   return (
-    <DisponiblesAhora
-      localidadId={localidad.id}
-      localidadSlug={localidad.slug}
-      zonaHoraria={localidad.config.zonaHoraria}
-      conductores={conductores.map(resumirConductor)}
-      iniciales={disponibilidades}
+    <AvailableNow
+      townId={town.id}
+      townSlug={town.slug}
+      timeZone={town.config.timeZone}
+      drivers={drivers.map(summarizeDriver)}
+      initial={availabilities}
     />
   )
 }
