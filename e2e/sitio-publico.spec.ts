@@ -62,3 +62,14 @@ test('un conductor oculto o inexistente responde "no encontrado"', async ({ page
     await expect(page.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible()
   }
 })
+
+test('la página de tarifas muestra la tarifa base de cada destino', async ({ page }) => {
+  await page.goto('/totoras')
+  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Tarifas' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tarifas de referencia' })).toBeVisible()
+
+  // Tarifas base del seed: Dentro del pueblo 3.000, Rosario 45.000, Aeropuerto de Rosario 55.000, Cañada de Gómez 20.000.
+  await expect(page.getByRole('term')).toHaveText(['Dentro del pueblo', 'Rosario', 'Aeropuerto de Rosario', 'Cañada de Gómez'])
+  await expect(page.getByRole('definition').nth(1)).toContainText('45.000')
+  await expect(page.getByRole('definition').first()).toContainText('Actualizado hoy')
+})
