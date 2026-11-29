@@ -22,6 +22,11 @@ describe('buildCsp', () => {
     const csp = buildCsp({ supabaseUrl: 'http://127.0.0.1:54321', development: true })
     expect(csp).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval'")
   })
+
+  it('only lets forms post to the app itself (the email + password sign-in included)', () => {
+    const csp = buildCsp({ supabaseUrl: 'https://abcd.supabase.co', development: false })
+    expect(csp).toMatch(/(^|; )form-action 'self'(;|$)/)
+  })
 })
 
 describe('securityHeaders', () => {

@@ -1,0 +1,60 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { Suspense } from 'react'
+import { AuthPage } from '@/components/auth-page'
+import { Skeleton } from '@/components/skeleton'
+import { redirectIfSignedIn } from '@/lib/auth/destination'
+import { PASSWORD_RESET_PATH, safeReturnPath, SIGN_UP_PATH } from '@/lib/auth/return-path'
+import { SignInForm } from './sign-in-form'
+
+export const metadata: Metadata = { title: 'Ingresar', robots: { index: false, follow: false } }
+
+/** ?error=enlace: an email link (confirmation or recovery) that /auth/confirmar could not use. */
+const LINK_FAILED =
+  'No pudimos usar ese enlace: puede que haya vencido o que ya lo hayas usado. Probá ingresar con tu contraseña o pedí un enlace nuevo.'
+
+const LINK_CLASS = 'inline-flex min-h-11 items-center font-medium underline'
+
+type Props = PageProps<'/ingresar'>
+
+export default function SignInPage({ searchParams }: Props) {
+  return (
+    <AuthPage title="Ingresar">
+      <p>Para conductores y administración. Para pedir un remis no necesitás cuenta.</p>
+      <Suspense fallback={<Skeleton className="h-60" />}>
+        <SignIn searchParams={searchParams} />
+      </Suspense>
+      <ul className="flex flex-col">
+        <li>
+          ¿No tenés cuenta?{' '}
+          <Link href={SIGN_UP_PATH} className={LINK_CLASS}>
+            Crear cuenta
+          </Link>
+        </li>
+        <li>
+          <Link href={PASSWORD_RESET_PATH} className={LINK_CLASS}>
+            Olvidé mi contraseña
+          </Link>
+        </li>
+      </ul>
+    </AuthPage>
+  )
+}
+
+async function SignIn({ searchParams }: Pick<Props, 'searchParams'>) {
+  const search = await searchParams
+  const returnTo = safeReturnPath(search.volver)
+  // Already signed in: the same redirect by case as after signing in (spec 6).
+  await redirectIfSignedIn(returnTo)
+
+  return (
+    <div className="flex flex-col gap-4">
+      {search.error === 'enlace' ? (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-900">
+          {LINK_FAILED}
+        </p>
+      ) : null}
+      <SignInForm returnTo={returnTo} />
+    </div>
+  )
+}

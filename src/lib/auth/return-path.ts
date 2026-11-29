@@ -1,10 +1,14 @@
 import type { Role } from './session'
 
+/** User-visible auth routes (spec 6). */
 export const SIGN_IN_PATH = '/ingresar'
+export const SIGN_UP_PATH = '/crear-cuenta'
+export const PASSWORD_RESET_PATH = '/recuperar'
+export const NEW_PASSWORD_PATH = '/nueva-contrasena'
+export const REGISTRATION_PATH = '/registro'
 
-/** httpOnly cookie that carries the return path through the OAuth round trip (the redirect URL stays fixed). */
-export const RETURN_TO_COOKIE = 'rumbo-return-to'
-export const RETURN_TO_COOKIE_PATH = '/auth/callback'
+/** `?error=` values that /ingresar explains: `enlace` is an email link that did not work. */
+export type SignInError = 'enlace'
 
 const MAX_LENGTH = 300
 const BASE = 'https://rumbo.invalid'
@@ -19,7 +23,7 @@ function hasControlCharacters(text: string): boolean {
 
 /**
  * Only internal paths ("/panel", "/reclamar/…"): anything else is null (contract, section 5).
- * The sign-in page and the OAuth callback are rejected too, so a return path never loops.
+ * The sign-in page and the /auth/ route handlers are rejected too, so a return path never loops.
  */
 export function safeReturnPath(value: unknown): string | null {
   if (typeof value !== 'string' || value.length === 0 || value.length > MAX_LENGTH) return null
@@ -30,12 +34,12 @@ export function safeReturnPath(value: unknown): string | null {
   return `${url.pathname}${url.search}${url.hash}`
 }
 
-/** "/ingresar", "/ingresar?volver=%2Fpanel" or "/ingresar?volver=…&error=1". */
-export function signInPath(returnTo?: string | null, options: { failed?: boolean } = {}): string {
+/** "/ingresar", "/ingresar?volver=%2Fpanel" or "/ingresar?error=enlace". */
+export function signInPath(returnTo?: string | null, options: { error?: SignInError } = {}): string {
   const params = new URLSearchParams()
   const safe = safeReturnPath(returnTo)
   if (safe) params.set('volver', safe)
-  if (options.failed) params.set('error', '1')
+  if (options.error) params.set('error', options.error)
   const query = params.toString()
   return query ? `${SIGN_IN_PATH}?${query}` : SIGN_IN_PATH
 }
@@ -53,5 +57,5 @@ export function postSignInPath({
   const safe = safeReturnPath(returnTo)
   if (safe) return safe
   if (role === 'admin') return '/admin/conductores'
-  return hasDriver ? '/panel' : '/registro'
+  return hasDriver ? '/panel' : REGISTRATION_PATH
 }

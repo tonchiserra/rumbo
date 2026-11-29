@@ -34,5 +34,15 @@ export async function proxy(request: NextRequest) {
 
 // Narrow on purpose: public pages never read cookies and stay cacheable.
 export const config = {
-  matcher: ['/panel/:path*', '/admin/:path*', '/ingresar', '/registro', '/reclamar/:path*', '/auth/:path*'],
+  matcher: [
+    '/panel/:path*',
+    '/admin/:path*',
+    '/ingresar',
+    '/crear-cuenta',
+    '/recuperar',
+    '/nueva-contrasena',
+    '/registro',
+    '/reclamar/:path*',
+    '/auth/:path*',
+  ],
 }

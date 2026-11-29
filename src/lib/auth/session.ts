@@ -1,5 +1,6 @@
 import 'server-only'
 import { notFound, redirect } from 'next/navigation'
+import { connection } from 'next/server'
 import { cache } from 'react'
 import { createServerSupabaseClient, type ServerSupabaseClient } from '@/lib/supabase/server'
 import { signInPath } from './return-path'
@@ -23,7 +24,13 @@ export async function userFromClient(supabase: ServerSupabaseClient): Promise<Us
 }
 
 // React's cache dedupes within one render (layout + page). In Server Actions it does nothing.
-const cachedCurrentUser = cache(async () => userFromClient(await createServerSupabaseClient()))
+const cachedCurrentUser = cache(async () => {
+  // supabase-js reads the clock (Date.now()) to check the session's expiry. Cookies alone still
+  // allow a runtime prerender, where Cache Components rejects the clock; connection() renders the
+  // session part at request time only.
+  await connection()
+  return userFromClient(await createServerSupabaseClient())
+})
 
 /** null when there is no valid session. */
 export async function currentUser(): Promise<User | null> {

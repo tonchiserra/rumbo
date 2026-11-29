@@ -21,7 +21,7 @@ describe('safeReturnPath', () => {
     '/panel\nSet-Cookie: x=1',
     '/ingresar',
     '/ingresar?volver=/panel',
-    '/auth/callback',
+    '/auth/confirmar?next=/panel',
     `/${'a'.repeat(400)}`,
     '',
   ])('rejects %j', (value) => {
@@ -41,10 +41,10 @@ describe('signInPath', () => {
     expect(signInPath('https://evil.example')).toBe('/ingresar')
   })
 
-  it('with a return path and the error flag', () => {
+  it('with a return path and an error', () => {
     expect(signInPath('/reclamar/tok')).toBe('/ingresar?volver=%2Freclamar%2Ftok')
-    expect(signInPath('/panel', { failed: true })).toBe('/ingresar?volver=%2Fpanel&error=1')
-    expect(signInPath(null, { failed: true })).toBe('/ingresar?error=1')
+    expect(signInPath('/panel', { error: 'enlace' })).toBe('/ingresar?volver=%2Fpanel&error=enlace')
+    expect(signInPath(null, { error: 'enlace' })).toBe('/ingresar?error=enlace')
   })
 })
 

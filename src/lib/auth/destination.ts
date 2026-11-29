@@ -1,8 +1,10 @@
 import 'server-only'
-import type { ServerSupabaseClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { createServerSupabaseClient, type ServerSupabaseClient } from '@/lib/supabase/server'
 import { postSignInPath } from './return-path'
+import { currentUser } from './session'
 
-/** Where a just signed-in user goes (spec 6). Uses the caller's client: in the OAuth callback it is the one holding the new session. */
+/** Where a just signed-in user goes (spec 6). Uses the caller's client: after a sign-in it is the one holding the new session. */
 export async function resolveDestination(
   supabase: ServerSupabaseClient,
   userId: string,
@@ -15,4 +17,10 @@ export async function resolveDestination(
   if (profile.error) throw new Error(`Could not read the profile: ${profile.error.message}`)
   if (driver.error) throw new Error(`Could not read the driver: ${driver.error.message}`)
   return postSignInPath({ role: profile.data?.role ?? 'driver', hasDriver: driver.data !== null, returnTo })
+}
+
+/** For /ingresar and /crear-cuenta: a signed-in user goes where a sign-in would take them (spec 6). Reads cookies: call it inside <Suspense>. */
+export async function redirectIfSignedIn(returnTo: string | null): Promise<void> {
+  const user = await currentUser()
+  if (user) redirect(await resolveDestination(await createServerSupabaseClient(), user.id, returnTo))
 }
