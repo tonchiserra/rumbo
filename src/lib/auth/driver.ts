@@ -6,7 +6,7 @@ import { toTown } from '@/lib/data/mappers'
 import type { Town, Vehicle } from '@/lib/data/types'
 import type { Database } from '@/lib/supabase/database.types'
 import { createServerSupabaseClient, type ServerSupabaseClient } from '@/lib/supabase/server'
-import { REGISTRATION_PATH } from './return-path'
+import { ADMIN_HOME_PATH, PANEL_PATH, REGISTRATION_PATH } from './return-path'
 import { requireUser, userFromClient, type User } from './session'
 
 export type DriverStatus = Database['public']['Enums']['driver_status']
@@ -58,12 +58,24 @@ export const getOwnDriver = cache(async (userId: string): Promise<OwnDriver | nu
   }
 })
 
-/** For dashboard pages: no session → /ingresar?volver=…; no driver profile → /registro. */
+/**
+ * For dashboard pages: no session → /ingresar?volver=…; admin → /admin/conductores (the admin never
+ * uses the driver pages, spec 6); no driver profile → /registro.
+ */
 export async function requireDriver(returnTo: string): Promise<{ user: User; driver: OwnDriver }> {
   const user = await requireUser(returnTo)
+  if (user.role === 'admin') redirect(ADMIN_HOME_PATH)
   const driver = await getOwnDriver(user.id)
   if (!driver) redirect(REGISTRATION_PATH)
   return { user, driver }
+}
+
+/** For /registro: no session → /ingresar?volver=…; admin → /admin/conductores; already a driver → /panel. */
+export async function requireUnregisteredUser(returnTo: string): Promise<User> {
+  const user = await requireUser(returnTo)
+  if (user.role === 'admin') redirect(ADMIN_HOME_PATH)
+  if (await getOwnDriver(user.id)) redirect(PANEL_PATH)
+  return user
 }
 
 /** Only an active, visible driver shows up as available (spec 7, availabilities). */
