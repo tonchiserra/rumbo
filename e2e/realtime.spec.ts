@@ -19,7 +19,7 @@ test('a driver who marks themselves available appears without reloading, and dis
   await expect(available.getByText('Carla Díaz')).toHaveCount(0)
 
   availability('on', 'carla-diaz')
-  await expect(available.getByRole('link', { name: 'Carla Díaz' })).toBeVisible({ timeout: 15_000 })
+  await expect(available.getByRole('link', { name: 'Carla Díaz', exact: true })).toBeVisible({ timeout: 15_000 })
 
   availability('off', 'carla-diaz')
   await expect(available.getByText('Carla Díaz')).toHaveCount(0, { timeout: 15_000 })
@@ -28,6 +28,6 @@ test('a driver who marks themselves available appears without reloading, and dis
 test('the available drivers from the seed show up with their time', async ({ page }) => {
   await page.goto('/totoras')
   const available = page.getByRole('region', { name: 'Disponibles ahora' })
-  await expect(available.getByRole('link', { name: 'Ana Pérez' })).toBeVisible()
+  await expect(available.getByRole('link', { name: 'Ana Pérez', exact: true })).toBeVisible()
   await expect(available.getByText(/^Disponible hasta las \d{2}:\d{2}/).first()).toBeVisible()
 })

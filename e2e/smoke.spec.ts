@@ -23,7 +23,13 @@ test('the CSP does not block the Next scripts or the connection to Supabase', as
 
   await page.goto('/totoras')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await page.waitForLoadState('networkidle')
+  // Every streamed section arrived and the Realtime WebSocket connected: both go through the CSP.
+  await expect(page.locator('[data-skeleton]')).toHaveCount(0, { timeout: 15_000 })
+  await expect(page.getByRole('region', { name: 'Disponibles ahora' })).toHaveAttribute(
+    'data-connection',
+    'connected',
+    { timeout: 15_000 },
+  )
 
   expect(violations).toEqual([])
 })
