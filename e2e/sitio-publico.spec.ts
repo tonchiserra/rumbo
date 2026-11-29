@@ -25,3 +25,23 @@ test('el directorio lista a los conductores visibles y filtra por servicio', asy
   await expect(page.getByRole('link', { name: /Diego Ruiz/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Ana Pérez/ })).toHaveCount(0)
 })
+
+test('un viaje compartido se reserva por WhatsApp con la cantidad de lugares elegida', async ({ page }) => {
+  await page.goto('/totoras/viajes')
+  await expect(page.getByRole('heading', { level: 1, name: 'Viajes compartidos' })).toBeVisible()
+
+  // El seed publica 3 viajes de Bruno Totoras → Rosario; el primero tiene 4 lugares libres.
+  const primero = page.getByRole('article').first()
+  await expect(primero).toContainText('Rosario')
+  await primero.getByLabel('Lugares').selectOption('2')
+  await expect(primero.getByRole('link', { name: 'Reservar por WhatsApp' })).toHaveAttribute(
+    'href',
+    /^https:\/\/wa\.me\/5493476000102\?text=.*quiero%20reservar%202%20lugares%20para%20el%20viaje%20a%20Rosario/,
+  )
+})
+
+test('el inicio muestra los próximos viajes compartidos', async ({ page }) => {
+  await page.goto('/totoras')
+  const viajes = page.getByRole('region', { name: 'Próximos viajes compartidos' })
+  await expect(viajes.getByRole('article')).toHaveCount(3)
+})
