@@ -4,7 +4,7 @@ import { Suspense } from 'react'
 import { AuthPage } from '@/components/auth-page'
 import { Skeleton } from '@/components/skeleton'
 import { redirectIfSignedIn } from '@/lib/auth/destination'
-import { PASSWORD_RESET_PATH, safeReturnPath, SIGN_UP_PATH } from '@/lib/auth/return-path'
+import { PASSWORD_RESET_PATH, safeReturnPath, signUpPath } from '@/lib/auth/return-path'
 import { SignInForm } from './sign-in-form'
 
 export const metadata: Metadata = { title: 'Ingresar', robots: { index: false, follow: false } }
@@ -21,22 +21,9 @@ export default function SignInPage({ searchParams }: Props) {
   return (
     <AuthPage title="Ingresar">
       <p>Para conductores y administración. Para pedir un remis no necesitás cuenta.</p>
-      <Suspense fallback={<Skeleton className="h-60" />}>
+      <Suspense fallback={<Skeleton className="h-80" />}>
         <SignIn searchParams={searchParams} />
       </Suspense>
-      <ul className="flex flex-col">
-        <li>
-          ¿No tenés cuenta?{' '}
-          <Link href={SIGN_UP_PATH} className={LINK_CLASS}>
-            Crear cuenta
-          </Link>
-        </li>
-        <li>
-          <Link href={PASSWORD_RESET_PATH} className={LINK_CLASS}>
-            Olvidé mi contraseña
-          </Link>
-        </li>
-      </ul>
     </AuthPage>
   )
 }
@@ -55,6 +42,20 @@ async function SignIn({ searchParams }: Pick<Props, 'searchParams'>) {
         </p>
       ) : null}
       <SignInForm returnTo={returnTo} />
+      <ul className="flex flex-col">
+        <li>
+          ¿No tenés cuenta?{' '}
+          {/* The return path goes on to sign-up, so a new account comes back to it after confirming. */}
+          <Link href={signUpPath(returnTo)} className={LINK_CLASS}>
+            Crear cuenta
+          </Link>
+        </li>
+        <li>
+          <Link href={PASSWORD_RESET_PATH} className={LINK_CLASS}>
+            Olvidé mi contraseña
+          </Link>
+        </li>
+      </ul>
     </div>
   )
 }

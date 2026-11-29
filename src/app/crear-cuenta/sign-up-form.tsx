@@ -7,7 +7,8 @@ import { SubmitButton } from '@/components/forms/submit-button'
 import { AUTH_FORM_FIELDS, failedFields, INITIAL_AUTH_FORM_STATE, PASSWORD_HINT } from '@/lib/auth/forms'
 import { signUpWithEmail } from './actions'
 
-export function SignUpForm() {
+/** `returnTo` must already be a safe internal path (the action checks it again). */
+export function SignUpForm({ returnTo }: { returnTo: string | null }) {
   const [state, action] = useActionState(signUpWithEmail, INITIAL_AUTH_FORM_STATE)
   const errors = failedFields(state.result)
   const sent = state.result?.ok === true
@@ -27,6 +28,7 @@ export function SignUpForm() {
       </div>
       {sent ? null : (
         <form action={action} className="flex flex-col gap-4">
+          <input type="hidden" name={AUTH_FORM_FIELDS.returnTo} value={returnTo ?? ''} />
           <Field
             label="Email"
             name={AUTH_FORM_FIELDS.email}
