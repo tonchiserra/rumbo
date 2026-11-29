@@ -3,8 +3,9 @@ import { NOMBRE_APP } from '@/lib/config/app'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: NOMBRE_APP,
+  title: { default: NOMBRE_APP, template: `%s · ${NOMBRE_APP}` },
   description: 'Remises, guardias y viajes compartidos de tu pueblo.',
+  applicationName: NOMBRE_APP,
 }
 
 export const viewport: Viewport = {

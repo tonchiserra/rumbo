@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { LOCALIDAD_POR_DEFECTO } from './src/lib/config/app'
 import { cabecerasSeguridad } from './src/lib/config/seguridad'
 
 const nextConfig: NextConfig = {
@@ -10,6 +11,10 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  async redirects() {
+    // Temporal (307): cuando haya más localidades, `/` va a ser un selector.
+    return [{ source: '/', destination: `/${LOCALIDAD_POR_DEFECTO}`, permanent: false }]
+  },
   async headers() {
     return [
       {

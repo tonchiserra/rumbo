@@ -24,6 +24,87 @@ body {
   color: var(--color-texto);
 }
 
+/*
+ * View Transitions (spec 10.2). Solo transform y opacity, de 150 a 300 ms.
+ * <ViewTransition> asigna las clases (enter/exit/share) y <Link transitionTypes> pone el tipo.
+ */
+::view-transition {
+  /* Ninguna animación bloquea la interacción. */
+  pointer-events: none;
+}
+
+@keyframes vt-desvanecer {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-deslizar-salida {
+  to {
+    transform: translateX(calc(var(--vt-desplazamiento) * -1));
+  }
+}
+
+@keyframes vt-deslizar-entrada {
+  from {
+    transform: translateX(var(--vt-desplazamiento));
+  }
+}
+
+@keyframes vt-subir {
+  from {
+    transform: translateY(8px);
+  }
+}
+
+/* Navegación jerárquica: adelante entra desde la derecha; atrás, desde la izquierda. */
+::view-transition-old(.nav-forward),
+::view-transition-new(.nav-forward) {
+  --vt-desplazamiento: 48px;
+}
+
+::view-transition-old(.nav-back),
+::view-transition-new(.nav-back) {
+  --vt-desplazamiento: -48px;
+}
+
+::view-transition-old(.nav-forward),
+::view-transition-old(.nav-back) {
+  animation:
+    var(--duracion-rapida) var(--curva-entrada) both vt-desvanecer,
+    var(--duracion-media) var(--curva-salida) both vt-deslizar-salida;
+}
+
+::view-transition-new(.nav-forward),
+::view-transition-new(.nav-back) {
+  animation:
+    var(--duracion-media) var(--curva-salida) both vt-aparecer,
+    var(--duracion-media) var(--curva-salida) both vt-deslizar-entrada;
+}
+
+/* Elemento compartido: la foto del conductor, de la tarjeta al perfil. */
+::view-transition-group(.morph) {
+  animation-duration: var(--duracion-lenta);
+  animation-timing-function: var(--curva-salida);
+}
+
+/* Altas y bajas en listas, y contenido que llega después de un esqueleto. */
+::view-transition-new(.aparecer) {
+  animation:
+    var(--duracion-media) var(--curva-salida) both vt-aparecer,
+    var(--duracion-media) var(--curva-salida) both vt-subir;
+}
+
+::view-transition-old(.desaparecer) {
+  animation: var(--duracion-rapida) var(--curva-entrada) both vt-desvanecer;
+}
+
 /* Accesibilidad: si el usuario pide menos movimiento, se apagan animaciones y transiciones. */
 @media (prefers-reduced-motion: reduce) {
   *,
