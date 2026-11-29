@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { confirmRedirectUrl, parseConfirmation } from './confirm'
+import { confirmRedirectUrl, failedConfirmationPath, parseConfirmation } from './confirm'
 
 function parse(query: string) {
   return parseConfirmation(new URLSearchParams(query))
@@ -73,5 +73,20 @@ describe('confirmRedirectUrl', () => {
     expect(confirmRedirectUrl('https://rumbo.vercel.app', '/nueva-contrasena')).toBe(
       'https://rumbo.vercel.app/auth/confirmar?next=%2Fnueva-contrasena',
     )
+  })
+})
+
+describe('failedConfirmationPath', () => {
+  const failed = (query: string) => failedConfirmationPath(new URLSearchParams(query))
+
+  it('keeps a safe next as the return path of /ingresar', () => {
+    expect(failed(`token_hash=${HASH}&type=email&next=%2Fregistro`)).toBe('/ingresar?volver=%2Fregistro&error=enlace')
+    expect(failed('code=expired&next=%2Freclamar%2Fabc')).toBe('/ingresar?volver=%2Freclamar%2Fabc&error=enlace')
+  })
+
+  it('drops an unsafe or missing next, and the next of a recovery link', () => {
+    expect(failed('next=https%3A%2F%2Fevil.example')).toBe('/ingresar?error=enlace')
+    expect(failed('error=access_denied')).toBe('/ingresar?error=enlace')
+    expect(failed(`token_hash=${HASH}&type=recovery&next=%2Fnueva-contrasena`)).toBe('/ingresar?error=enlace')
   })
 })

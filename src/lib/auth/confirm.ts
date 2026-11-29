@@ -1,4 +1,4 @@
-import { NEW_PASSWORD_PATH, safeReturnPath } from './return-path'
+import { NEW_PASSWORD_PATH, safeReturnPath, signInPath } from './return-path'
 
 /** Route handler the email links come back to (internal, so in English). */
 export const CONFIRM_PATH = '/auth/confirmar'
@@ -48,6 +48,17 @@ export function parseConfirmation(params: URLSearchParams): Confirmation | null 
   const code = opaque(params.get('code'))
   if (!code) return null
   return { kind: 'code', code, flowId: opaque(params.get('sb_flow_id')), next }
+}
+
+/**
+ * Where a link that did not work sends the user: /ingresar with the explanation, keeping a safe `next`
+ * as `volver`. A confirmation link opened in another browser (default templates) has already confirmed
+ * the email at Supabase, so after signing in the user still reaches the invitation or /registro. A
+ * recovery link's `next` (/nueva-contrasena) is dropped: whoever lost the password cannot sign in.
+ */
+export function failedConfirmationPath(params: URLSearchParams): string {
+  const next = safeReturnPath(params.get('next'))
+  return signInPath(next === NEW_PASSWORD_PATH ? null : next, { error: 'enlace' })
 }
 
 /** `emailRedirectTo` / `redirectTo` for Supabase's default templates: back to /auth/confirmar, then to `next`. */

@@ -74,9 +74,9 @@ test('a signed-in admin who opens /ingresar goes to /admin/conductores (spec 6)'
   await expect(page).toHaveURL(/\/admin\/conductores$/)
 })
 
-test('an email link that does not work comes back to /ingresar with the explanation', async ({ page }) => {
+test('an email link that does not work comes back to /ingresar with the explanation and the return path', async ({ page }) => {
   await page.goto('/auth/confirmar?token_hash=not-a-real-token&type=email&next=%2Fregistro')
-  await expect(page).toHaveURL(/\/ingresar\?error=enlace$/)
+  await expect(page).toHaveURL(/\/ingresar\?volver=%2Fregistro&error=enlace$/)
   await expect(page.getByText(/^No pudimos usar ese enlace/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible()
 })

@@ -19,7 +19,8 @@
   },
 
   "auth": {
-    // Base URL of the email links ({{ .SiteURL }} in supabase/templates/).
+    // Fallback base URL of the email links. The app always passes emailRedirectTo / redirectTo
+    // (<origin>/auth/confirmar?next=...), and supabase/templates/ link through {{ .RedirectTo }}.
     "site_url": "http://localhost:3000",
     // Where Auth may redirect after an email link: `pnpm dev` (3000) and the production build the
     // E2E tests run against (3100, playwright.config.ts). Vercel previews are added in plan 5.
@@ -45,7 +46,8 @@
       // uses the default email provider ("entitlement_required"). Until a custom SMTP is set up,
       // the project sends Supabase's default (English) emails, whose {{ .ConfirmationURL }} comes
       // back to /auth/confirmar with ?code= (same browser only). With custom SMTP, add this block
-      // inside "email" (the Spanish templates link with token_hash, which works on any device):
+      // inside "email". The Spanish templates link to {{ .RedirectTo }}&token_hash=...&type=..., which
+      // works on any device and keeps both the origin (previews) and `next` (invitation, /registro):
       // "template": {
       //   "confirmation": {
       //     "subject": "Confirmá tu cuenta de Rumbo",

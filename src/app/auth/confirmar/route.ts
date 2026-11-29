@@ -1,19 +1,18 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { parseConfirmation } from '@/lib/auth/confirm'
+import { failedConfirmationPath, parseConfirmation } from '@/lib/auth/confirm'
 import { resolveDestination } from '@/lib/auth/destination'
-import { signInPath } from '@/lib/auth/return-path'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 
 /**
  * The email links (account confirmation and password recovery) come back here. With `token_hash`
  * (our templates) verifyOtp works on any device; with `code` (Supabase's default templates) the PKCE
  * exchange needs the browser that asked. Both sign the user in: the server client writes the
- * httpOnly session cookies. Then a safe `next`, or by case (spec 6); on failure /ingresar?error=enlace.
+ * httpOnly session cookies. Then a safe `next`, or by case (spec 6); on failure /ingresar?error=enlace, keeping `next` as `volver`.
  */
 export async function GET(request: NextRequest) {
   const confirmation = parseConfirmation(request.nextUrl.searchParams)
 
-  let destination = signInPath(null, { error: 'enlace' })
+  let destination = failedConfirmationPath(request.nextUrl.searchParams)
   if (confirmation) {
     const supabase = await createServerSupabaseClient()
     const { data, error } =
