@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { gotoUntil } from './support/navigation'
 import { signIn } from './support/session'
 
 // Ana Pérez (ana@test.local, seed) sets her own fare for Cañada de Gómez, which uses the town's base
@@ -14,6 +15,7 @@ test('an own fare replaces the reference fare on the public profile, and clearin
   const price = 21_000 + (Date.now() % 1000)
   const text = new Intl.NumberFormat('es-AR').format(price)
   const ownPrice = () => page.getByRole('group', { name: 'Cañada de Gómez' }).getByLabel('Tu precio')
+  const fares = page.getByRole('region', { name: 'Tarifas' })
 
   await page.goto('/panel/tarifas')
   await expect(page.getByRole('heading', { level: 1, name: 'Mis tarifas' })).toBeVisible()
@@ -23,18 +25,20 @@ test('an own fare replaces the reference fare on the public profile, and clearin
   await expect(ownPrice()).toHaveValue(text)
   await expect(ownPrice()).toHaveAccessibleDescription('Actualizado hoy')
 
-  await page.goto('/totoras/conductores/ana-perez')
-  const fares = page.getByRole('region', { name: 'Tarifas' })
-  await expect(fares).toContainText(text)
+  await gotoUntil(page, '/totoras/conductores/ana-perez', async () => {
+    await expect(fares).toContainText(text, { timeout: 2_000 })
+  })
 
   await page.goto('/panel/tarifas')
   await ownPrice().fill('')
   await page.getByRole('button', { name: 'Guardar tarifas' }).click()
   await expect(page.getByText('Guardamos tus tarifas.')).toBeVisible()
+  await expect(ownPrice()).toHaveValue('')
   await expect(ownPrice()).toHaveAccessibleDescription(/^Vacío: se muestra la tarifa de referencia/)
 
-  await page.goto('/totoras/conductores/ana-perez')
-  await expect(fares).not.toContainText(text)
+  await gotoUntil(page, '/totoras/conductores/ana-perez', async () => {
+    await expect(fares).not.toContainText(text, { timeout: 2_000 })
+  })
   await expect(fares).toContainText('20.000')
 })
 
