@@ -25,3 +25,20 @@ test('el directorio lista a los conductores visibles y filtra por servicio', asy
   await expect(page.getByRole('link', { name: /Diego Ruiz/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Ana Pérez/ })).toHaveCount(0)
 })
+
+test('el calendario de guardias resalta el turno actual y navega entre meses', async ({ page }) => {
+  await page.goto('/totoras')
+  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Guardias' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Guardias' })).toBeVisible()
+
+  const ahora = page.locator('[aria-current="true"]')
+  await expect(ahora).toHaveCount(1)
+  await expect(ahora).toContainText('Ahora')
+  await expect(ahora.getByRole('link', { name: /^Llamar a / })).toHaveAttribute('href', /^tel:\+549/)
+
+  const mes = page.getByRole('heading', { level: 2 })
+  const mesActual = await mes.textContent()
+  await page.getByRole('link', { name: /^Mes siguiente/ }).click()
+  await expect(page).toHaveURL(/\?mes=\d{4}-\d{2}$/)
+  await expect(mes).not.toHaveText(mesActual ?? '')
+})
