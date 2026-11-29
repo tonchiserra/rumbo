@@ -10,3 +10,18 @@ test('el inicio muestra quién está de guardia ahora, con su teléfono', async 
   await expect(guardia.getByText(/^Turno (día|noche), de \d{2}:\d{2} a \d{2}:\d{2}$/)).toBeVisible()
   await expect(guardia.getByRole('link', { name: /^Llamar a / })).toHaveAttribute('href', /^tel:\+549\d{10}$/)
 })
+
+test('el directorio lista a los conductores visibles y filtra por servicio', async ({ page }) => {
+  await page.goto('/totoras/conductores')
+  await expect(page.getByRole('heading', { level: 1, name: 'Conductores' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Ana Pérez/ })).toBeVisible()
+  // Iván Molina está oculto (sin consentimiento): no figura.
+  await expect(page.getByText('Iván Molina')).toHaveCount(0)
+
+  const filtro = page.getByRole('navigation', { name: 'Filtrar por servicio' })
+  await filtro.getByRole('link', { name: 'Aeropuerto' }).click()
+  await expect(page).toHaveURL(/\?servicio=aeropuerto$/)
+  await expect(filtro.getByRole('link', { name: 'Aeropuerto' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('link', { name: /Diego Ruiz/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Ana Pérez/ })).toHaveCount(0)
+})
