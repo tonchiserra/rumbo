@@ -4,6 +4,7 @@ import { TransicionPagina } from '@/componentes/transicion-pagina'
 import { obtenerLocalidadOFallar } from '@/lib/datos/localidades'
 import { Disponibles } from './disponibles'
 import { GuardiaAhora } from './guardia-ahora'
+import { ProximosViajes } from './proximos-viajes'
 
 export default function Inicio({ params }: PageProps<'/[localidad]'>) {
   return (
@@ -42,6 +43,10 @@ async function ContenidoInicio({ params }: Pick<PageProps<'/[localidad]'>, 'para
 
       <Suspense fallback={<Esqueleto className="h-40" />}>
         <Disponibles localidad={localidad} />
+      </Suspense>
+
+      <Suspense fallback={<Esqueleto className="h-48" />}>
+        <ProximosViajes localidad={localidad} />
       </Suspense>
     </div>
   )
