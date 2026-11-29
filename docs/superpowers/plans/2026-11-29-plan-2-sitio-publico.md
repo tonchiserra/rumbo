@@ -60,7 +60,7 @@ Aplican a todas las tareas (además de las del plan 1, que siguen vigentes):
 3. **Fotos sin optimizador de imágenes.** `next/image` con `unoptimized`: las fotos ya se suben reducidas (spec 12) y así no se consume la cuota de optimización de Vercel Hobby.
 4. **Guardias como agenda.** En el celular se lee mejor un renglón por día que una grilla de 7 columnas.
 5. **Títulos fijos por página.** `generateMetadata` con `params` volvería dinámicas páginas que hoy son estáticas (el perfil). Se revisa en `/design` o en el plan 5.
-6. **404 dentro de `<Suspense>`.** Las páginas llaman a `notFound()` dentro de `<Suspense>`. Con lecturas cacheadas, Next resuelve antes de empezar a transmitir y responde 404 con `noindex` (verificado con un build de prueba). Si alguna vez la respuesta ya empezó a transmitirse, la doc de Next 16 avisa que el estado queda en 200, con `noindex` y la página de "no encontrado".
+6. **404 dentro de `<Suspense>`.** Las páginas llaman a `notFound()` dentro de `<Suspense>`. Cuando Next resuelve antes de empezar a transmitir, responde 404 (pasa con lecturas ya cacheadas). Si la respuesta ya empezó a transmitirse, el estado queda en **200**, con `<meta name="robots" content="noindex">` y la página de "no encontrado". Medido con `next start`: `/otra` da 200 en la primera visita (caché vacío) y 404 después; `/otra/conductores` da 200 siempre, porque lee `searchParams`. Es el comportamiento documentado de Next 16. El usuario ve lo correcto y los buscadores no indexan esa URL; por eso ningún E2E mira el código de estado.
 7. **pgTAP sin Docker.** Runner propio con `pg` (`scripts/pgtap.mjs`) que exige que cada archivo de test esté envuelto en `begin; … rollback;`.
 
 ## Antes de empezar
