@@ -256,17 +256,19 @@ User-visible URLs stay in Spanish; the route handler of the email links is inter
 | Route | What it is |
 |---|---|
 | `/ingresar` (`?volver=`, `?error=enlace`) | Sign-in form; `SIGN_IN_PATH` |
-| `/crear-cuenta` | Sign-up form; `SIGN_UP_PATH` |
+| `/crear-cuenta` (`?volver=`) | Sign-up form; `SIGN_UP_PATH`, `signUpPath`. The return path goes on to the confirmation email link |
 | `/recuperar` | Asks for the recovery email; `PASSWORD_RESET_PATH` |
 | `/nueva-contrasena` | New password, with the session the recovery link opened; `NEW_PASSWORD_PATH` |
 | `/registro` | Driver self-registration; `REGISTRATION_PATH` |
+| `/reclamar/[token]` | Invitation claim (spec 9.3); signed out, it links to `/ingresar` and `/crear-cuenta` with the return path |
+| `/panel`, `/admin/conductores` | Where sign-in sends a driver and the admin; `PANEL_PATH`, `ADMIN_HOME_PATH` |
 | `/auth/confirmar` (`?token_hash=&type=&next=` or `?code=&next=`) | Route handler of the email links; `CONFIRM_PATH` |
 
 ### Code
 
 | Module | Exports |
 |---|---|
-| `src/lib/auth/return-path.ts` | `SIGN_IN_PATH`, `SIGN_UP_PATH`, `PASSWORD_RESET_PATH`, `NEW_PASSWORD_PATH`, `REGISTRATION_PATH`, `SignInError` (`'enlace'`), `safeReturnPath`, `signInPath`, `postSignInPath` |
+| `src/lib/auth/return-path.ts` | `SIGN_IN_PATH`, `SIGN_UP_PATH`, `PASSWORD_RESET_PATH`, `NEW_PASSWORD_PATH`, `REGISTRATION_PATH`, `PANEL_PATH`, `ADMIN_HOME_PATH`, `SignInError` (`'enlace'`), `safeReturnPath`, `signInPath`, `signUpPath`, `postSignInPath` |
 | `src/lib/auth/session.ts` | `Role`, `User`, `currentUser`, `requireUser`, `requireAdmin`, `userFromClient` |
 | `src/lib/auth/destination.ts` | `resolveDestination`, `redirectIfSignedIn` |
 | `src/lib/auth/actions.ts` | `signOut` |
