@@ -3927,3 +3927,13 @@ Pendientes anotados para planes siguientes:
 - **Tipos generados:** `reclamar_invitacion` y los campos `slug` y `foto_path` de `turnos_publicos` pueden ser `null` aunque el tipo diga `string`. Manejarlo en los planes 2 y 3.
 - **Autoregistro (plan 3):** el slug lo genera el servidor (`slugify` + `slugUnico`), no el usuario.
 - **Despliegue (plan 5):** el build debe fallar si falta `NEXT_PUBLIC_SUPABASE_URL`. Si no, la CSP apunta a localhost y bloquea Supabase.
+
+## Cambio de rumbo (2026-11-29): Supabase solo en la nube
+
+El usuario decidió no usar más Supabase local ni Docker. El plan 1 se verificó en local, pero desde ahora se trabaja contra un proyecto de **desarrollo en la nube** (sa-east-1). **Primeras tareas del plan 2:**
+
+1. **El usuario** crea la cuenta y el proyecto de desarrollo en Supabase (región São Paulo) y se loguea en la CLI con un token con permisos acotados (o `supabase login`).
+2. `supabase link` al proyecto de desarrollo. Aplicar las 5 migraciones con `db push --remote`. Cargar `seed.sql` solo en desarrollo.
+3. **Runner de pgTAP sin Docker:** `supabase test db` usa un contenedor de pg_prove y psql no está instalado. Por ejemplo, un script de Node con `pg` que ejecute cada `supabase/tests/*.sql` y falle ante cualquier `not ok`. Correrlo **solo** contra desarrollo.
+4. Reescribir los scripts `db:*` (quitar `db:start`, `db:stop` y `db:reset` local; usar `--remote` en types, advisors y push) y `env:local` (tomar URL y publishable key del proyecto en la nube).
+5. Configurar en el dashboard los equivalentes de `supabase/config.jsonc`: tablas no expuestas por defecto, `site_url`, URLs de redirect, anonymous sign-ins deshabilitado y Google OAuth (plan 3). Verificar con los advisors remotos y el test `06_permisos`, porque los permisos por defecto del proyecto hospedado pueden diferir del local.

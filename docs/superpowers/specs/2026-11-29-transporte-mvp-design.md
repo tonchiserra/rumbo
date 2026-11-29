@@ -51,7 +51,7 @@ En pueblos como Totoras (Santa Fe) no hay apps de transporte. Existen remises y 
 | Tests | Vitest, pgTAP (`supabase test db`), Playwright + axe, Lighthouse CI | |
 | CI/CD | GitHub (repo privado) + GitHub Actions + integración Git de Vercel | |
 
-Supabase va en una **cuenta nueva** dedicada al proyecto, porque la cuenta actual ya usa sus 2 proyectos gratuitos. Esa cuenta aloja los proyectos **staging** y **producción**.
+Supabase va en una **cuenta nueva** dedicada al proyecto, porque la cuenta actual ya usa sus 2 proyectos gratuitos. Esa cuenta aloja los proyectos **desarrollo** y **producción**. **Decisión del usuario (2026-11-29): no se usa Supabase local ni Docker; se trabaja siempre contra la nube.**
 
 ## 5. Arquitectura
 
@@ -185,7 +185,7 @@ Para cada destino, el perfil del conductor muestra su tarifa propia o, si no tie
 ## 9. Autenticación y autorización
 
 ### 9.1 Login
-Solo con **Google OAuth** (Supabase Auth). No hay login por email en el MVP, así que no hace falta SMTP ni captcha. En el entorno local existe además login con contraseña, solo para usuarios de prueba de los tests E2E. Está deshabilitado en staging y producción.
+Solo con **Google OAuth** (Supabase Auth). No hay login por email en el MVP, así que no hace falta SMTP ni captcha. En el proyecto de desarrollo existe además login con contraseña, solo para usuarios de prueba de los tests E2E. Está deshabilitado en producción.
 
 ### 9.2 Matriz de permisos (RLS)
 
@@ -285,16 +285,16 @@ El token solo viaja en el link.
 | E2E | Playwright (viewport de celular) + axe | Inicio → perfil → link de WhatsApp correcto. Disponibilidad del conductor visible en la vista pública. Publicar un viaje compartido. Grilla de guardias del admin. Flujo de invitación. |
 | Performance | Lighthouse CI (móvil, 4G simulado) | LCP ≤ 2,5 s (objetivo 2 s), INP ≤ 200 ms, CLS ≤ 0,05. JS de primera carga ≤ 150 KB gzip en rutas públicas. Se ajusta una sola vez tras medir el proyecto base y queda fijo en CI. |
 
-Los tests de base de datos y los E2E corren contra Supabase local (Docker), que es un requisito del entorno de desarrollo.
+Los tests de base de datos y los E2E corren contra el **proyecto de desarrollo en la nube**, nunca contra producción. Los tests pgTAP vacían tablas dentro de una transacción que se revierte al final. Como `supabase test db` usa un contenedor Docker y no hay psql instalado, en el plan 2 se define un runner de pgTAP sin Docker.
 
 ## 14. Entornos y despliegue
-- **Entornos:** local (Supabase en Docker), staging (proyecto Supabase 1, usado por las vistas previas de Vercel) y producción (proyecto Supabase 2).
+- **Entornos:** desarrollo (proyecto Supabase 1, en la nube: desarrollo local de Next, tests y vistas previas de Vercel, con datos ficticios) y producción (proyecto Supabase 2). No hay Supabase local.
 - **Repo:** privado en GitHub. Vercel crea una vista previa por PR y despliega producción desde `main`.
 - **GitHub Actions:** typecheck, lint, Vitest, pgTAP, Playwright y Lighthouse CI.
-- **Migraciones:** viven en `supabase/migrations`. Se aplican a staging desde CI al pushear a una rama con PR, y a producción al mergear a `main`.
+- **Migraciones:** viven en `supabase/migrations`. Se aplican a desarrollo desde CI al pushear a una rama con PR, y a producción al mergear a `main`.
 - **Keep-alive:** una tarea diaria de Vercel Schedules hace una consulta mínima a cada proyecto de Supabase para evitar la pausa por 7 días de inactividad.
 - **Dominio:** `*.vercel.app` hasta tener nombre.
-- **Herramientas necesarias:** Vercel CLI (no instalada aún), Supabase CLI y Docker.
+- **Herramientas necesarias:** Vercel CLI (no instalada aún) y Supabase CLI (devDependency). Docker no.
 
 ## 15. Riesgos y supuestos
 - **Cuenta adicional de Supabase:** se crea para sortear el límite de 2 proyectos gratuitos. Es una zona gris de los términos del servicio. Alternativa sin riesgo: que la organización sea de otra persona y el usuario participe con rol Developer.
