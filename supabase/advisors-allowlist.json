@@ -1,0 +1,27 @@
+[
+  {
+    "lint": "anon_security_definer_function_executable",
+    "function": "public.public_duty_shifts",
+    "reason": "Intentional public endpoint (spec 8.5): the duty calendar shows the on-call driver's name and phone even when the profile is hidden. Read-only, range capped at 62 days, excludes suspended drivers."
+  },
+  {
+    "lint": "authenticated_security_definer_function_executable",
+    "function": "public.public_duty_shifts",
+    "reason": "Same public endpoint, called by signed-in users."
+  },
+  {
+    "lint": "anon_security_definer_function_executable",
+    "function": "public.preview_invitation",
+    "reason": "Intentional (spec 9.3): the claim page shows '¿Sos {nombre}?' before signing in. Only returns name, photo and town for a valid, unused, unexpired token hash."
+  },
+  {
+    "lint": "authenticated_security_definer_function_executable",
+    "function": "public.preview_invitation",
+    "reason": "Same preview, called by signed-in users."
+  },
+  {
+    "lint": "authenticated_security_definer_function_executable",
+    "function": "public.claim_invitation",
+    "reason": "Intentional (spec 9.3): a signed-in user claims a driver profile. Checks auth.uid(), rate-limits failed attempts and records every attempt; anon cannot execute it."
+  }
+]
