@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es-AR">
+  <body style="margin: 0; padding: 24px; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #111111; background: #ffffff">
+    <h1 style="font-size: 20px; margin: 0 0 16px">Confirmá tu cuenta de Rumbo</h1>
+    <p style="margin: 0 0 16px">Hola. Para terminar de crear tu cuenta, confirmá tu email con este botón:</p>
+    <p style="margin: 0 0 24px">
+      <a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/registro" style="display: inline-block; padding: 12px 20px; border-radius: 8px; background: #2563eb; color: #ffffff; font-weight: 600; text-decoration: none">Confirmar mi cuenta</a>
+    </p>
+    <p style="margin: 0 0 8px; font-size: 14px">El enlace vence en 1 hora y sirve una sola vez.</p>
+    <p style="margin: 0; font-size: 14px">Si no creaste una cuenta en Rumbo, ignorá este mail.</p>
+  </body>
+</html>

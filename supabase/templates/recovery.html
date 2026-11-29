@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es-AR">
+  <body style="margin: 0; padding: 24px; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #111111; background: #ffffff">
+    <h1 style="font-size: 20px; margin: 0 0 16px">Cambiá tu contraseña de Rumbo</h1>
+    <p style="margin: 0 0 16px">Pediste cambiar la contraseña de tu cuenta. Elegí una nueva con este botón:</p>
+    <p style="margin: 0 0 24px">
+      <a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/nueva-contrasena" style="display: inline-block; padding: 12px 20px; border-radius: 8px; background: #2563eb; color: #ffffff; font-weight: 600; text-decoration: none">Elegir una contraseña nueva</a>
+    </p>
+    <p style="margin: 0 0 8px; font-size: 14px">El enlace vence en 1 hora y sirve una sola vez.</p>
+    <p style="margin: 0; font-size: 14px">Si no lo pediste vos, ignorá este mail: tu contraseña sigue siendo la misma.</p>
+  </body>
+</html>

@@ -27,6 +27,6 @@
   {
     "lint": "auth_leaked_password_protection",
     "entity": "Auth",
-    "reason": "Leaked password protection (HaveIBeenPwned) is only available on Supabase Pro; the project is on the free plan. Mitigation: Auth enforces a minimum password length and character mix, and the sign-up form validates the same rules. Revisit when moving to Pro."
+    "reason": "Leaked password protection (HaveIBeenPwned) is only available on Supabase Pro; the project is on the free plan. Mitigation: Auth requires at least 10 characters with letters and digits (supabase/config.jsonc, pushed to the development project), and the sign-up and new-password forms validate the same rules (src/lib/validation/auth.ts). Revisit when moving to Pro."
   }
 ]
