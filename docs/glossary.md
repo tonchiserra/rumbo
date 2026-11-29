@@ -154,3 +154,81 @@ Constraints, indexes, triggers and policies are renamed after their table and co
 | `COLOR_TEMA`, `COLOR_FONDO` | `THEME_COLOR`, `BACKGROUND_COLOR` |
 | cache tags `conductores:{id}`, `conductor:{id}`, `guardias:{id}`, `tarifas:{id}`, `viajes:{id}`, `disponibilidades:{id}` | `drivers:{townId}`, `driver:{driverId}`, `duty-shifts:{townId}`, `fares:{townId}`, `shared-rides:{townId}`, `availabilities:{townId}` |
 | View Transition classes `aparecer`, `desaparecer` | `appear`, `disappear` (`nav-forward`, `nav-back` and `morph` stay) |
+
+## Code API
+
+Old exported names and their English replacements, module by module. Plans written before the translation use the old names: map them with these tables. Object fields follow the database columns in camelCase (`town.name`, `driver.photoPath`, `ride.departsAt`, `fare.updatedAt`).
+
+### `src/lib/domain/`
+
+| Before | After |
+|---|---|
+| `zona-horaria.ts`: `FechaLocal` `{ anio, mes, dia }`, `PartesLocales` `{ …, hora, minuto }` | `time-zone.ts`: `LocalDate` `{ year, month, day }`, `LocalParts` `{ …, hour, minute }` |
+| `partesLocales`, `aFechaIso`, `desdeFechaIso`, `sumarDias`, `offsetMinutos`, `instanteDesdeLocal` | `localParts`, `toIsoDate`, `fromIsoDate`, `addDays`, `offsetMinutes`, `instantFromLocal` |
+| `turnos.ts`: `Franja` (`'dia' \| 'noche'`), `Turno` `{ fecha, franja }`, `ConfigTurnos` `{ zonaHoraria, inicioTurnoDia, inicioTurnoNoche }` | `shifts.ts`: `ShiftPeriod` (`'day' \| 'night'`), `Shift` `{ date, period }`, `ShiftConfig` `{ timeZone, dayShiftStart, nightShiftStart }` |
+| `minutosDesdeHora`, `turnoActual`, `rangoTurno` (`{ inicio, fin }`), `siguienteTurno`, `proximoCambioDeTurno` | `minutesFromTime`, `currentShift`, `shiftRange` (`{ start, end }`), `nextShift`, `nextShiftChange` |
+| `guardias.ts`: `etiquetaFranja`, `buscarTurno`, `GuardiaProxima` `{ fecha, franja, inicio, fin }`, `proximasGuardias` | `duty-shifts.ts`: `periodLabel`, `findShift`, `UpcomingDutyShift` `{ date, period, start, end }`, `upcomingDutyShifts` |
+| `calendario.ts`: `esMesValido`, `mesDeFecha`, `sumarMeses`, `rangoDelMes` (`{ desde, hasta }`), `nombreDelMes`, `DiaAgenda` `{ fecha, dia, turnos: { dia, noche } }`, `diasDelMes` | `calendar.ts`: `isValidMonth`, `monthOfDate`, `addMonths`, `monthRange` (`{ from, to }`), `monthName`, `CalendarDay` `{ date, dayOfMonth, shifts: { day, night } }`, `daysOfMonth` |
+| `contacto.ts`: `primerNombre`, `linkLlamada`, `linkWhatsApp`, `mensajeContacto({ nombreConductor, nombreApp })`, `mensajeReservaViaje({ nombreConductor, destino, saleAt, lugares, zonaHoraria })`, `numeroWhatsApp({ telefono, whatsapp })` | `contact.ts`: `firstName`, `callLink`, `whatsAppLink`, `contactMessage({ driverName, appName })`, `rideBookingMessage({ driverName, destination, departsAt, seats, timeZone })`, `whatsAppNumber({ phone, whatsapp })` |
+| `directorio.ts`: `servicioDesdeBusqueda`, `filtrarPorServicio`, `serviciosConConductores` | `directory.ts`: `serviceFromSearch`, `filterByService`, `servicesWithDrivers` |
+| `disponibilidad.ts`: `OPCIONES_DISPONIBILIDAD` (`'1h' \| '2h' \| '4h' \| 'hasta-cambio'`), `OpcionDisponibilidad`, `MAXIMO_DISPONIBILIDAD_MS`, `calcularDisponibleHasta`, `estaDisponible` | `availability.ts`: `AVAILABILITY_OPTIONS` (`'1h' \| '2h' \| '4h' \| 'until-shift-change'`), `AvailabilityOption`, `MAX_AVAILABILITY_MS`, `computeAvailableUntil`, `isAvailable` |
+| `disponibles.ts`: `MapaDisponibles`, `CambioDisponibilidad` (`tipo: 'alta' \| 'baja'`), `EventoRealtime`, `mapaDesde`, `interpretarEvento`, `aplicarCambio`, `idsVigentes`, `msHastaProximoVencimiento` | `available-now.ts`: `AvailabilityMap`, `AvailabilityChange` (`type: 'add' \| 'remove'`), `RealtimeEvent`, `toAvailabilityMap`, `parseRealtimeEvent`, `applyChange`, `activeDriverIds`, `msUntilNextExpiry` |
+| `formato.ts`: `formatearPrecio`, `fechaLarga`, `horaCorta`, `textoAntiguedad`, `textoVehiculo({ marca, modelo, color, lugares })`, `iniciales`, `capitalizar` | `format.ts`: `formatPrice`, `longDate`, `shortTime`, `ageText`, `vehicleText({ make, model, color, seats })`, `initials`, `capitalize` |
+| `navegacion.ts`: `SECCIONES` `{ segmento, etiqueta }`, `Seccion`, `rutaSeccion`, `seccionActiva` | `navigation.ts`: `SECTIONS` `{ segment, label }` (segments stay Spanish), `Section`, `sectionPath`, `activeSection` |
+| `slug.ts`: `LARGO_MAXIMO_SLUG`, `slugify`, `slugUnico`, `esSlugValido` | `slug.ts`: `MAX_SLUG_LENGTH`, `slugify`, `uniqueSlug`, `isValidSlug` |
+| `tarifas.ts`: `DIAS_TARIFA_DESACTUALIZADA`, `antiguedadTarifa` (`{ dias, desactualizada }`), `Tarifa` `{ destinoId, conductorId, precio, actualizadoAt }`, `TarifaParaDestino` `{ destinoId, tarifa, esReferencia }`, `resolverTarifas(destinoIds, propias, base)` | `fares.ts`: `STALE_FARE_DAYS`, `fareAge` (`{ days, stale }`), `Fare` `{ destinationId, driverId, price, updatedAt }`, `DestinationFare` `{ destinationId, fare, isReference }`, `resolveFares(destinationIds, own, base)` |
+| `telefono.ts`: `normalizarTelefonoAR(entrada, { celular })`, `formatearTelefono`, `esCelularAR` | `phone.ts`: `normalizeArPhone(input, { mobile })`, `formatPhone`, `isArMobile` |
+| `viajes.ts`: `viajesVigentes`, `agruparPorDia` (`{ fecha, viajes }`), `textoLugares`, `MAXIMO_LUGARES_POR_RESERVA`, `opcionesLugares` | `shared-rides.ts`: `upcomingRides`, `groupByDay` (`{ date, rides }`), `seatsText`, `MAX_SEATS_PER_BOOKING`, `seatOptions` |
+
+### `src/lib/data/`, `src/lib/supabase/` and the rest of `src/lib/`
+
+| Before | After |
+|---|---|
+| `localidades.ts`: `obtenerLocalidad`, `listarSlugsLocalidades`, `obtenerLocalidadOFallar` | `towns.ts`: `getTown`, `listTownSlugs`, `getTownOrNotFound` |
+| `conductores.ts`: `listarConductores`, `obtenerConductor` | `drivers.ts`: `listDrivers`, `getDriver` |
+| `guardias.ts`: `obtenerTurnos(localidad, desde, hasta)` | `duty-shifts.ts`: `getDutyShifts(town, from, to)` |
+| `tarifas.ts`: `obtenerTarifas` (`{ destinos, tarifas }`) | `fares.ts`: `getFares` (`{ destinations, fares }`) |
+| `viajes.ts`: `listarViajes` | `shared-rides.ts`: `listSharedRides` |
+| `disponibilidades.ts`: `listarDisponibilidades` | `availabilities.ts`: `listAvailabilities` |
+| `servicios.ts`: `listarServicios` | `services.ts`: `listServices` |
+| `fotos.ts`: `BUCKET_FOTOS`, `urlPublicaFoto` | `photos.ts`: `DRIVER_PHOTOS_BUCKET`, `publicPhotoUrl` |
+| `columnas.ts`: `COLUMNAS_CONDUCTOR_PUBLICO`, `SELECCION_CONDUCTOR`, `SELECCION_VIAJE`, `COLUMNAS_LOCALIDAD` | `columns.ts`: `PUBLIC_DRIVER_COLUMNS`, `DRIVER_SELECT`, `SHARED_RIDE_SELECT`, `TOWN_COLUMNS` |
+| `mapeos.ts`: `aLocalidad`, `aConductorPublico`, `resumirConductor`, `aTurnoPublico`, `aTarifa`, `aViajePublico`, `aDisponibilidad` (rows `FilaLocalidad`, `FilaConductor`, `FilaTurnoPublico`, `FilaTarifa`, `FilaViaje`, `FilaDisponibilidad`) | `mappers.ts`: `toTown`, `toPublicDriver`, `summarizeDriver`, `toPublicDutyShift`, `toFare`, `toPublicSharedRide`, `toAvailability` (rows `TownRow`, `DriverRow`, `PublicDutyShiftRow`, `FareRow`, `SharedRideRow`, `AvailabilityRow`) |
+| `tipos.ts`: `Localidad`, `Servicio`, `Vehiculo`, `ConductorPublico`, `ConductorResumen`, `TurnoPublico`, `Destino`, `TarifasLocalidad`, `ViajePublico`, `Disponibilidad` | `types.ts`: `Town`, `Service`, `Vehicle`, `PublicDriver`, `DriverSummary`, `PublicDutyShift`, `Destination`, `TownFares`, `PublicSharedRide`, `Availability` |
+| `tags.localidades()`, `tags.servicios()`, `tags.conductores`, `tags.conductor`, `tags.guardias`, `tags.tarifas`, `tags.viajes`, `tags.disponibilidades` | `tags.towns()` (`'towns'`), `tags.services()` (`'services'`), `tags.drivers`, `tags.driver`, `tags.dutyShifts`, `tags.fares`, `tags.sharedRides`, `tags.availabilities` |
+| `supabase/publico.ts`: `crearClientePublico` | `supabase/public.ts`: `createPublicSupabaseClient` |
+| `supabase/servidor.ts`: `crearClienteServidor` | `supabase/server.ts`: `createServerSupabaseClient` |
+| `supabase/navegador.ts`: `crearClienteNavegador` | `supabase/browser.ts`: `createBrowserSupabaseClient` |
+| `env.ts`: `EnvPublico`, `leerEnvPublico`, `envPublico` | `env.ts`: `PublicEnv`, `parsePublicEnv`, `publicEnv` |
+| `tiempo.ts`: `ahoraEnServidor`, `horaDeReferencia` | `time.ts`: `serverNow`, `referenceTime` |
+| `config/seguridad.ts`: `Cabecera`, `OpcionesSeguridad` `{ supabaseUrl, desarrollo }`, `construirCsp`, `cabecerasSeguridad` | `config/security.ts`: `Header`, `SecurityOptions` `{ supabaseUrl, development }`, `buildCsp`, `securityHeaders` |
+| `config/icono.tsx`: `dibujarIcono` | `config/icon.tsx`: `drawIcon` |
+
+### `src/components/`
+
+| Before | After |
+|---|---|
+| `avatar-conductor.tsx`: `AvatarConductor({ nombre, fotoPath, tamano: 'chico' \| 'grande', idTransicion })` | `driver-avatar.tsx`: `DriverAvatar({ name, photoPath, size: 'small' \| 'large', transitionId })` (shared element name `driver-photo-{id}`) |
+| `botones-contacto.tsx`: `BotonesContacto({ nombre, telefono, whatsapp, mensaje })` | `contact-buttons.tsx`: `ContactButtons({ name, phone, whatsapp, message })` |
+| `disponibles-ahora.tsx`: `DisponiblesAhora({ localidadId, localidadSlug, zonaHoraria, conductores, iniciales })`, `data-conexion` | `available-now.tsx`: `AvailableNow({ townId, townSlug, timeZone, drivers, initial })`, `data-connection` (`connecting`, `connected`, `reconnecting`) |
+| `esqueleto.tsx`: `Esqueleto` | `skeleton.tsx`: `Skeleton` |
+| `estado-vacio.tsx`: `EstadoVacio({ titulo })` | `empty-state.tsx`: `EmptyState({ title })` |
+| `filtro-servicios.tsx`: `FiltroServicios({ localidad, servicios, activo })` | `service-filter.tsx`: `ServiceFilter({ town, services, active })` |
+| `lista-tarifas.tsx`: `ListaTarifas({ destinos, filas, referencia, marcarReferencia })` | `fare-list.tsx`: `FareList({ destinations, rows, referenceTime, markReference })` |
+| `navegacion-localidad.tsx`: `NavegacionLocalidad({ localidad })` | `town-navigation.tsx`: `TownNavigation({ town })` |
+| `proximas-guardias.tsx`: `ProximasGuardias({ guardias, zonaHoraria })` | `upcoming-duty-shifts.tsx`: `UpcomingDutyShifts({ shifts, timeZone })` |
+| `selector-reserva.tsx`: `SelectorReserva({ nombreConductor, telefono, whatsapp, destino, saleAt, lugaresLibres, zonaHoraria })` | `booking-picker.tsx`: `BookingPicker({ driverName, phone, whatsapp, destination, departsAt, availableSeats, timeZone })` |
+| `tarjeta-conductor.tsx`: `TarjetaConductor({ localidad, conductor })` | `driver-card.tsx`: `DriverCard({ town, driver })` |
+| `tarjeta-viaje.tsx`: `TarjetaViaje({ viaje, localidad, zonaHoraria, mostrarFecha })` | `shared-ride-card.tsx`: `SharedRideCard({ ride, town, timeZone, showDate })` |
+| `transicion-pagina.tsx`: `TransicionPagina`, `HACIA_ADELANTE`, `HACIA_ATRAS` | `page-transition.tsx`: `PageTransition`, `NAV_FORWARD`, `NAV_BACK` |
+
+### Routes, styles and scripts
+
+| Before | After |
+|---|---|
+| `src/app/[localidad]/disponibles.tsx` `Disponibles`, `guardia-ahora.tsx` `GuardiaAhora`, `proximos-viajes.tsx` `ProximosViajes` | `src/app/[town]/available-drivers.tsx` `AvailableDrivers`, `on-duty-now.tsx` `OnDutyNow`, `upcoming-rides.tsx` `UpcomingRides` |
+| CSS tokens `--color-fondo`, `--color-texto`, `--color-acento` (`bg-fondo`, `text-texto`, `bg-acento`) | `--color-background`, `--color-foreground`, `--color-accent` (`bg-background`, `text-foreground`, `bg-accent`) |
+| Motion tokens `--duracion-rapida/media/lenta`, `--curva-salida`, `--curva-entrada` | `--duration-fast/medium/slow`, `--easing-out`, `--easing-in` |
+| `scripts/e2e-disponibilidad.mjs <prender\|apagar>` | `scripts/e2e-availability.mjs <on\|off>` |
+| `scripts/supabase-desarrollo.mjs --guardar-en` | `scripts/supabase-dev.mjs --save-to` |
+| `scripts/lib`: `leerDestinoDesarrollo`, `conectarDesarrollo`, `elegirClavePublicable`, `analizarTap`, `extraerLineasTap`, `verificarAislamiento` | `readDevTarget`, `connectDev`, `pickPublishableKey`, `parseTap`, `extractTapLines`, `checkIsolation` |
