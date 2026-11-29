@@ -1,61 +1,61 @@
 import { describe, expect, it } from 'vitest'
-import { diasDelMes, esMesValido, mesDeFecha, nombreDelMes, rangoDelMes, sumarMeses } from './calendario'
+import { addMonths, daysOfMonth, isValidMonth, monthName, monthOfDate, monthRange } from './calendar'
 
-describe('esMesValido', () => {
-  it.each(['2026-01', '2026-12'])('acepta %s', (mes) => {
-    expect(esMesValido(mes)).toBe(true)
+describe('isValidMonth', () => {
+  it.each(['2026-01', '2026-12'])('accepts %s', (month) => {
+    expect(isValidMonth(month)).toBe(true)
   })
 
-  it('rechaza lo que no es un mes YYYY-MM', () => {
-    // Un bucle y no it.each: it.each expande los arreglos como argumentos.
-    for (const valor of [undefined, '', '2026-13', '2026-00', '2026-1', '26-01', ['2026-01']]) {
-      expect(esMesValido(valor)).toBe(false)
+  it('rejects anything that is not a YYYY-MM month', () => {
+    // A loop and not it.each: it.each spreads arrays as arguments.
+    for (const value of [undefined, '', '2026-13', '2026-00', '2026-1', '26-01', ['2026-01']]) {
+      expect(isValidMonth(value)).toBe(false)
     }
   })
 })
 
-describe('mesDeFecha y sumarMeses', () => {
-  it('toma el mes de una fecha', () => {
-    expect(mesDeFecha('2026-12-31')).toBe('2026-12')
+describe('monthOfDate and addMonths', () => {
+  it('takes the month of a date', () => {
+    expect(monthOfDate('2026-12-31')).toBe('2026-12')
   })
 
-  it('suma y resta meses cruzando el año', () => {
-    expect(sumarMeses('2026-12', 1)).toBe('2027-01')
-    expect(sumarMeses('2026-01', -1)).toBe('2025-12')
-    expect(sumarMeses('2026-05', 0)).toBe('2026-05')
-  })
-})
-
-describe('rangoDelMes', () => {
-  it('va del primero al último día', () => {
-    expect(rangoDelMes('2026-11')).toEqual({ desde: '2026-11-01', hasta: '2026-11-30' })
-    expect(rangoDelMes('2026-02')).toEqual({ desde: '2026-02-01', hasta: '2026-02-28' })
-    expect(rangoDelMes('2028-02')).toEqual({ desde: '2028-02-01', hasta: '2028-02-29' })
+  it('adds and subtracts months across years', () => {
+    expect(addMonths('2026-12', 1)).toBe('2027-01')
+    expect(addMonths('2026-01', -1)).toBe('2025-12')
+    expect(addMonths('2026-05', 0)).toBe('2026-05')
   })
 })
 
-describe('nombreDelMes', () => {
-  it('nombra el mes en español con el año', () => {
-    expect(nombreDelMes('2026-12')).toMatch(/^diciembre.*2026$/)
+describe('monthRange', () => {
+  it('goes from the first to the last day', () => {
+    expect(monthRange('2026-11')).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+    expect(monthRange('2026-02')).toEqual({ from: '2026-02-01', to: '2026-02-28' })
+    expect(monthRange('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' })
   })
 })
 
-describe('diasDelMes', () => {
-  it('arma un día por fecha y ubica cada turno en su franja', () => {
-    const turnos = [
-      { fecha: '2026-02-01', franja: 'noche' as const, nombre: 'Bruno' },
-      { fecha: '2026-02-01', franja: 'dia' as const, nombre: 'Ana' },
-      { fecha: '2026-02-28', franja: 'dia' as const, nombre: 'Carla' },
-      { fecha: '2026-03-01', franja: 'dia' as const, nombre: 'Fuera del mes' },
+describe('monthName', () => {
+  it('names the month in Spanish with the year', () => {
+    expect(monthName('2026-12')).toMatch(/^diciembre.*2026$/)
+  })
+})
+
+describe('daysOfMonth', () => {
+  it('builds one day per date and puts each shift in its period', () => {
+    const shifts = [
+      { date: '2026-02-01', period: 'night' as const, name: 'Bruno' },
+      { date: '2026-02-01', period: 'day' as const, name: 'Ana' },
+      { date: '2026-02-28', period: 'day' as const, name: 'Carla' },
+      { date: '2026-03-01', period: 'day' as const, name: 'Outside the month' },
     ]
-    const dias = diasDelMes('2026-02', turnos)
-    expect(dias).toHaveLength(28)
-    expect(dias[0]).toEqual({
-      fecha: '2026-02-01',
-      dia: 1,
-      turnos: { dia: turnos[1], noche: turnos[0] },
+    const days = daysOfMonth('2026-02', shifts)
+    expect(days).toHaveLength(28)
+    expect(days[0]).toEqual({
+      date: '2026-02-01',
+      dayOfMonth: 1,
+      shifts: { day: shifts[1], night: shifts[0] },
     })
-    expect(dias[1]?.turnos).toEqual({ dia: null, noche: null })
-    expect(dias[27]?.turnos.dia?.nombre).toBe('Carla')
+    expect(days[1]?.shifts).toEqual({ day: null, night: null })
+    expect(days[27]?.shifts.day?.name).toBe('Carla')
   })
 })

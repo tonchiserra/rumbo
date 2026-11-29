@@ -1,41 +1,41 @@
 import { describe, expect, it } from 'vitest'
-import { filtrarPorServicio, servicioDesdeBusqueda, serviciosConConductores } from './directorio'
+import { filterByService, serviceFromSearch, servicesWithDrivers } from './directory'
 
-const SERVICIOS = [
-  { slug: 'aeropuerto', nombre: 'Aeropuerto' },
-  { slug: 'mascotas', nombre: 'Acepta mascotas' },
-  { slug: 'accesible', nombre: 'Accesible' },
+const SERVICES = [
+  { slug: 'aeropuerto', name: 'Aeropuerto' },
+  { slug: 'mascotas', name: 'Acepta mascotas' },
+  { slug: 'accesible', name: 'Accesible' },
 ]
-const CONDUCTORES = [
-  { nombre: 'Ana', servicios: [{ slug: 'aeropuerto' }] },
-  { nombre: 'Bruno', servicios: [{ slug: 'aeropuerto' }, { slug: 'mascotas' }] },
-  { nombre: 'Carla', servicios: [] },
+const DRIVERS = [
+  { name: 'Ana', services: [{ slug: 'aeropuerto' }] },
+  { name: 'Bruno', services: [{ slug: 'aeropuerto' }, { slug: 'mascotas' }] },
+  { name: 'Carla', services: [] },
 ]
 
-describe('servicioDesdeBusqueda', () => {
-  it('acepta un servicio que existe', () => {
-    expect(servicioDesdeBusqueda('mascotas', SERVICIOS)).toBe('mascotas')
+describe('serviceFromSearch', () => {
+  it('accepts a service that exists', () => {
+    expect(serviceFromSearch('mascotas', SERVICES)).toBe('mascotas')
   })
 
-  it('descarta valores ausentes, repetidos o desconocidos', () => {
-    expect(servicioDesdeBusqueda(undefined, SERVICIOS)).toBeNull()
-    expect(servicioDesdeBusqueda(['mascotas', 'aeropuerto'], SERVICIOS)).toBeNull()
-    expect(servicioDesdeBusqueda('inventado', SERVICIOS)).toBeNull()
+  it('discards missing, repeated or unknown values', () => {
+    expect(serviceFromSearch(undefined, SERVICES)).toBeNull()
+    expect(serviceFromSearch(['mascotas', 'aeropuerto'], SERVICES)).toBeNull()
+    expect(serviceFromSearch('inventado', SERVICES)).toBeNull()
   })
 })
 
-describe('filtrarPorServicio', () => {
-  it('sin servicio devuelve todos', () => {
-    expect(filtrarPorServicio(CONDUCTORES, null)).toHaveLength(3)
+describe('filterByService', () => {
+  it('without a service returns everyone', () => {
+    expect(filterByService(DRIVERS, null)).toHaveLength(3)
   })
 
-  it('deja solo a quienes ofrecen el servicio', () => {
-    expect(filtrarPorServicio(CONDUCTORES, 'mascotas').map((c) => c.nombre)).toEqual(['Bruno'])
+  it('keeps only the drivers who offer the service', () => {
+    expect(filterByService(DRIVERS, 'mascotas').map((d) => d.name)).toEqual(['Bruno'])
   })
 })
 
-describe('serviciosConConductores', () => {
-  it('ofrece solo los servicios que tiene al menos un conductor, en el mismo orden', () => {
-    expect(serviciosConConductores(SERVICIOS, CONDUCTORES).map((s) => s.slug)).toEqual(['aeropuerto', 'mascotas'])
+describe('servicesWithDrivers', () => {
+  it('offers only the services that at least one driver has, in the same order', () => {
+    expect(servicesWithDrivers(SERVICES, DRIVERS).map((s) => s.slug)).toEqual(['aeropuerto', 'mascotas'])
   })
 })

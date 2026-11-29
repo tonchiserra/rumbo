@@ -1,71 +1,71 @@
-const formateadorPrecio = new Intl.NumberFormat('es-AR', {
+const priceFormatter = new Intl.NumberFormat('es-AR', {
   style: 'currency',
   currency: 'ARS',
   minimumFractionDigits: 0,
   maximumFractionDigits: 0,
 })
 
-export function formatearPrecio(pesos: number): string {
-  return formateadorPrecio.format(pesos)
+export function formatPrice(pesos: number): string {
+  return priceFormatter.format(pesos)
 }
 
 /** "jueves 12 de noviembre" */
-export function fechaLarga(instante: Date, zona: string): string {
-  const partes = new Intl.DateTimeFormat('es-AR', {
-    timeZone: zona,
+export function longDate(instant: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('es-AR', {
+    timeZone,
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-  }).formatToParts(instante)
-  const valor = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)?.value ?? ''
-  return `${valor('weekday')} ${valor('day')} de ${valor('month')}`
+  }).formatToParts(instant)
+  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${value('weekday')} ${value('day')} de ${value('month')}`
 }
 
 /** "07:00" */
-export function horaCorta(instante: Date, zona: string): string {
+export function shortTime(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat('es-AR', {
-    timeZone: zona,
+    timeZone,
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-  }).format(instante)
+  }).format(instant)
 }
 
 /** "Actualizado hoy", "Actualizado ayer", "Actualizado hace 12 días" (spec 8.3). */
-export function textoAntiguedad(dias: number): string {
-  if (dias <= 0) return 'Actualizado hoy'
-  if (dias === 1) return 'Actualizado ayer'
-  return `Actualizado hace ${dias} días`
+export function ageText(days: number): string {
+  if (days <= 0) return 'Actualizado hoy'
+  if (days === 1) return 'Actualizado ayer'
+  return `Actualizado hace ${days} días`
 }
 
-/** "Toyota Etios · Gris · 4 lugares". null si no hay ningún dato del vehículo. */
-export function textoVehiculo({
-  marca,
-  modelo,
+/** "Toyota Etios · Gris · 4 lugares". null if there is no vehicle data at all. */
+export function vehicleText({
+  make,
+  model,
   color,
-  lugares,
+  seats,
 }: {
-  marca: string | null
-  modelo: string | null
+  make: string | null
+  model: string | null
   color: string | null
-  lugares: number | null
+  seats: number | null
 }): string | null {
-  const partes = [
-    [marca, modelo].filter((parte): parte is string => Boolean(parte)).join(' '),
+  const parts = [
+    [make, model].filter((part): part is string => Boolean(part)).join(' '),
     color ?? '',
-    lugares ? (lugares === 1 ? '1 lugar' : `${lugares} lugares`) : '',
-  ].filter((parte) => parte.length > 0)
-  return partes.length > 0 ? partes.join(' · ') : null
+    seats ? (seats === 1 ? '1 lugar' : `${seats} lugares`) : '',
+  ].filter((part) => part.length > 0)
+  return parts.length > 0 ? parts.join(' · ') : null
 }
 
-/** Primera letra del primer y del último nombre: "Ana María Pérez" → "AP". */
-export function iniciales(nombre: string): string {
-  const palabras = nombre.trim().split(/\s+/).filter((palabra) => palabra.length > 0)
-  const primera = palabras[0]?.charAt(0) ?? ''
-  const ultima = palabras.length > 1 ? (palabras.at(-1)?.charAt(0) ?? '') : ''
-  return `${primera}${ultima}`.toLocaleUpperCase('es-AR')
+/** First letter of the first and the last name: "Ana María Pérez" → "AP". */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter((word) => word.length > 0)
+  const first = words[0]?.charAt(0) ?? ''
+  const last = words.length > 1 ? (words.at(-1)?.charAt(0) ?? '') : ''
+  return `${first}${last}`.toLocaleUpperCase('es-AR')
 }
 
-export function capitalizar(texto: string): string {
-  return texto.charAt(0).toLocaleUpperCase('es-AR') + texto.slice(1)
+export function capitalize(text: string): string {
+  return text.charAt(0).toLocaleUpperCase('es-AR') + text.slice(1)
 }

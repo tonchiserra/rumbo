@@ -1,54 +1,56 @@
-import { estaDisponible } from './disponibilidad'
+import { isAvailable } from './availability'
 
-/** conductorId → hasta (ISO). Estado de "Disponibles ahora" en el navegador. */
-export type MapaDisponibles = Readonly<Record<string, string>>
+/** driverId → availableUntil (ISO). State of "Disponibles ahora" in the browser. */
+export type AvailabilityMap = Readonly<Record<string, string>>
 
-export type CambioDisponibilidad =
-  | { tipo: 'alta'; conductorId: string; hasta: string }
-  | { tipo: 'baja'; conductorId: string }
+export type AvailabilityChange =
+  | { type: 'add'; driverId: string; availableUntil: string }
+  | { type: 'remove'; driverId: string }
 
-/** Lo que usamos de un evento postgres_changes de Realtime. */
-export type EventoRealtime = { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> }
+/** What we use from a Realtime postgres_changes event. */
+export type RealtimeEvent = { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> }
 
-export function mapaDesde(disponibilidades: readonly { conductorId: string; hasta: string }[]): MapaDisponibles {
-  return Object.fromEntries(disponibilidades.map((d) => [d.conductorId, d.hasta]))
+export function toAvailabilityMap(
+  availabilities: readonly { driverId: string; availableUntil: string }[],
+): AvailabilityMap {
+  return Object.fromEntries(availabilities.map((a) => [a.driverId, a.availableUntil]))
 }
 
-function textoNoVacio(valor: unknown): string | null {
-  return typeof valor === 'string' && valor.length > 0 ? valor : null
+function nonEmptyString(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null
 }
 
-export function interpretarEvento(evento: EventoRealtime): CambioDisponibilidad | null {
-  if (evento.eventType === 'DELETE') {
-    const conductorId = textoNoVacio(evento.old.conductor_id)
-    return conductorId ? { tipo: 'baja', conductorId } : null
+export function parseRealtimeEvent(event: RealtimeEvent): AvailabilityChange | null {
+  if (event.eventType === 'DELETE') {
+    const driverId = nonEmptyString(event.old.driver_id)
+    return driverId ? { type: 'remove', driverId } : null
   }
-  if (evento.eventType === 'INSERT' || evento.eventType === 'UPDATE') {
-    const conductorId = textoNoVacio(evento.new.conductor_id)
-    const hasta = textoNoVacio(evento.new.hasta)
-    if (!conductorId || !hasta || !Number.isFinite(Date.parse(hasta))) return null
-    return { tipo: 'alta', conductorId, hasta }
+  if (event.eventType === 'INSERT' || event.eventType === 'UPDATE') {
+    const driverId = nonEmptyString(event.new.driver_id)
+    const availableUntil = nonEmptyString(event.new.available_until)
+    if (!driverId || !availableUntil || !Number.isFinite(Date.parse(availableUntil))) return null
+    return { type: 'add', driverId, availableUntil }
   }
   return null
 }
 
-export function aplicarCambio(mapa: MapaDisponibles, cambio: CambioDisponibilidad): MapaDisponibles {
-  if (cambio.tipo === 'alta') return { ...mapa, [cambio.conductorId]: cambio.hasta }
-  if (!(cambio.conductorId in mapa)) return mapa
-  return Object.fromEntries(Object.entries(mapa).filter(([conductorId]) => conductorId !== cambio.conductorId))
+export function applyChange(map: AvailabilityMap, change: AvailabilityChange): AvailabilityMap {
+  if (change.type === 'add') return { ...map, [change.driverId]: change.availableUntil }
+  if (!(change.driverId in map)) return map
+  return Object.fromEntries(Object.entries(map).filter(([driverId]) => driverId !== change.driverId))
 }
 
-export function idsVigentes(mapa: MapaDisponibles, ahoraMs: number): string[] {
-  const ahora = new Date(ahoraMs)
-  return Object.entries(mapa)
-    .filter(([, hasta]) => estaDisponible(hasta, ahora))
-    .map(([conductorId]) => conductorId)
+export function activeDriverIds(map: AvailabilityMap, nowMs: number): string[] {
+  const now = new Date(nowMs)
+  return Object.entries(map)
+    .filter(([, availableUntil]) => isAvailable(availableUntil, now))
+    .map(([driverId]) => driverId)
 }
 
-/** Milisegundos hasta el próximo vencimiento futuro, o null si no queda ninguno. */
-export function msHastaProximoVencimiento(mapa: MapaDisponibles, ahoraMs: number): number | null {
-  const futuros = Object.values(mapa)
-    .map((hasta) => Date.parse(hasta))
-    .filter((instante) => Number.isFinite(instante) && instante > ahoraMs)
-  return futuros.length > 0 ? Math.min(...futuros) - ahoraMs : null
+/** Milliseconds until the next future expiry, or null if none is left. */
+export function msUntilNextExpiry(map: AvailabilityMap, nowMs: number): number | null {
+  const future = Object.values(map)
+    .map((availableUntil) => Date.parse(availableUntil))
+    .filter((instant) => Number.isFinite(instant) && instant > nowMs)
+  return future.length > 0 ? Math.min(...future) - nowMs : null
 }

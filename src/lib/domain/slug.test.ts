@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esSlugValido, LARGO_MAXIMO_SLUG, slugify, slugUnico } from './slug'
+import { isValidSlug, MAX_SLUG_LENGTH, slugify, uniqueSlug } from './slug'
 
 describe('slugify', () => {
   it.each([
@@ -9,42 +9,42 @@ describe('slugify', () => {
     ['Ñandú', 'nandu'],
     ['  --Hola--  ', 'hola'],
     ['', ''],
-  ])('"%s" → "%s"', (texto, esperado) => {
-    expect(slugify(texto)).toBe(esperado)
+  ])('"%s" → "%s"', (text, expected) => {
+    expect(slugify(text)).toBe(expected)
   })
 
-  it('corta en el largo máximo sin dejar un guion al final', () => {
-    const resultado = slugify('palabra '.repeat(10))
-    expect(resultado.length).toBeLessThanOrEqual(LARGO_MAXIMO_SLUG)
-    expect(resultado.endsWith('-')).toBe(false)
-  })
-})
-
-describe('slugUnico', () => {
-  it('devuelve la base si está libre', () => {
-    expect(slugUnico('ana', new Set())).toBe('ana')
-  })
-
-  it('agrega el primer sufijo libre', () => {
-    expect(slugUnico('diego', new Set(['diego', 'diego-2']))).toBe('diego-3')
-  })
-
-  it('respeta el largo máximo al agregar el sufijo', () => {
-    const base = 'a'.repeat(LARGO_MAXIMO_SLUG)
-    const resultado = slugUnico(base, new Set([base]))
-    expect(resultado).toBe(`${'a'.repeat(LARGO_MAXIMO_SLUG - 2)}-2`)
+  it('cuts at the maximum length without leaving a trailing hyphen', () => {
+    const result = slugify('palabra '.repeat(10))
+    expect(result.length).toBeLessThanOrEqual(MAX_SLUG_LENGTH)
+    expect(result.endsWith('-')).toBe(false)
   })
 })
 
-describe('esSlugValido', () => {
-  it.each(['ana-perez', 'totoras', 'a1-b2'])('acepta %s', (slug) => {
-    expect(esSlugValido(slug)).toBe(true)
+describe('uniqueSlug', () => {
+  it('returns the base if it is free', () => {
+    expect(uniqueSlug('ana', new Set())).toBe('ana')
   })
 
-  it.each(['', 'Ana', '-ana', 'ana-', 'ana--perez', 'ana perez', '_', 'a'.repeat(LARGO_MAXIMO_SLUG + 1)])(
-    'rechaza "%s"',
+  it('adds the first free suffix', () => {
+    expect(uniqueSlug('diego', new Set(['diego', 'diego-2']))).toBe('diego-3')
+  })
+
+  it('respects the maximum length when adding the suffix', () => {
+    const base = 'a'.repeat(MAX_SLUG_LENGTH)
+    const result = uniqueSlug(base, new Set([base]))
+    expect(result).toBe(`${'a'.repeat(MAX_SLUG_LENGTH - 2)}-2`)
+  })
+})
+
+describe('isValidSlug', () => {
+  it.each(['ana-perez', 'totoras', 'a1-b2'])('accepts %s', (slug) => {
+    expect(isValidSlug(slug)).toBe(true)
+  })
+
+  it.each(['', 'Ana', '-ana', 'ana-', 'ana--perez', 'ana perez', '_', 'a'.repeat(MAX_SLUG_LENGTH + 1)])(
+    'rejects "%s"',
     (slug) => {
-      expect(esSlugValido(slug)).toBe(false)
+      expect(isValidSlug(slug)).toBe(false)
     },
   )
 })

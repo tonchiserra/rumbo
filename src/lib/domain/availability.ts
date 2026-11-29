@@ -1,34 +1,34 @@
-import { proximoCambioDeTurno, type ConfigTurnos } from './turnos'
+import { nextShiftChange, type ShiftConfig } from './shifts'
 
-export const OPCIONES_DISPONIBILIDAD = ['1h', '2h', '4h', 'hasta-cambio'] as const
-export type OpcionDisponibilidad = (typeof OPCIONES_DISPONIBILIDAD)[number]
+export const AVAILABILITY_OPTIONS = ['1h', '2h', '4h', 'until-shift-change'] as const
+export type AvailabilityOption = (typeof AVAILABILITY_OPTIONS)[number]
 
-export const MAXIMO_DISPONIBILIDAD_MS = 12 * 60 * 60 * 1000
-const HORA_MS = 60 * 60 * 1000
+export const MAX_AVAILABILITY_MS = 12 * 60 * 60 * 1000
+const HOUR_MS = 60 * 60 * 1000
 
-/** Hasta cuándo queda disponible un conductor según la opción elegida (spec 8.2). Máximo 12 h. */
-export function calcularDisponibleHasta(opcion: OpcionDisponibilidad, ahora: Date, config: ConfigTurnos): Date {
-  const inicio = ahora.getTime()
-  let hasta: number
-  switch (opcion) {
+/** Until when a driver stays available for the chosen option (spec 8.2). At most 12 h. */
+export function computeAvailableUntil(option: AvailabilityOption, now: Date, config: ShiftConfig): Date {
+  const start = now.getTime()
+  let until: number
+  switch (option) {
     case '1h':
-      hasta = inicio + HORA_MS
+      until = start + HOUR_MS
       break
     case '2h':
-      hasta = inicio + 2 * HORA_MS
+      until = start + 2 * HOUR_MS
       break
     case '4h':
-      hasta = inicio + 4 * HORA_MS
+      until = start + 4 * HOUR_MS
       break
-    case 'hasta-cambio':
-      hasta = proximoCambioDeTurno(ahora, config).getTime()
+    case 'until-shift-change':
+      until = nextShiftChange(now, config).getTime()
       break
   }
-  return new Date(Math.min(hasta, inicio + MAXIMO_DISPONIBILIDAD_MS))
+  return new Date(Math.min(until, start + MAX_AVAILABILITY_MS))
 }
 
-export function estaDisponible(hasta: Date | string | null, ahora: Date): boolean {
-  if (hasta === null) return false
-  const instante = typeof hasta === 'string' ? Date.parse(hasta) : hasta.getTime()
-  return Number.isFinite(instante) && instante > ahora.getTime()
+export function isAvailable(availableUntil: Date | string | null, now: Date): boolean {
+  if (availableUntil === null) return false
+  const instant = typeof availableUntil === 'string' ? Date.parse(availableUntil) : availableUntil.getTime()
+  return Number.isFinite(instant) && instant > now.getTime()
 }

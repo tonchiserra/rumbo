@@ -1,34 +1,34 @@
-import { aFechaIso, partesLocales } from './zona-horaria'
+import { localParts, toIsoDate } from './time-zone'
 
-/** Viajes que todavía no salieron, del más próximo al más lejano (spec 8.4). */
-export function viajesVigentes<T extends { saleAt: string }>(viajes: readonly T[], ahora: Date): T[] {
-  return viajes
-    .filter((viaje) => Date.parse(viaje.saleAt) > ahora.getTime())
-    .sort((a, b) => Date.parse(a.saleAt) - Date.parse(b.saleAt))
+/** Rides that have not departed yet, from the nearest to the furthest (spec 8.4). */
+export function upcomingRides<T extends { departsAt: string }>(rides: readonly T[], now: Date): T[] {
+  return rides
+    .filter((ride) => Date.parse(ride.departsAt) > now.getTime())
+    .sort((a, b) => Date.parse(a.departsAt) - Date.parse(b.departsAt))
 }
 
-/** Agrupa viajes YA ORDENADOS por la fecha local de salida. */
-export function agruparPorDia<T extends { saleAt: string }>(
-  viajes: readonly T[],
-  zona: string,
-): { fecha: string; viajes: T[] }[] {
-  const grupos: { fecha: string; viajes: T[] }[] = []
-  for (const viaje of viajes) {
-    const fecha = aFechaIso(partesLocales(new Date(viaje.saleAt), zona))
-    const ultimo = grupos.at(-1)
-    if (ultimo?.fecha === fecha) ultimo.viajes.push(viaje)
-    else grupos.push({ fecha, viajes: [viaje] })
+/** Groups ALREADY SORTED rides by their local departure date. */
+export function groupByDay<T extends { departsAt: string }>(
+  rides: readonly T[],
+  timeZone: string,
+): { date: string; rides: T[] }[] {
+  const groups: { date: string; rides: T[] }[] = []
+  for (const ride of rides) {
+    const date = toIsoDate(localParts(new Date(ride.departsAt), timeZone))
+    const last = groups.at(-1)
+    if (last?.date === date) last.rides.push(ride)
+    else groups.push({ date, rides: [ride] })
   }
-  return grupos
+  return groups
 }
 
-export function textoLugares(libres: number): string {
-  if (libres <= 0) return 'Completo'
-  return libres === 1 ? '1 lugar libre' : `${libres} lugares libres`
+export function seatsText(available: number): string {
+  if (available <= 0) return 'Completo'
+  return available === 1 ? '1 lugar libre' : `${available} lugares libres`
 }
 
-export const MAXIMO_LUGARES_POR_RESERVA = 4
+export const MAX_SEATS_PER_BOOKING = 4
 
-export function opcionesLugares(libres: number, maximo: number = MAXIMO_LUGARES_POR_RESERVA): number[] {
-  return Array.from({ length: Math.max(0, Math.min(libres, maximo)) }, (_, indice) => indice + 1)
+export function seatOptions(available: number, max: number = MAX_SEATS_PER_BOOKING): number[] {
+  return Array.from({ length: Math.max(0, Math.min(available, max)) }, (_, index) => index + 1)
 }

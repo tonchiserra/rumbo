@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { rutaSeccion, seccionActiva } from './navegacion'
+import { activeSection, sectionPath } from './navigation'
 
-describe('seccionActiva', () => {
+describe('activeSection', () => {
   it.each([
     ['/totoras', ''],
     ['/totoras/', ''],
@@ -10,19 +10,19 @@ describe('seccionActiva', () => {
     ['/totoras/conductores/ana-perez', 'conductores'],
     ['/totoras/viajes', 'viajes'],
     ['/totoras/tarifas', 'tarifas'],
-  ])('%s → "%s"', (ruta, esperada) => {
-    expect(seccionActiva(ruta, 'totoras')).toBe(esperada)
+  ])('%s → "%s"', (path, expected) => {
+    expect(activeSection(path, 'totoras')).toBe(expected)
   })
 
-  it('devuelve null fuera de las secciones o de la localidad', () => {
-    expect(seccionActiva('/totoras/otra-cosa', 'totoras')).toBeNull()
-    expect(seccionActiva('/rosario/guardias', 'totoras')).toBeNull()
+  it('returns null outside the sections or the town', () => {
+    expect(activeSection('/totoras/otra-cosa', 'totoras')).toBeNull()
+    expect(activeSection('/rosario/guardias', 'totoras')).toBeNull()
   })
 })
 
-describe('rutaSeccion', () => {
-  it('arma la ruta de cada sección', () => {
-    expect(rutaSeccion('totoras', '')).toBe('/totoras')
-    expect(rutaSeccion('totoras', 'viajes')).toBe('/totoras/viajes')
+describe('sectionPath', () => {
+  it('builds the path of each section', () => {
+    expect(sectionPath('totoras', '')).toBe('/totoras')
+    expect(sectionPath('totoras', 'viajes')).toBe('/totoras/viajes')
   })
 })

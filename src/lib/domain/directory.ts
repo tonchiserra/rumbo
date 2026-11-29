@@ -1,24 +1,24 @@
-/** Valida el `?servicio=` de la URL contra el catálogo. Cualquier otro valor equivale a "todos". */
-export function servicioDesdeBusqueda(
-  valor: string | string[] | undefined,
-  servicios: readonly { slug: string }[],
+/** Validates the `?servicio=` URL param against the catalog. Any other value means "all". */
+export function serviceFromSearch(
+  value: string | string[] | undefined,
+  services: readonly { slug: string }[],
 ): string | null {
-  if (typeof valor !== 'string') return null
-  return servicios.some((servicio) => servicio.slug === valor) ? valor : null
+  if (typeof value !== 'string') return null
+  return services.some((service) => service.slug === value) ? value : null
 }
 
-export function filtrarPorServicio<T extends { servicios: readonly { slug: string }[] }>(
-  conductores: readonly T[],
-  servicio: string | null,
+export function filterByService<T extends { services: readonly { slug: string }[] }>(
+  drivers: readonly T[],
+  service: string | null,
 ): T[] {
-  if (!servicio) return [...conductores]
-  return conductores.filter((conductor) => conductor.servicios.some((s) => s.slug === servicio))
+  if (!service) return [...drivers]
+  return drivers.filter((driver) => driver.services.some((s) => s.slug === service))
 }
 
-export function serviciosConConductores<S extends { slug: string }>(
-  servicios: readonly S[],
-  conductores: readonly { servicios: readonly { slug: string }[] }[],
+export function servicesWithDrivers<S extends { slug: string }>(
+  services: readonly S[],
+  drivers: readonly { services: readonly { slug: string }[] }[],
 ): S[] {
-  const ofrecidos = new Set(conductores.flatMap((conductor) => conductor.servicios.map((s) => s.slug)))
-  return servicios.filter((servicio) => ofrecidos.has(servicio.slug))
+  const offered = new Set(drivers.flatMap((driver) => driver.services.map((s) => s.slug)))
+  return services.filter((service) => offered.has(service.slug))
 }

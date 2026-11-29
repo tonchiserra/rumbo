@@ -1,73 +1,73 @@
 import { describe, expect, it } from 'vitest'
-import { capitalizar, fechaLarga, formatearPrecio, horaCorta, iniciales, textoAntiguedad, textoVehiculo } from './formato'
+import { ageText, capitalize, formatPrice, initials, longDate, shortTime, vehicleText } from './format'
 
 const AR = 'America/Argentina/Buenos_Aires'
 
-describe('formatearPrecio', () => {
-  // es-AR separa "$" del número con un espacio duro (U+00A0).
+describe('formatPrice', () => {
+  // es-AR separates "$" from the number with a non-breaking space (U+00A0).
   it.each([
     [15000, '$ 15.000'],
     [1234567, '$ 1.234.567'],
     [0, '$ 0'],
-  ])('%i → %s', (pesos, esperado) => {
-    expect(formatearPrecio(pesos)).toBe(esperado)
+  ])('%i → %s', (pesos, expected) => {
+    expect(formatPrice(pesos)).toBe(expected)
   })
 })
 
-describe('fechaLarga', () => {
-  it('formatea día de la semana, número y mes en Argentina', () => {
-    expect(fechaLarga(new Date('2026-11-12T10:00:00Z'), AR)).toBe('jueves 12 de noviembre')
+describe('longDate', () => {
+  it('formats weekday, day number and month in Argentina', () => {
+    expect(longDate(new Date('2026-11-12T10:00:00Z'), AR)).toBe('jueves 12 de noviembre')
   })
 })
 
-describe('horaCorta', () => {
-  it('formatea en 24 h con la hora de Argentina', () => {
-    expect(horaCorta(new Date('2026-11-12T10:00:00Z'), AR)).toBe('07:00')
+describe('shortTime', () => {
+  it('formats in 24 h with Argentina time', () => {
+    expect(shortTime(new Date('2026-11-12T10:00:00Z'), AR)).toBe('07:00')
   })
 
-  it('la medianoche es 00:00', () => {
-    expect(horaCorta(new Date('2026-11-12T03:00:00Z'), AR)).toBe('00:00')
+  it('midnight is 00:00', () => {
+    expect(shortTime(new Date('2026-11-12T03:00:00Z'), AR)).toBe('00:00')
   })
 })
 
-describe('textoAntiguedad', () => {
+describe('ageText', () => {
   it.each([
     [0, 'Actualizado hoy'],
     [1, 'Actualizado ayer'],
     [12, 'Actualizado hace 12 días'],
-  ])('%i días → %s', (dias, esperado) => {
-    expect(textoAntiguedad(dias)).toBe(esperado)
+  ])('%i days → %s', (days, expected) => {
+    expect(ageText(days)).toBe(expected)
   })
 })
 
-describe('textoVehiculo', () => {
-  it('une marca y modelo, color y lugares', () => {
-    expect(textoVehiculo({ marca: 'Toyota', modelo: 'Etios', color: 'Gris', lugares: 4 })).toBe('Toyota Etios · Gris · 4 lugares')
+describe('vehicleText', () => {
+  it('joins make and model, color and seats', () => {
+    expect(vehicleText({ make: 'Toyota', model: 'Etios', color: 'Gris', seats: 4 })).toBe('Toyota Etios · Gris · 4 lugares')
   })
 
-  it('omite lo que falta y usa singular para un lugar', () => {
-    expect(textoVehiculo({ marca: null, modelo: 'Spin', color: null, lugares: 1 })).toBe('Spin · 1 lugar')
+  it('omits what is missing and uses the singular for one seat', () => {
+    expect(vehicleText({ make: null, model: 'Spin', color: null, seats: 1 })).toBe('Spin · 1 lugar')
   })
 
-  it('devuelve null si no hay datos', () => {
-    expect(textoVehiculo({ marca: null, modelo: null, color: null, lugares: null })).toBeNull()
+  it('returns null if there is no data', () => {
+    expect(vehicleText({ make: null, model: null, color: null, seats: null })).toBeNull()
   })
 })
 
-describe('iniciales', () => {
+describe('initials', () => {
   it.each([
     ['Ana Pérez', 'AP'],
     ['  ana   maría pérez ', 'AP'],
     ['Bruno', 'B'],
     ['', ''],
-  ])('%s → %s', (nombre, esperado) => {
-    expect(iniciales(nombre)).toBe(esperado)
+  ])('%s → %s', (name, expected) => {
+    expect(initials(name)).toBe(expected)
   })
 })
 
-describe('capitalizar', () => {
-  it('pasa a mayúscula solo la primera letra', () => {
-    expect(capitalizar('jueves 12 de noviembre')).toBe('Jueves 12 de noviembre')
-    expect(capitalizar('')).toBe('')
+describe('capitalize', () => {
+  it('uppercases only the first letter', () => {
+    expect(capitalize('jueves 12 de noviembre')).toBe('Jueves 12 de noviembre')
+    expect(capitalize('')).toBe('')
   })
 })

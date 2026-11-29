@@ -1,63 +1,63 @@
-import { aFechaIso, instanteDesdeLocal, partesLocales, sumarDias } from './zona-horaria'
+import { addDays, instantFromLocal, localParts, toIsoDate } from './time-zone'
 
-export type Franja = 'dia' | 'noche'
-export type Turno = { fecha: string; franja: Franja }
-export type ConfigTurnos = {
-  zonaHoraria: string
-  /** 'HH:MM' o 'HH:MM:SS' (Postgres devuelve `time` con segundos). */
-  inicioTurnoDia: string
-  inicioTurnoNoche: string
+export type ShiftPeriod = 'day' | 'night'
+export type Shift = { date: string; period: ShiftPeriod }
+export type ShiftConfig = {
+  timeZone: string
+  /** 'HH:MM' or 'HH:MM:SS' (Postgres returns `time` with seconds). */
+  dayShiftStart: string
+  nightShiftStart: string
 }
 
-export function minutosDesdeHora(hora: string): number {
-  const coincidencia = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(hora)
-  if (!coincidencia) throw new Error(`Hora inválida: ${hora}`)
-  const horas = Number(coincidencia[1])
-  const minutos = Number(coincidencia[2])
-  if (horas > 23 || minutos > 59) throw new Error(`Hora inválida: ${hora}`)
-  return horas * 60 + minutos
+export function minutesFromTime(time: string): number {
+  const match = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(time)
+  if (!match) throw new Error(`Invalid time: ${time}`)
+  const hours = Number(match[1])
+  const minutes = Number(match[2])
+  if (hours > 23 || minutes > 59) throw new Error(`Invalid time: ${time}`)
+  return hours * 60 + minutes
 }
 
 /**
- * Turno de guardia vigente en un instante (spec 8.1):
- * - antes del inicio del día, es la noche de la fecha anterior;
- * - entre el inicio del día y el de la noche, es el día;
- * - desde el inicio de la noche, es la noche de hoy.
+ * Duty shift in effect at an instant (spec 8.1):
+ * - before the day shift starts, it is the night shift of the previous date;
+ * - between the day start and the night start, it is the day shift;
+ * - from the night start on, it is today's night shift.
  */
-export function turnoActual(ahora: Date, config: ConfigTurnos): Turno {
-  const local = partesLocales(ahora, config.zonaHoraria)
-  const minutos = local.hora * 60 + local.minuto
-  const hoy = aFechaIso(local)
-  if (minutos < minutosDesdeHora(config.inicioTurnoDia)) {
-    return { fecha: sumarDias(hoy, -1), franja: 'noche' }
+export function currentShift(now: Date, config: ShiftConfig): Shift {
+  const local = localParts(now, config.timeZone)
+  const minutes = local.hour * 60 + local.minute
+  const today = toIsoDate(local)
+  if (minutes < minutesFromTime(config.dayShiftStart)) {
+    return { date: addDays(today, -1), period: 'night' }
   }
-  if (minutos < minutosDesdeHora(config.inicioTurnoNoche)) {
-    return { fecha: hoy, franja: 'dia' }
+  if (minutes < minutesFromTime(config.nightShiftStart)) {
+    return { date: today, period: 'day' }
   }
-  return { fecha: hoy, franja: 'noche' }
+  return { date: today, period: 'night' }
 }
 
-export function rangoTurno(turno: Turno, config: ConfigTurnos): { inicio: Date; fin: Date } {
-  const inicioDia = minutosDesdeHora(config.inicioTurnoDia)
-  const inicioNoche = minutosDesdeHora(config.inicioTurnoNoche)
-  if (turno.franja === 'dia') {
+export function shiftRange(shift: Shift, config: ShiftConfig): { start: Date; end: Date } {
+  const dayStart = minutesFromTime(config.dayShiftStart)
+  const nightStart = minutesFromTime(config.nightShiftStart)
+  if (shift.period === 'day') {
     return {
-      inicio: instanteDesdeLocal(turno.fecha, inicioDia, config.zonaHoraria),
-      fin: instanteDesdeLocal(turno.fecha, inicioNoche, config.zonaHoraria),
+      start: instantFromLocal(shift.date, dayStart, config.timeZone),
+      end: instantFromLocal(shift.date, nightStart, config.timeZone),
     }
   }
   return {
-    inicio: instanteDesdeLocal(turno.fecha, inicioNoche, config.zonaHoraria),
-    fin: instanteDesdeLocal(sumarDias(turno.fecha, 1), inicioDia, config.zonaHoraria),
+    start: instantFromLocal(shift.date, nightStart, config.timeZone),
+    end: instantFromLocal(addDays(shift.date, 1), dayStart, config.timeZone),
   }
 }
 
-export function siguienteTurno(turno: Turno): Turno {
-  return turno.franja === 'dia'
-    ? { fecha: turno.fecha, franja: 'noche' }
-    : { fecha: sumarDias(turno.fecha, 1), franja: 'dia' }
+export function nextShift(shift: Shift): Shift {
+  return shift.period === 'day'
+    ? { date: shift.date, period: 'night' }
+    : { date: addDays(shift.date, 1), period: 'day' }
 }
 
-export function proximoCambioDeTurno(ahora: Date, config: ConfigTurnos): Date {
-  return rangoTurno(turnoActual(ahora, config), config).fin
+export function nextShiftChange(now: Date, config: ShiftConfig): Date {
+  return shiftRange(currentShift(now, config), config).end
 }

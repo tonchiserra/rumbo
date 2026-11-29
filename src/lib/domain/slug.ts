@@ -1,29 +1,29 @@
-export const LARGO_MAXIMO_SLUG = 60
+export const MAX_SLUG_LENGTH = 60
 
-/** Debe producir valores que cumplan el CHECK de la base: ^[a-z0-9]+(-[a-z0-9]+)*$ */
-export function slugify(texto: string): string {
-  return texto
+/** Must produce values that satisfy the database CHECK: ^[a-z0-9]+(-[a-z0-9]+)*$ */
+export function slugify(text: string): string {
+  return text
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, LARGO_MAXIMO_SLUG)
+    .slice(0, MAX_SLUG_LENGTH)
     .replace(/-+$/g, '')
 }
 
-export function slugUnico(base: string, existentes: ReadonlySet<string>): string {
-  if (!existentes.has(base)) return base
+export function uniqueSlug(base: string, existing: ReadonlySet<string>): string {
+  if (!existing.has(base)) return base
   for (let n = 2; ; n++) {
-    const sufijo = `-${n}`
-    const candidato = `${base.slice(0, LARGO_MAXIMO_SLUG - sufijo.length).replace(/-+$/g, '')}${sufijo}`
-    if (!existentes.has(candidato)) return candidato
+    const suffix = `-${n}`
+    const candidate = `${base.slice(0, MAX_SLUG_LENGTH - suffix.length).replace(/-+$/g, '')}${suffix}`
+    if (!existing.has(candidate)) return candidate
   }
 }
 
-const FORMATO_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
+const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
-/** Mismo formato que el CHECK de la base. Se usa para descartar URLs inválidas antes de consultar (y de crear entradas de caché). */
-export function esSlugValido(texto: string): boolean {
-  return texto.length <= LARGO_MAXIMO_SLUG && FORMATO_SLUG.test(texto)
+/** Same format as the database CHECK. Used to discard invalid URLs before querying (and before creating cache entries). */
+export function isValidSlug(text: string): boolean {
+  return text.length <= MAX_SLUG_LENGTH && SLUG_FORMAT.test(text)
 }

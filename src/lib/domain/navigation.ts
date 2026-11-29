@@ -1,21 +1,22 @@
-export const SECCIONES = [
-  { segmento: '', etiqueta: 'Inicio' },
-  { segmento: 'guardias', etiqueta: 'Guardias' },
-  { segmento: 'conductores', etiqueta: 'Conductores' },
-  { segmento: 'viajes', etiqueta: 'Viajes' },
-  { segmento: 'tarifas', etiqueta: 'Tarifas' },
+/** Bottom navigation sections. `segment` is the user-visible URL segment, so it stays in Spanish. */
+export const SECTIONS = [
+  { segment: '', label: 'Inicio' },
+  { segment: 'guardias', label: 'Guardias' },
+  { segment: 'conductores', label: 'Conductores' },
+  { segment: 'viajes', label: 'Viajes' },
+  { segment: 'tarifas', label: 'Tarifas' },
 ] as const
 
-export type Seccion = (typeof SECCIONES)[number]['segmento']
+export type Section = (typeof SECTIONS)[number]['segment']
 
-export function rutaSeccion(localidad: string, seccion: Seccion): string {
-  return seccion ? `/${localidad}/${seccion}` : `/${localidad}`
+export function sectionPath(town: string, section: Section): string {
+  return section ? `/${town}/${section}` : `/${town}`
 }
 
-/** Sección de la navegación inferior que corresponde a una ruta. Un perfil cuenta como "conductores". */
-export function seccionActiva(ruta: string, localidad: string): Seccion | null {
-  const partes = ruta.split('/').filter((parte) => parte.length > 0)
-  if (partes[0] !== localidad) return null
-  const segmento = partes[1] ?? ''
-  return SECCIONES.find((seccion) => seccion.segmento === segmento)?.segmento ?? null
+/** Bottom navigation section for a path. A driver profile counts as "conductores". */
+export function activeSection(path: string, town: string): Section | null {
+  const parts = path.split('/').filter((part) => part.length > 0)
+  if (parts[0] !== town) return null
+  const segment = parts[1] ?? ''
+  return SECTIONS.find((section) => section.segment === segment)?.segment ?? null
 }

@@ -1,75 +1,77 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarCambio, idsVigentes, interpretarEvento, mapaDesde, msHastaProximoVencimiento } from './disponibles'
+import { activeDriverIds, applyChange, msUntilNextExpiry, parseRealtimeEvent, toAvailabilityMap } from './available-now'
 
 const A = '2026-12-01T15:00:00.000Z'
 const B = '2026-12-01T17:00:00.000Z'
-const MEDIODIA = Date.parse('2026-12-01T14:00:00.000Z')
+const NOON = Date.parse('2026-12-01T14:00:00.000Z')
 
-describe('mapaDesde', () => {
-  it('arma conductorId → hasta', () => {
-    expect(mapaDesde([{ conductorId: 'c1', hasta: A }])).toEqual({ c1: A })
+describe('toAvailabilityMap', () => {
+  it('builds driverId → availableUntil', () => {
+    expect(toAvailabilityMap([{ driverId: 'c1', availableUntil: A }])).toEqual({ c1: A })
   })
 })
 
-describe('interpretarEvento', () => {
-  it('un INSERT o un UPDATE es un alta con su "hasta"', () => {
-    expect(interpretarEvento({ eventType: 'INSERT', new: { conductor_id: 'c1', hasta: A }, old: {} })).toEqual({
-      tipo: 'alta',
-      conductorId: 'c1',
-      hasta: A,
+describe('parseRealtimeEvent', () => {
+  it('an INSERT or an UPDATE is an addition with its "available_until"', () => {
+    expect(parseRealtimeEvent({ eventType: 'INSERT', new: { driver_id: 'c1', available_until: A }, old: {} })).toEqual({
+      type: 'add',
+      driverId: 'c1',
+      availableUntil: A,
     })
-    expect(interpretarEvento({ eventType: 'UPDATE', new: { conductor_id: 'c1', hasta: B }, old: {} })).toEqual({
-      tipo: 'alta',
-      conductorId: 'c1',
-      hasta: B,
-    })
-  })
-
-  it('un DELETE es una baja con el id de la fila vieja', () => {
-    expect(interpretarEvento({ eventType: 'DELETE', new: {}, old: { conductor_id: 'c1' } })).toEqual({
-      tipo: 'baja',
-      conductorId: 'c1',
+    expect(parseRealtimeEvent({ eventType: 'UPDATE', new: { driver_id: 'c1', available_until: B }, old: {} })).toEqual({
+      type: 'add',
+      driverId: 'c1',
+      availableUntil: B,
     })
   })
 
-  it('ignora eventos incompletos o desconocidos', () => {
-    expect(interpretarEvento({ eventType: 'DELETE', new: {}, old: {} })).toBeNull()
-    expect(interpretarEvento({ eventType: 'INSERT', new: { conductor_id: 'c1', hasta: 'mañana' }, old: {} })).toBeNull()
-    expect(interpretarEvento({ eventType: 'INSERT', new: { hasta: A }, old: {} })).toBeNull()
-    expect(interpretarEvento({ eventType: 'TRUNCATE', new: {}, old: {} })).toBeNull()
+  it('a DELETE is a removal with the id of the old row', () => {
+    expect(parseRealtimeEvent({ eventType: 'DELETE', new: {}, old: { driver_id: 'c1' } })).toEqual({
+      type: 'remove',
+      driverId: 'c1',
+    })
+  })
+
+  it('ignores incomplete or unknown events', () => {
+    expect(parseRealtimeEvent({ eventType: 'DELETE', new: {}, old: {} })).toBeNull()
+    expect(
+      parseRealtimeEvent({ eventType: 'INSERT', new: { driver_id: 'c1', available_until: 'tomorrow' }, old: {} }),
+    ).toBeNull()
+    expect(parseRealtimeEvent({ eventType: 'INSERT', new: { available_until: A }, old: {} })).toBeNull()
+    expect(parseRealtimeEvent({ eventType: 'TRUNCATE', new: {}, old: {} })).toBeNull()
   })
 })
 
-describe('aplicarCambio', () => {
-  it('un alta agrega o reemplaza', () => {
-    expect(aplicarCambio({ c1: A }, { tipo: 'alta', conductorId: 'c1', hasta: B })).toEqual({ c1: B })
-    expect(aplicarCambio({ c1: A }, { tipo: 'alta', conductorId: 'c2', hasta: B })).toEqual({ c1: A, c2: B })
+describe('applyChange', () => {
+  it('an addition adds or replaces', () => {
+    expect(applyChange({ c1: A }, { type: 'add', driverId: 'c1', availableUntil: B })).toEqual({ c1: B })
+    expect(applyChange({ c1: A }, { type: 'add', driverId: 'c2', availableUntil: B })).toEqual({ c1: A, c2: B })
   })
 
-  it('una baja saca al conductor', () => {
-    expect(aplicarCambio({ c1: A, c2: B }, { tipo: 'baja', conductorId: 'c1' })).toEqual({ c2: B })
+  it('a removal takes the driver out', () => {
+    expect(applyChange({ c1: A, c2: B }, { type: 'remove', driverId: 'c1' })).toEqual({ c2: B })
   })
 
-  it('una baja de alguien que no está devuelve el mismo mapa', () => {
-    const mapa = { c1: A }
-    expect(aplicarCambio(mapa, { tipo: 'baja', conductorId: 'c9' })).toBe(mapa)
-  })
-})
-
-describe('idsVigentes', () => {
-  it('deja solo a quien sigue disponible en ese momento', () => {
-    expect(idsVigentes({ c1: A, c2: B }, MEDIODIA)).toEqual(['c1', 'c2'])
-    expect(idsVigentes({ c1: A, c2: B }, Date.parse(A))).toEqual(['c2'])
+  it('removing someone who is not there returns the same map', () => {
+    const map = { c1: A }
+    expect(applyChange(map, { type: 'remove', driverId: 'c9' })).toBe(map)
   })
 })
 
-describe('msHastaProximoVencimiento', () => {
-  it('devuelve cuánto falta para el vencimiento más cercano', () => {
-    expect(msHastaProximoVencimiento({ c1: A, c2: B }, MEDIODIA)).toBe(60 * 60 * 1000)
+describe('activeDriverIds', () => {
+  it('keeps only the drivers still available at that moment', () => {
+    expect(activeDriverIds({ c1: A, c2: B }, NOON)).toEqual(['c1', 'c2'])
+    expect(activeDriverIds({ c1: A, c2: B }, Date.parse(A))).toEqual(['c2'])
+  })
+})
+
+describe('msUntilNextExpiry', () => {
+  it('returns how long until the nearest expiry', () => {
+    expect(msUntilNextExpiry({ c1: A, c2: B }, NOON)).toBe(60 * 60 * 1000)
   })
 
-  it('devuelve null si no queda ningún vencimiento futuro', () => {
-    expect(msHastaProximoVencimiento({ c1: A }, Date.parse(B))).toBeNull()
-    expect(msHastaProximoVencimiento({}, MEDIODIA)).toBeNull()
+  it('returns null if no future expiry is left', () => {
+    expect(msUntilNextExpiry({ c1: A }, Date.parse(B))).toBeNull()
+    expect(msUntilNextExpiry({}, NOON)).toBeNull()
   })
 })

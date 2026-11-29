@@ -1,68 +1,68 @@
 import { describe, expect, it } from 'vitest'
-import { linkLlamada, linkWhatsApp, mensajeContacto, mensajeReservaViaje, numeroWhatsApp, primerNombre } from './contacto'
+import { callLink, contactMessage, firstName, rideBookingMessage, whatsAppLink, whatsAppNumber } from './contact'
 
 const AR = 'America/Argentina/Buenos_Aires'
 
-describe('primerNombre', () => {
-  it('toma la primera palabra sin espacios extra', () => {
-    expect(primerNombre('  Ana   María Pérez ')).toBe('Ana')
+describe('firstName', () => {
+  it('takes the first word without extra spaces', () => {
+    expect(firstName('  Ana   María Pérez ')).toBe('Ana')
   })
 })
 
 describe('links', () => {
-  it('arma el link de llamada', () => {
-    expect(linkLlamada('+5493476656875')).toBe('tel:+5493476656875')
+  it('builds the call link', () => {
+    expect(callLink('+5493476656875')).toBe('tel:+5493476656875')
   })
 
-  it('arma el link de WhatsApp con el mensaje codificado', () => {
-    expect(linkWhatsApp('+5493476656875', 'Hola Ana, ¿todo bien?')).toBe(
+  it('builds the WhatsApp link with the encoded message', () => {
+    expect(whatsAppLink('+5493476656875', 'Hola Ana, ¿todo bien?')).toBe(
       'https://wa.me/5493476656875?text=Hola%20Ana%2C%20%C2%BFtodo%20bien%3F',
     )
   })
 })
 
-describe('mensajes', () => {
-  it('mensaje de contacto general', () => {
-    expect(mensajeContacto({ nombreConductor: 'Diego Ruiz', nombreApp: 'Rumbo' })).toBe(
+describe('messages', () => {
+  it('general contact message', () => {
+    expect(contactMessage({ driverName: 'Diego Ruiz', appName: 'Rumbo' })).toBe(
       'Hola Diego, te escribo desde Rumbo. Necesito un remis.',
     )
   })
 
-  it('reserva de un lugar en un viaje compartido', () => {
+  it('booking one seat on a shared ride', () => {
     expect(
-      mensajeReservaViaje({
-        nombreConductor: 'Bruno Gómez',
-        destino: 'Rosario',
-        saleAt: new Date('2026-11-12T10:00:00Z'),
-        lugares: 1,
-        zonaHoraria: AR,
+      rideBookingMessage({
+        driverName: 'Bruno Gómez',
+        destination: 'Rosario',
+        departsAt: new Date('2026-11-12T10:00:00Z'),
+        seats: 1,
+        timeZone: AR,
       }),
     ).toBe('Hola Bruno, quiero reservar 1 lugar para el viaje a Rosario del jueves 12 de noviembre a las 07:00.')
   })
 
-  it('reserva de varios lugares', () => {
+  it('booking several seats', () => {
     expect(
-      mensajeReservaViaje({
-        nombreConductor: 'Bruno',
-        destino: 'Rosario',
-        saleAt: new Date('2026-11-12T10:00:00Z'),
-        lugares: 3,
-        zonaHoraria: AR,
+      rideBookingMessage({
+        driverName: 'Bruno',
+        destination: 'Rosario',
+        departsAt: new Date('2026-11-12T10:00:00Z'),
+        seats: 3,
+        timeZone: AR,
       }),
     ).toContain('quiero reservar 3 lugares para el viaje a Rosario')
   })
 })
 
-describe('numeroWhatsApp', () => {
-  it('usa el WhatsApp cargado', () => {
-    expect(numeroWhatsApp({ telefono: '+543476400000', whatsapp: '+5493476000001' })).toBe('+5493476000001')
+describe('whatsAppNumber', () => {
+  it('uses the WhatsApp number on file', () => {
+    expect(whatsAppNumber({ phone: '+543476400000', whatsapp: '+5493476000001' })).toBe('+5493476000001')
   })
 
-  it('si no hay WhatsApp, usa el teléfono cuando es celular', () => {
-    expect(numeroWhatsApp({ telefono: '+5493476000001', whatsapp: null })).toBe('+5493476000001')
+  it('without WhatsApp, uses the phone when it is a mobile', () => {
+    expect(whatsAppNumber({ phone: '+5493476000001', whatsapp: null })).toBe('+5493476000001')
   })
 
-  it('si no hay WhatsApp y el teléfono es fijo, no hay WhatsApp', () => {
-    expect(numeroWhatsApp({ telefono: '+543476400000', whatsapp: null })).toBeNull()
+  it('without WhatsApp and with a landline, there is no WhatsApp', () => {
+    expect(whatsAppNumber({ phone: '+543476400000', whatsapp: null })).toBeNull()
   })
 })
