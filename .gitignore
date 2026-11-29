@@ -1,0 +1,24 @@
+# Dependencias y builds
+node_modules/
+.next/
+out/
+dist/
+coverage/
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+.vercel/
+
+# Claude Code (config local)
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+*.log
+
+# Tests
+playwright-report/
+test-results/
+.lighthouseci/
