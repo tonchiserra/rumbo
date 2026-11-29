@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { groupByDay, seatOptions, seatsText, upcomingRides } from './shared-rides'
+import {
+  groupByDay,
+  PUBLISH_WINDOW_DAYS,
+  publishDateLabel,
+  publishDates,
+  seatOptions,
+  seatsText,
+  upcomingRides,
+} from './shared-rides'
 
 const AR = 'America/Argentina/Buenos_Aires'
 
@@ -43,5 +51,22 @@ describe('seatOptions', () => {
     expect(seatOptions(0)).toEqual([])
     expect(seatOptions(2)).toEqual([1, 2])
     expect(seatOptions(6)).toEqual([1, 2, 3, 4])
+  })
+})
+
+describe('publishDates', () => {
+  it('offers two weeks from today, crossing months', () => {
+    const dates = publishDates('2026-11-29')
+    expect(dates).toHaveLength(PUBLISH_WINDOW_DAYS)
+    expect(dates.slice(0, 3)).toEqual(['2026-11-29', '2026-11-30', '2026-12-01'])
+    expect(dates.at(-1)).toBe('2026-12-12')
+  })
+})
+
+describe('publishDateLabel', () => {
+  it('names today and tomorrow, and capitalizes the rest', () => {
+    expect(publishDateLabel('2026-11-29', '2026-11-29', AR)).toBe('Hoy, domingo 29 de noviembre')
+    expect(publishDateLabel('2026-11-30', '2026-11-29', AR)).toBe('Mañana, lunes 30 de noviembre')
+    expect(publishDateLabel('2026-12-01', '2026-11-29', AR)).toBe('Martes 1 de diciembre')
   })
 })
