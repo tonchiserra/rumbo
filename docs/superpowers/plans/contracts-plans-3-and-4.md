@@ -95,7 +95,7 @@ export function invalidateCatalogs(): void                                     /
 - User-visible URLs stay in Spanish: `/ingresar` (email + password), `/crear-cuenta`, `/recuperar`, `/nueva-contrasena`, `/registro`, `/reclamar/[token]`, `/panel/...`, `/admin/...`. The email links (account confirmation, password recovery) come back to an internal route handler at `/auth/confirmar`.
 - After sign-in (spec 6): admin → `/admin/conductores`; driver with a profile → `/panel`; no driver profile → `/registro`. `?volver=` only accepts internal paths.
 - `proxy.ts` only refreshes the session. Its `matcher` covers `/panel/:path*`, `/admin/:path*`, `/ingresar`, `/crear-cuenta`, `/recuperar`, `/nueva-contrasena`, `/registro`, `/reclamar/:path*` and `/auth/:path*`, never the public pages.
-- `signOut()` lives in `src/lib/auth/actions.ts` (`'use server'`, local scope, then `redirect('/')`).
+- `signOut()` lives in `src/lib/auth/actions.ts` (`'use server'`, local scope, then `redirect(`/${DEFAULT_TOWN}`)`). *(Changed on 2026-11-29: it was `redirect('/')`, but a Server Action renders its redirect target in the same response and follows the `next.config` redirect of `/` on the server, so the browser stayed on `/`.)*
 - `/panel` has its own layout. Plan 4 creates `/admin` with its own. Both reuse `src/components/` and add form components under `src/components/forms/`: plan 3 creates `Field`, `SubmitButton` and `ResultNotice`; plan 4 reuses them.
 
 ## 6. Test users for E2E (plan 3 creates)
