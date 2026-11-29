@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next'
 import { DEFAULT_TOWN } from './src/lib/config/app'
 import { securityHeaders } from './src/lib/config/security'
+import { parsePublicEnv } from './src/lib/env'
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -16,11 +17,14 @@ const nextConfig: NextConfig = {
     return [{ source: '/', destination: `/${DEFAULT_TOWN}`, permanent: false }]
   },
   async headers() {
+    // Fails `next build` and `next dev` when the Supabase variables are missing or invalid: a CSP
+    // built without them would block Supabase in the browser. `next typegen` never calls headers().
+    const { NEXT_PUBLIC_SUPABASE_URL } = parsePublicEnv(process.env)
     return [
       {
         source: '/:path*',
         headers: securityHeaders({
-          supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321',
+          supabaseUrl: NEXT_PUBLIC_SUPABASE_URL,
           development: process.env.NODE_ENV !== 'production',
         }),
       },
