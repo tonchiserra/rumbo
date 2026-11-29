@@ -1,11 +1,9 @@
 import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { AuthPage } from '@/components/auth-page'
 import { Skeleton } from '@/components/skeleton'
-import { getOwnDriver } from '@/lib/auth/driver'
+import { requireUnregisteredUser } from '@/lib/auth/driver'
 import { REGISTRATION_PATH } from '@/lib/auth/return-path'
-import { requireUser } from '@/lib/auth/session'
 import { listServices } from '@/lib/data/services'
 import { SignupForm } from './signup-form'
 
@@ -23,8 +21,7 @@ export default function SignupPage() {
 }
 
 async function Signup() {
-  const user = await requireUser(REGISTRATION_PATH)
-  if (await getOwnDriver(user.id)) redirect('/panel')
+  await requireUnregisteredUser(REGISTRATION_PATH)
   const services = await listServices()
   return <SignupForm services={services} />
 }

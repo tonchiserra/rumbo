@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { postSignInPath, safeReturnPath, signInPath } from './return-path'
+import { postSignInPath, safeReturnPath, signInPath, signUpPath } from './return-path'
 
 describe('safeReturnPath', () => {
   it.each([
@@ -45,6 +45,19 @@ describe('signInPath', () => {
     expect(signInPath('/reclamar/tok')).toBe('/ingresar?volver=%2Freclamar%2Ftok')
     expect(signInPath('/panel', { error: 'enlace' })).toBe('/ingresar?volver=%2Fpanel&error=enlace')
     expect(signInPath(null, { error: 'enlace' })).toBe('/ingresar?error=enlace')
+  })
+})
+
+describe('signUpPath', () => {
+  it('without a return path', () => {
+    expect(signUpPath()).toBe('/crear-cuenta')
+    expect(signUpPath(null)).toBe('/crear-cuenta')
+    expect(signUpPath('//evil.example')).toBe('/crear-cuenta')
+  })
+
+  it('keeps a safe return path, so the confirmation email can come back to it', () => {
+    expect(signUpPath('/reclamar/tok')).toBe('/crear-cuenta?volver=%2Freclamar%2Ftok')
+    expect(signUpPath('/ingresar?volver=/panel')).toBe('/crear-cuenta')
   })
 })
 

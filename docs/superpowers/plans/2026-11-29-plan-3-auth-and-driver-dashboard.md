@@ -1553,13 +1553,13 @@ gh pr checks --watch
 **What later tasks change because of this:**
 - **Task 8:** skip step 4 (`ResultNotice` exists). The "by hand" check signs in at `/ingresar` with a test user instead of Google.
 - **Task 9:** add `TextAreaField` next to the existing `Field`. By hand: create an account at `/crear-cuenta` with an email that is a member of the Supabase organization (the default SMTP only delivers to members), open the (English) confirmation email in the same browser, land on `/registro`.
-- **Task 10:** instead of `GoogleSignIn`, the signed-out claim page shows a link "Ingresar" to `signInPath('/reclamar/<token>')` and a link "Crear cuenta" to `SIGN_UP_PATH`, with copy like "Ingresá o creá tu cuenta para tomar tu perfil. Si recién la creás, después de confirmar tu email volvé a abrir este enlace." (the confirmation lands on `/registro`; see the open question below). The E2E expects the "Ingresar" link instead of the "Ingresar con Google" button, and the curl check greps `Ingresar`.
+- **Task 10:** instead of `GoogleSignIn`, the signed-out claim page shows a link "Ingresar" to `signInPath('/reclamar/<token>')` and a link "Crear cuenta" to `signUpPath('/reclamar/<token>')`. *(Done: the return path now survives sign-up, see the resolved open question below, so the copy does not ask to reopen the link.)* The E2E expects the "Ingresar" link instead of the "Ingresar con Google" button, and the curl check greps `Ingresar`.
 - **Task 15:** the glossary already has the auth names; the planned table below still lists the Google ones, so append only the dashboard names. The build table has `ƒ /auth/confirmar` instead of `/auth/callback`. E2E count: auth 10 instead of 6, axe 7 + 6 + the dashboard pages.
 - **Plan 5:** production Auth is email + password too (email provider on, confirmations on, the same password rules), with a custom SMTP decision pending; there is no Google OAuth client. The Vercel preview pattern still goes into the development project's allow list. Email links use `{{ .SiteURL }}` once the templates are pushed, so a preview's links would point to the Site URL: previews need their own Site URL or the templates use `{{ .RedirectTo }}`.
 
 **Open questions added by this update:**
 - **Custom SMTP for production** (Resend or another provider, and the sender domain): needed before real drivers can sign up, and it unlocks the Spanish templates. Also for development?
-- **Return path through sign-up:** a driver who opens an invitation without an account creates one and, after confirming, lands on `/registro`, not back on `/reclamar/<token>`. Carrying the path would mean storing it (a cookie only works in the same browser; user metadata would send the token to Supabase, which decision 2 avoided). OK to just tell them to reopen the link?
+- ~~**Return path through sign-up:** a driver who opens an invitation without an account creates one and, after confirming, lands on `/registro`, not back on `/reclamar/<token>`. Carrying the path would mean storing it (a cookie only works in the same browser; user metadata would send the token to Supabase, which decision 2 avoided). OK to just tell them to reopen the link?~~ **Resolved (user decision, 2026-11-29, built with task 10):** the return path rides along to the confirmation link. `/crear-cuenta` reads `?volver=` with `safeReturnPath` and keeps it in a hidden `returnTo` field; `signUpWithEmail` checks it again and passes `confirmRedirectUrl(origin, returnTo ?? REGISTRATION_PATH)` as `emailRedirectTo`, so a new account lands back on `/reclamar/<token>` after confirming. The "Crear cuenta" link on `/ingresar` and the "Ingresar" link on `/crear-cuenta` forward `volver` (`signUpPath`, `signInPath`). Accepted trade-off: the invitation token travels inside the confirmation link Supabase emails to the same person (single-use, expires, and claiming it needs a session and is rate-limited). Limits: with Supabase's default templates the link only works in the browser that signed up (PKCE); and the Spanish `supabase/templates/confirmation.html` (not pushed yet) hardcodes `next=/registro`, so pushing it later loses the return path unless the template takes `next` from `{{ .RedirectTo }}`.
 
 ---
 
@@ -3879,6 +3879,13 @@ gh pr checks --watch
 ### Task 10: Claim an invitation
 
 > **Update (2026-11-29):** no `GoogleSignIn`: the signed-out page links to "Ingresar" (`signInPath('/reclamar/<token>')`) and "Crear cuenta" (see the update before task 5, "What later tasks change").
+>
+> **As built (2026-11-29), differences from the steps below:**
+> - "Crear cuenta" goes to `signUpPath('/reclamar/<token>')` (`/crear-cuenta?volver=…`), and the return path survives sign-up (resolved open question in the update before task 5). Signed-out copy: "Ingresá con tu cuenta, o creá una, para tomar tu perfil…" plus "Si creás la cuenta ahora, el enlace del mail de confirmación te trae de vuelta a esta invitación."
+> - **The admin never uses the driver pages:** `requireDriver` sends an admin to `ADMIN_HOME_PATH` (`/admin/conductores`) before looking for a driver profile, and `/registro` uses the new `requireUnregisteredUser` (no session → `/ingresar?volver=/registro`, admin → `/admin/conductores`, already a driver → `/panel`). `registerDriver` and `claimInvitation` refuse an admin session too (a direct POST), and a signed-in admin who opens an invitation sees the preview with "Entraste con la cuenta de administración" instead of the form.
+> - The page calls `currentUser()` (which awaits `connection()`) before the preview RPC, because supabase-js reads the clock. `src/app/reclamar/[token]/error.tsx` catches a failed preview.
+> - E2E: the claim test stays in `e2e/onboarding.spec.ts` (serial with registration: same user, and a new invitation invalidates the previous one) and signs in through the "Ingresar" link and the `/ingresar` form. `e2e/claim.spec.ts` covers bad links and the return path between `/ingresar` and `/crear-cuenta`; `e2e/panel-access.spec.ts` the admin redirects.
+> - Unit tests also cover `signUpPath`, `requireDriver` / `requireUnregisteredUser`, `signUpWithEmail` (`emailRedirectTo`), `claimInvitation` and the admin refusal of `registerDriver`.
 
 `/reclamar/[token]` (spec 9.3 and 9.4 A): the preview "¿Sos {nombre}?", sign-in, consent, and the claim. `claim_invitation()` records every attempt and blocks after 10 failures in an hour.
 
@@ -6086,6 +6093,8 @@ Expected: `Tests  340 passed (340)`; no lint or type errors; the build lists `�
 
 `/panel/guardias` (spec 6): the driver's duty shifts for the next two months, with the current one marked.
 
+> **As built (2026-11-29):** every upcoming shift of the 62-day range is listed (the limit is the number of shifts, not 62); the `<ol>` is labelled by the "Mis guardias" heading, which the E2E uses instead of the first `listitem` of the page (the bottom navigation has list items too); a link "Ver las guardias de todo el pueblo" goes to `/<town>/guardias`. The E2E is in its own file, `e2e/panel-duty-shifts.spec.ts`.
+
 **Files:**
 - Create: `src/app/panel/guardias/page.tsx`
 - Modify: `e2e/driver-dashboard.spec.ts`
@@ -6264,7 +6273,7 @@ New names, with no Spanish predecessor. UI copy and user-visible URLs stay in Sp
 | `src/lib/auth/session.ts` | `Role`, `User`, `currentUser`, `requireUser`, `requireAdmin`, `userFromClient` |
 | `src/lib/auth/return-path.ts` | `SIGN_IN_PATH`, `RETURN_TO_COOKIE`, `RETURN_TO_COOKIE_PATH`, `safeReturnPath`, `signInPath`, `postSignInPath` |
 | `src/lib/auth/origin.ts`, `destination.ts`, `actions.ts` | `requestOrigin`; `resolveDestination`; `signInWithGoogle`, `signOut` |
-| `src/lib/auth/driver.ts` | `DriverStatus`, `OwnDriver`, `getOwnDriver`, `requireDriver`, `canBeAvailable`, `DriverActionContext`, `driverForAction` |
+| `src/lib/auth/driver.ts` | `DriverStatus`, `OwnDriver`, `getOwnDriver`, `requireDriver`, `requireUnregisteredUser`, `canBeAvailable`, `DriverActionContext`, `driverForAction` |
 | `src/lib/actions/result.ts` | `ErrorCode`, `ActionResult`, `ERROR_MESSAGES`, `success`, `failure`, `failureFromPostgres`, `fieldErrors`, `failureFromZod`, `isFailure` |
 | `src/lib/actions/invalidate.ts` | `invalidateProfile`, `invalidateVisibility`, `invalidateAvailability`, `invalidateFares`, `invalidateSharedRides`, `invalidateDutyShifts`, `invalidateCatalogs` |
 | `src/lib/actions/drivers.ts` | `insertDriverWithUniqueSlug`, `syncDriverServices`, `driverColumns` |
@@ -6356,6 +6365,7 @@ All additive: nothing the contract defines changes shape. Items 1 to 3 were **pr
 7. **Section 3:** shared driver writes in `src/lib/actions/drivers.ts`: `insertDriverWithUniqueSlug(supabase, row)` (server-generated slug, retries on conflict), `syncDriverServices(supabase, driverId, slugs)` and `driverColumns(data)`. `src/components/forms/` also has `DriverFields`, `EMPTY_DRIVER_FIELDS`, `type DriverFieldValues` and `useFormAction(action)` (plan 4 has its own `useFormAction` in `src/components/admin/`; both can be merged later).
 8. **Section 5:** `src/lib/auth/return-path.ts` exports `signInPath`, `safeReturnPath` and `postSignInPath`.
 9. **Section 6:** the seed also creates the fake driver `julian-rios` (hidden, unclaimed) and the user ids are fixed (`…00a1` admin, `…00a2` ana, `…00a3` new). `scripts/e2e-fixtures.mjs` and `e2e/support/fixtures.ts` (`resetTestUser`, `createInvitation`) exist for onboarding fixtures. `e2e/support/session.ts` also exports `type TestUser`.
+10. **Section 5:** an admin who opens `/panel`, any `/panel/*` page or `/registro` is redirected to `/admin/conductores` (`ADMIN_HOME_PATH`), and the admin session cannot claim an invitation or self-register (user decision, 2026-11-29). `src/lib/auth/return-path.ts` also exports `PANEL_PATH`, `ADMIN_HOME_PATH` and `signUpPath(returnTo)`; `/crear-cuenta` accepts `?volver=` like `/ingresar`.
 
 ## Notes for plan 5
 

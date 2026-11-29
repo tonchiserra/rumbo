@@ -11,6 +11,7 @@ import { readDriverForm } from '@/lib/validation/driver'
 import { formChecked } from '@/lib/validation/form-data'
 
 const CONSENT_MESSAGE = 'Para registrarte tenés que aceptar que se publiquen tus datos.'
+const ADMIN_CANNOT_REGISTER = 'Con la cuenta de administración no podés registrarte como conductor.'
 
 /**
  * Self-registration (spec 9.4 B). The protect_driver_columns trigger forces status = pending,
@@ -21,6 +22,8 @@ export async function registerDriver(_previous: ActionResult | null, form: FormD
   const supabase = await createServerSupabaseClient()
   const user = await userFromClient(supabase)
   if (!user) return failure('unauthenticated', ERROR_MESSAGES.unauthenticated)
+  // The page sends the admin to /admin/conductores; this covers a direct POST.
+  if (user.role === 'admin') return failure('forbidden', ADMIN_CANNOT_REGISTER)
 
   const parsed = readDriverForm(form)
   const consent = formChecked(form, 'consent')

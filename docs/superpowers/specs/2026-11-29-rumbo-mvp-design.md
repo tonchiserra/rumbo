@@ -95,7 +95,7 @@ Public URLs include the town. While there is only one, `/` redirects to `/totora
 | `/admin/guardias` | Admin | Monthly duty shift grid and "copiar mes anterior" (copy previous month) |
 | `/admin/tarifas` | Admin | Destinations and the town's base fare |
 
-After login, the app redirects by case: admin → `/admin/conductores`; driver with a profile → `/panel`; user without a driver profile → `/registro`. The email links come back to the internal route handler `/auth/confirmar` (section 9.1).
+After login, the app redirects by case: admin → `/admin/conductores`; driver with a profile → `/panel`; user without a driver profile → `/registro`. The admin never uses the driver pages: opening `/panel/...` or `/registro` also sends them to `/admin/conductores`. The email links come back to the internal route handler `/auth/confirmar` (section 9.1).
 
 ## 7. Data model
 
@@ -241,7 +241,7 @@ Three SQL functions:
 The token only travels in the link.
 
 ### 9.4 Flows
-- **A. Invitation:** the admin creates the driver and generates the invitation, which is shared through WhatsApp with a prefilled message. The driver opens `/reclamar/[token]`, sees a preview ("¿Sos {nombre}?"), signs in (or creates an account and confirms the email), accepts publishing their details and lands on `/panel`. A brand-new account lands on `/registro` after confirming the email, so the claim page tells the driver to open the invitation link again (plan 3, task 10).
+- **A. Invitation:** the admin creates the driver and generates the invitation, which is shared through WhatsApp with a prefilled message. The driver opens `/reclamar/[token]`, sees a preview ("¿Sos {nombre}?"), signs in (or creates an account and confirms the email), accepts publishing their details and lands on `/panel`. A brand-new account comes back to the invitation after confirming the email: the return path (`?volver=`) goes through `/crear-cuenta` into the confirmation link (plan 3, task 10).
 - **B. Self-registration:** the driver creates an account at `/crear-cuenta`, confirms the email (the link lands on `/registro`), fills in `/registro` and stays `pending`, with "Tu perfil está en revisión" (your profile is under review). The admin sees a counter of pending drivers and approves (`active`, `visible`) or rejects.
 - **C. Suspension:** the admin sets `suspended`. The driver disappears from the public site and RLS blocks their writes.
 
