@@ -1,68 +1,69 @@
 -- =====================================================================
--- Datos FICTICIOS para el proyecto de DESARROLLO en la nube.
--- Nunca cargar acá nombres ni teléfonos reales. Nunca correrlo en producción.
--- Se carga con `pnpm db:seed`, que se puede repetir: primero vacía los datos.
+-- FAKE data for the cloud DEVELOPMENT project.
+-- Never load real names or phone numbers here. Never run it in production.
+-- Loaded with `pnpm db:seed`, which can be repeated: it truncates first.
 -- =====================================================================
 
 begin;
 
--- Vacía los datos anteriores. CASCADE alcanza a conductores, turnos, tarifas,
--- viajes, disponibilidades e invitaciones. No toca auth.users ni perfiles.
-truncate public.localidades, public.servicios, public.intentos_reclamo cascade;
+-- Clears the previous data. CASCADE reaches drivers, duty shifts, fares,
+-- shared rides, availabilities and invitations. It does not touch auth.users
+-- or profiles.
+truncate public.towns, public.services, public.claim_attempts cascade;
 
-insert into public.localidades (id, slug, nombre, provincia) values
+insert into public.towns (id, slug, name, province) values
   ('00000000-0000-4000-8000-000000000001', 'totoras', 'Totoras', 'Santa Fe');
 
-insert into public.servicios (slug, nombre, icono) values
-  ('dentro-del-pueblo', 'Dentro del pueblo', 'casa'),
-  ('larga-distancia', 'Larga distancia', 'ruta'),
-  ('aeropuerto', 'Aeropuerto', 'avion'),
-  ('viajes-compartidos', 'Viajes compartidos', 'grupo'),
-  ('mascotas', 'Acepta mascotas', 'mascota'),
-  ('equipaje-grande', 'Equipaje grande', 'valija'),
-  ('accesible', 'Accesible', 'accesible');
+insert into public.services (slug, name, icon) values
+  ('dentro-del-pueblo', 'Dentro del pueblo', 'home'),
+  ('larga-distancia', 'Larga distancia', 'road'),
+  ('aeropuerto', 'Aeropuerto', 'plane'),
+  ('viajes-compartidos', 'Viajes compartidos', 'group'),
+  ('mascotas', 'Acepta mascotas', 'pet'),
+  ('equipaje-grande', 'Equipaje grande', 'luggage'),
+  ('accesible', 'Accesible', 'accessible');
 
-insert into public.destinos (localidad_id, nombre, orden) values
+insert into public.destinations (town_id, name, sort_order) values
   ('00000000-0000-4000-8000-000000000001', 'Dentro del pueblo', 1),
   ('00000000-0000-4000-8000-000000000001', 'Rosario', 2),
   ('00000000-0000-4000-8000-000000000001', 'Aeropuerto de Rosario', 3),
   ('00000000-0000-4000-8000-000000000001', 'Cañada de Gómez', 4);
 
--- Tarifas base de la localidad
-insert into public.tarifas (localidad_id, destino_id, conductor_id, precio)
-select d.localidad_id, d.id, null, v.precio
-  from public.destinos d
+-- The town's base fares
+insert into public.fares (town_id, destination_id, driver_id, price)
+select d.town_id, d.id, null, v.price
+  from public.destinations d
   join (values
     ('Dentro del pueblo', 3000),
     ('Rosario', 45000),
     ('Aeropuerto de Rosario', 55000),
     ('Cañada de Gómez', 20000)
-  ) as v(nombre, precio) on v.nombre = d.nombre;
+  ) as v(name, price) on v.name = d.name;
 
--- Conductores ficticios (8 visibles y 1 oculto sin consentimiento)
-insert into public.conductores
-  (id, localidad_id, slug, nombre, telefono, bio, vehiculo_marca, vehiculo_modelo, vehiculo_color, vehiculo_lugares, estado, visible, origen, consentimiento_at)
+-- Fake drivers (8 visible and 1 hidden without consent)
+insert into public.drivers
+  (id, town_id, slug, name, phone, bio, vehicle_make, vehicle_model, vehicle_color, vehicle_seats, status, visible, source, consented_at)
 values
-  ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000001', 'ana-perez', 'Ana Pérez', '+5493476000101', 'Viajes en el pueblo y a Rosario.', 'Toyota', 'Etios', 'Gris', 4, 'activo', true, 'admin', now()),
-  ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000001', 'bruno-gomez', 'Bruno Gómez', '+5493476000102', 'Remis compartido a Rosario todos los días.', 'Chevrolet', 'Spin', 'Blanco', 6, 'activo', true, 'admin', now()),
-  ('00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000001', 'carla-diaz', 'Carla Díaz', '+5493476000103', null, 'Fiat', 'Cronos', 'Rojo', 4, 'activo', true, 'admin', now()),
-  ('00000000-0000-4000-8000-000000000104', '00000000-0000-4000-8000-000000000001', 'diego-ruiz', 'Diego Ruiz', '+5493476000104', 'Aeropuerto y larga distancia.', 'Volkswagen', 'Vento', 'Negro', 4, 'activo', true, 'admin', now()),
-  ('00000000-0000-4000-8000-000000000105', '00000000-0000-4000-8000-000000000001', 'elena-sosa', 'Elena Sosa', '+5493476000105', null, 'Renault', 'Logan', 'Azul', 4, 'activo', true, 'admin', now()),
-  ('00000000-0000-4000-8000-000000000106', '00000000-0000-4000-8000-000000000001', 'fabian-rossi', 'Fabián Rossi', '+5493476000106', 'Acepto mascotas.', 'Peugeot', '408', 'Gris', 4, 'activo', true, 'admin', now()),
-  ('00000000-0000-4000-8000-000000000107', '00000000-0000-4000-8000-000000000001', 'gabriela-luna', 'Gabriela Luna', '+5493476000107', null, 'Ford', 'Focus', 'Blanco', 4, 'activo', true, 'admin', now()),
-  ('00000000-0000-4000-8000-000000000108', '00000000-0000-4000-8000-000000000001', 'hernan-vega', 'Hernán Vega', '+5493476000108', null, 'Toyota', 'Corolla', 'Plata', 4, 'activo', true, 'admin', now()),
-  ('00000000-0000-4000-8000-000000000109', '00000000-0000-4000-8000-000000000001', 'ivan-molina', 'Iván Molina', '+5493476000109', null, 'Fiat', 'Siena', 'Verde', 4, 'activo', false, 'admin', null);
+  ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000001', 'ana-perez', 'Ana Pérez', '+5493476000101', 'Viajes en el pueblo y a Rosario.', 'Toyota', 'Etios', 'Gris', 4, 'active', true, 'admin', now()),
+  ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000001', 'bruno-gomez', 'Bruno Gómez', '+5493476000102', 'Remis compartido a Rosario todos los días.', 'Chevrolet', 'Spin', 'Blanco', 6, 'active', true, 'admin', now()),
+  ('00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000001', 'carla-diaz', 'Carla Díaz', '+5493476000103', null, 'Fiat', 'Cronos', 'Rojo', 4, 'active', true, 'admin', now()),
+  ('00000000-0000-4000-8000-000000000104', '00000000-0000-4000-8000-000000000001', 'diego-ruiz', 'Diego Ruiz', '+5493476000104', 'Aeropuerto y larga distancia.', 'Volkswagen', 'Vento', 'Negro', 4, 'active', true, 'admin', now()),
+  ('00000000-0000-4000-8000-000000000105', '00000000-0000-4000-8000-000000000001', 'elena-sosa', 'Elena Sosa', '+5493476000105', null, 'Renault', 'Logan', 'Azul', 4, 'active', true, 'admin', now()),
+  ('00000000-0000-4000-8000-000000000106', '00000000-0000-4000-8000-000000000001', 'fabian-rossi', 'Fabián Rossi', '+5493476000106', 'Acepto mascotas.', 'Peugeot', '408', 'Gris', 4, 'active', true, 'admin', now()),
+  ('00000000-0000-4000-8000-000000000107', '00000000-0000-4000-8000-000000000001', 'gabriela-luna', 'Gabriela Luna', '+5493476000107', null, 'Ford', 'Focus', 'Blanco', 4, 'active', true, 'admin', now()),
+  ('00000000-0000-4000-8000-000000000108', '00000000-0000-4000-8000-000000000001', 'hernan-vega', 'Hernán Vega', '+5493476000108', null, 'Toyota', 'Corolla', 'Plata', 4, 'active', true, 'admin', now()),
+  ('00000000-0000-4000-8000-000000000109', '00000000-0000-4000-8000-000000000001', 'ivan-molina', 'Iván Molina', '+5493476000109', null, 'Fiat', 'Siena', 'Verde', 4, 'active', false, 'admin', null);
 
--- Servicios: todos trabajan dentro del pueblo; algunos ofrecen más
-insert into public.conductor_servicios (conductor_id, servicio_id)
-select c.id, s.id
-  from public.conductores c
-  join public.servicios s on s.slug = 'dentro-del-pueblo';
+-- Services: everyone works within the town; some offer more
+insert into public.driver_services (driver_id, service_id)
+select d.id, s.id
+  from public.drivers d
+  join public.services s on s.slug = 'dentro-del-pueblo';
 
-insert into public.conductor_servicios (conductor_id, servicio_id)
-select c.id, s.id
-  from public.conductores c
-  join public.servicios s on (c.slug, s.slug) in (
+insert into public.driver_services (driver_id, service_id)
+select d.id, s.id
+  from public.drivers d
+  join public.services s on (d.slug, s.slug) in (
     ('ana-perez', 'larga-distancia'),
     ('bruno-gomez', 'viajes-compartidos'),
     ('bruno-gomez', 'larga-distancia'),
@@ -72,47 +73,47 @@ select c.id, s.id
     ('gabriela-luna', 'equipaje-grande')
   );
 
--- Tarifas propias (una vieja, para probar el aviso de precio desactualizado)
-insert into public.tarifas (localidad_id, destino_id, conductor_id, precio, actualizado_at)
-select d.localidad_id, d.id, c.id, v.precio, now() - make_interval(days => v.dias)
+-- Driver fares (one of them old, to exercise the stale price notice)
+insert into public.fares (town_id, destination_id, driver_id, price, updated_at)
+select dest.town_id, dest.id, d.id, v.price, now() - make_interval(days => v.days)
   from (values
     ('ana-perez', 'Rosario', 48000, 10),
     ('bruno-gomez', 'Rosario', 42000, 90),
     ('diego-ruiz', 'Aeropuerto de Rosario', 52000, 5)
-  ) as v(slug, destino, precio, dias)
-  join public.conductores c on c.slug = v.slug
-  join public.destinos d on d.nombre = v.destino and d.localidad_id = c.localidad_id;
+  ) as v(slug, destination, price, days)
+  join public.drivers d on d.slug = v.slug
+  join public.destinations dest on dest.name = v.destination and dest.town_id = d.town_id;
 
--- Guardias: rotación sobre los 9 conductores, desde una semana atrás hasta dos meses adelante
--- (cubre siempre el turno vigente, también el día 1 antes de las 06:00)
-insert into public.turnos_guardia (localidad_id, fecha, franja, conductor_id)
-select l.id, dia::date, f.franja, c.id
-  from public.localidades l
-  cross join generate_series(current_date - 7, current_date + 60, interval '1 day') as dia
-  cross join (values ('dia'::public.franja_turno, 0), ('noche'::public.franja_turno, 4)) as f(franja, desplazamiento)
+-- Duty shifts: rotation over the 9 drivers, from one week ago to two months ahead
+-- (always covers the current shift, including day 1 before 06:00)
+insert into public.duty_shifts (town_id, date, period, driver_id)
+select t.id, shift_day::date, p.period, d.id
+  from public.towns t
+  cross join generate_series(current_date - 7, current_date + 60, interval '1 day') as shift_day
+  cross join (values ('day'::public.shift_period, 0), ('night'::public.shift_period, 4)) as p(period, rotation_offset)
   cross join lateral (
-    select id from public.conductores
-     where localidad_id = l.id
+    select id from public.drivers
+     where town_id = t.id
      order by slug
-    offset ((extract(day from dia)::int + f.desplazamiento) % 9)
+    offset ((extract(day from shift_day)::int + p.rotation_offset) % 9)
      limit 1
-  ) as c
- where l.slug = 'totoras';
+  ) as d
+ where t.slug = 'totoras';
 
--- Viajes compartidos de Bruno: Totoras → Rosario, los próximos 3 días a las 07:00
-insert into public.viajes_compartidos
-  (localidad_id, conductor_id, origen, destino, sale_at, lugares_total, lugares_libres, precio_por_persona, punto_encuentro)
-select c.localidad_id, c.id, 'Totoras', 'Rosario',
+-- Bruno's shared rides: Totoras → Rosario, the next 3 days at 07:00
+insert into public.shared_rides
+  (town_id, driver_id, origin, destination, departs_at, total_seats, available_seats, price_per_person, meeting_point)
+select d.town_id, d.id, 'Totoras', 'Rosario',
        ((current_date + n) + time '07:00') at time zone 'America/Argentina/Buenos_Aires',
        5, 5 - n, 12000, 'Plaza San Martín'
-  from public.conductores c
+  from public.drivers d
   cross join generate_series(1, 3) as n
- where c.slug = 'bruno-gomez';
+ where d.slug = 'bruno-gomez';
 
--- Disponibles ahora
-insert into public.disponibilidades (conductor_id, localidad_id, hasta)
-select c.id, c.localidad_id, now() + v.duracion
-  from (values ('ana-perez', interval '3 hours'), ('elena-sosa', interval '1 hour')) as v(slug, duracion)
-  join public.conductores c on c.slug = v.slug;
+-- Available right now
+insert into public.availabilities (driver_id, town_id, available_until)
+select d.id, d.town_id, now() + v.duration
+  from (values ('ana-perez', interval '3 hours'), ('elena-sosa', interval '1 hour')) as v(slug, duration)
+  join public.drivers d on d.slug = v.slug;
 
 commit;
