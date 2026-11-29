@@ -22,3 +22,7 @@ coverage/
 playwright-report/
 test-results/
 .lighthouseci/
+
+# Next.js / TypeScript
+next-env.d.ts
+*.tsbuildinfo

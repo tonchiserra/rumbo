@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/*
+ * Tokens de diseño PROVISORIOS.
+ * Se reemplazan en la etapa /design. No agregar estilos definitivos acá.
+ */
+@theme {
+  --color-fondo: #ffffff;
+  --color-texto: #111111;
+  --color-acento: #2563eb;
+}
+
+:root {
+  /* Tokens de movimiento (provisorios): duraciones de 150 a 300 ms. */
+  --duracion-rapida: 150ms;
+  --duracion-media: 220ms;
+  --duracion-lenta: 300ms;
+  --curva-salida: cubic-bezier(0.2, 0, 0, 1);
+  --curva-entrada: cubic-bezier(0.4, 0, 1, 1);
+}
+
+body {
+  background: var(--color-fondo);
+  color: var(--color-texto);
+}
+
+/* Accesibilidad: si el usuario pide menos movimiento, se apagan animaciones y transiciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
