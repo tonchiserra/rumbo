@@ -1,0 +1,49 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { Suspense } from 'react'
+import { EmptyState } from '@/components/empty-state'
+import { Skeleton } from '@/components/skeleton'
+import { canBeAvailable, requireDriver } from '@/lib/auth/driver'
+import { APP_NAME } from '@/lib/config/app'
+import { getOwnAvailability } from '@/lib/data/panel'
+import { isAvailable } from '@/lib/domain/availability'
+import { serverNow } from '@/lib/time'
+import { AvailabilityControl } from './availability-control'
+
+// The layout's title template only applies to child segments, not to the page of its own segment.
+export const metadata: Metadata = { title: { absolute: `Estado · Mi panel · ${APP_NAME}` } }
+
+export default function PanelHome() {
+  return (
+    <div className="flex flex-col gap-6 py-4">
+      <h1 className="text-2xl font-semibold">Mi estado</h1>
+      <Suspense fallback={<Skeleton className="h-80" />}>
+        <Status />
+      </Suspense>
+    </div>
+  )
+}
+
+async function Status() {
+  const { driver } = await requireDriver('/panel')
+  if (!canBeAvailable(driver)) {
+    return (
+      <EmptyState title="Todavía no podés marcarte disponible">
+        Vas a poder cuando tu perfil esté publicado en el sitio.
+      </EmptyState>
+    )
+  }
+
+  const [availableUntil, now] = await Promise.all([getOwnAvailability(driver.id), serverNow()])
+  return (
+    <>
+      <AvailabilityControl
+        availableUntil={availableUntil && isAvailable(availableUntil, now) ? availableUntil : null}
+        config={driver.town.config}
+      />
+      <Link href={`/${driver.town.slug}`} className="inline-flex min-h-11 items-center text-sm underline">
+        Ver el inicio del sitio
+      </Link>
+    </>
+  )
+}

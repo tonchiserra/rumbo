@@ -32,3 +32,7 @@ export function isAvailable(availableUntil: Date | string | null, now: Date): bo
   const instant = typeof availableUntil === 'string' ? Date.parse(availableUntil) : availableUntil.getTime()
   return Number.isFinite(instant) && instant > now.getTime()
 }
+
+export function isAvailabilityOption(value: unknown): value is AvailabilityOption {
+  return typeof value === 'string' && (AVAILABILITY_OPTIONS as readonly string[]).includes(value)
+}

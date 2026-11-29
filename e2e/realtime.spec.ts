@@ -28,6 +28,7 @@ test('a driver who marks themselves available appears without reloading, and dis
 test('the available drivers from the seed show up with their time', async ({ page }) => {
   await page.goto('/totoras')
   const available = page.getByRole('region', { name: 'Disponibles ahora' })
-  await expect(available.getByRole('link', { name: 'Ana Pérez', exact: true })).toBeVisible()
+  // Elena, not Ana: e2e/driver-dashboard.spec.ts turns Ana's availability off and on again.
+  await expect(available.getByRole('link', { name: 'Elena Sosa', exact: true })).toBeVisible()
   await expect(available.getByText(/^Disponible hasta las \d{2}:\d{2}/).first()).toBeVisible()
 })

@@ -4,7 +4,7 @@ import { signIn, TEST_USER_EMAILS, testUserPassword } from './support/session'
 // Email + password sign-in (spec 9.1) against the development project. The seeded test users
 // (supabase/seed.sql) already exist: these tests never create an account, because every real
 // sign-up sends an email through Supabase's rate-limited default SMTP.
-// /panel and /admin are not built yet: the redirects are checked by URL only.
+// /admin is not built yet: the redirects to it are checked by URL only.
 
 async function submitSignIn(page: Page, email: string, password: string) {
   await page.getByLabel('Email').fill(email)
@@ -102,4 +102,19 @@ test('the public site never sets cookies', async ({ page, context }) => {
   await page.goto('/totoras')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   expect(await context.cookies()).toEqual([])
+})
+
+test('the dashboard asks to sign in and remembers where to go back', async ({ page }) => {
+  await page.goto('/panel')
+  await expect(page).toHaveURL(/\/ingresar\?volver=%2Fpanel$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Ingresar' })).toBeVisible()
+})
+
+test('signing out goes back to the public site', async ({ page }) => {
+  await signIn(page, 'ana')
+  await page.goto('/panel')
+  await page.getByRole('button', { name: 'Salir' }).click()
+  await expect(page).toHaveURL(/\/totoras$/)
+  await page.goto('/panel')
+  await expect(page).toHaveURL(/\/ingresar\?volver=%2Fpanel$/)
 })

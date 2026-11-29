@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeAvailableUntil, isAvailable } from './availability'
+import { computeAvailableUntil, isAvailabilityOption, isAvailable } from './availability'
 import type { ShiftConfig } from './shifts'
 
 const TOTORAS: ShiftConfig = {
@@ -53,5 +53,13 @@ describe('isAvailable', () => {
 
   it('an invalid string is not available', () => {
     expect(isAvailable('not-a-date', now)).toBe(false)
+  })
+})
+
+describe('isAvailabilityOption', () => {
+  it('accepts only the four options', () => {
+    expect(['1h', '2h', '4h', 'until-shift-change'].every(isAvailabilityOption)).toBe(true)
+    expect(isAvailabilityOption('off')).toBe(false)
+    expect(isAvailabilityOption(null)).toBe(false)
   })
 })
