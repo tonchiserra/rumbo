@@ -171,14 +171,14 @@ function DialogFrame({ variant, controls, title, description, children, footer, 
       ) : null}
       {children ? <div className="mt-5">{children}</div> : null}
       {footer ? <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">{footer}</div> : null}
-      {/* Last in the DOM so the initial focus lands on the content (or its autoFocus), drawn top right. */}
-      <IconButton
-        icon="close"
-        label="Cerrar"
-        variant="ghost"
-        onClick={() => close()}
-        className={cn('absolute right-3', variant === 'sheet' ? 'top-7 sm:top-4' : 'top-4')}
-      />
+      {/*
+        Last in the DOM so the initial focus lands on the content (or its autoFocus), drawn top right.
+        The wrapper does the positioning: the button's state layer makes it `relative`, which would
+        override an `absolute` class on the button itself.
+      */}
+      <div className={cn('absolute right-3', variant === 'sheet' ? 'top-7 sm:top-4' : 'top-4')}>
+        <IconButton icon="close" label="Cerrar" variant="ghost" onClick={() => close()} />
+      </div>
     </dialog>
   )
 }
