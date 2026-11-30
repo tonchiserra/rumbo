@@ -10,6 +10,7 @@ const ICONS: Record<Section, NavIconName> = {
   taxis: 'car',
   buses: 'bus',
   rides: 'users',
+  settings: 'settings',
 }
 
 /** Bottom navigation (a sidebar on desktop), within thumb reach (mobile first). */

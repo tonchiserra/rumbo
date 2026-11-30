@@ -16,17 +16,23 @@ import { Card, CardLink } from '@/components/ui/card'
 import { Chip } from '@/components/ui/chip'
 import { EmptyState } from '@/components/ui/empty-state'
 import { IconAnchor, IconButton } from '@/components/ui/icon-button'
-import { ListRow, ListRowLink } from '@/components/ui/list-row'
+import { IconTile } from '@/components/ui/icon-tile'
+import { ListRow, ListRowButton, ListRowLink } from '@/components/ui/list-row'
+import { MediaCardLink } from '@/components/ui/media-card'
 import { Notice } from '@/components/ui/notice'
 import { Price } from '@/components/ui/price'
 import { Reveal } from '@/components/ui/reveal'
 import { PageHeader, Section } from '@/components/ui/section'
+import { ShortcutLink } from '@/components/ui/shortcut'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StarRating } from '@/components/ui/star-rating'
 import { Spinner } from '@/components/ui/spinner'
 import { APP_NAME, DEFAULT_TIME_ZONE, DEFAULT_TOWN } from '@/lib/config/app'
 import type { Destination, PublicDriver, PublicSharedRide, Service } from '@/lib/data/types'
 import type { DestinationFare } from '@/lib/domain/fares'
+import countryRoad from '@/assets/photos/country-road.jpg'
+import { ThemePicker } from '@/components/theme-picker'
+import { TownPicker } from '@/components/town-picker'
 import { ControlsDemo, OverlaysDemo } from './demos'
 
 export const metadata: Metadata = {
@@ -40,16 +46,17 @@ export const metadata: Metadata = {
  * so it renders the same everywhere and stays static.
  */
 
+/** `hex` is the light theme, `dark` the dark one (globals.css, :root[data-theme='dark']). */
 const COLORS = [
-  { name: 'Acento', token: 'accent', swatch: 'bg-accent', hex: '#D43B06', use: 'Rellenos con texto blanco' },
-  { name: 'Acento texto', token: 'accent-ink', swatch: 'bg-accent-ink', hex: '#C43A05', use: 'Links y textos naranjas' },
-  { name: 'Acento suave', token: 'accent-soft', swatch: 'bg-accent-soft', hex: '#FFE9E0', use: 'Fondos e iniciales' },
-  { name: 'Marca', token: 'brand', swatch: 'bg-brand', hex: '#FA4A0C', use: 'Solo decoración' },
-  { name: 'Texto', token: 'foreground', swatch: 'bg-foreground', hex: '#0F0F12', use: 'Texto y botón oscuro' },
-  { name: 'Secundario', token: 'muted', swatch: 'bg-muted', hex: '#5C5C66', use: 'Texto secundario' },
-  { name: 'Fondo', token: 'background', swatch: 'bg-background', hex: '#F2F2F5', use: 'Fondo de página' },
-  { name: 'Superficie', token: 'surface', swatch: 'bg-surface', hex: '#FFFFFF', use: 'Tarjetas y barras' },
-  { name: 'Línea', token: 'line', swatch: 'bg-line', hex: '#E3E3EA', use: 'Divisores y bordes' },
+  { name: 'Acento', token: 'accent', swatch: 'bg-accent', hex: '#D43B06', dark: '#D43B06', use: 'Rellenos con texto blanco' },
+  { name: 'Acento texto', token: 'accent-ink', swatch: 'bg-accent-ink', hex: '#C43A05', dark: '#FF7A45', use: 'Links y textos naranjas' },
+  { name: 'Acento suave', token: 'accent-soft', swatch: 'bg-accent-soft', hex: '#FFE9E0', dark: '#3A1A0E', use: 'Fondos e iniciales' },
+  { name: 'Marca', token: 'brand', swatch: 'bg-brand', hex: '#FA4A0C', dark: '#FA4A0C', use: 'Solo decoración' },
+  { name: 'Texto', token: 'foreground', swatch: 'bg-foreground', hex: '#0F0F12', dark: '#F2F2F5', use: 'Texto y botón oscuro' },
+  { name: 'Secundario', token: 'muted', swatch: 'bg-muted', hex: '#5C5C66', dark: '#A1A1AB', use: 'Texto secundario' },
+  { name: 'Fondo', token: 'background', swatch: 'bg-background', hex: '#F2F2F5', dark: '#0D0D10', use: 'Fondo de página' },
+  { name: 'Superficie', token: 'surface', swatch: 'bg-surface', hex: '#FFFFFF', dark: '#1B1B20', use: 'Tarjetas y barras' },
+  { name: 'Línea', token: 'line', swatch: 'bg-line', hex: '#E3E3EA', dark: '#2E2E36', use: 'Divisores y bordes' },
 ] as const
 
 const SERVICES: Service[] = [
@@ -170,7 +177,7 @@ export default function UiKitPage() {
                   <span className="flex flex-col gap-0.5 px-1 pb-1">
                     <span className="font-semibold">{color.name}</span>
                     <code className="text-xs text-muted">
-                      {color.token} · {color.hex}
+                      {color.token} · {color.hex} · oscuro {color.dark}
                     </code>
                     <span className="text-sm text-muted">{color.use}</span>
                   </span>
@@ -400,7 +407,39 @@ export default function UiKitPage() {
             <li>
               <ListRow title="Sábado · noche" description="De 22 a 6" trailing={<Badge tone="info">Guardia</Badge>} />
             </li>
+            <li>
+              <ListRowButton leading={<IconTile icon="share" />} title="ListRowButton" description="Una acción en el lugar: compartir, copiar" />
+            </li>
           </ul>
+          <div className="flex items-center gap-3">
+            <IconTile icon="bus" />
+            <IconTile icon="mapPin" tone="accent" />
+            <IconTile icon="banknote" size="md" />
+            <IconTile icon="calendar" tone="accent" size="md" />
+          </div>
+          <ul className="grid grid-cols-4 gap-3">
+            <li>
+              <ShortcutLink href="#tarjetas" icon="users" label="Conductores" />
+            </li>
+            <li>
+              <ShortcutLink href="#tarjetas" icon="calendar" label="Guardias" />
+            </li>
+            <li>
+              <ShortcutLink href="#tarjetas" icon="banknote" label="Tarifas" />
+            </li>
+            <li>
+              <ShortcutLink href="#tarjetas" icon="plus" label="Publicar viaje" />
+            </li>
+          </ul>
+          <div className="max-w-64">
+            <MediaCardLink
+              href="#tarjetas"
+              image={countryRoad}
+              sizes="16rem"
+              title="MediaCardLink"
+              description="Una foto arriba, un título y a dónde lleva."
+            />
+          </div>
         </Section>
 
         <Section id="dominio" title="Componentes de Rumbo">
@@ -410,6 +449,8 @@ export default function UiKitPage() {
           <DriverCard town={DEFAULT_TOWN} driver={DRIVER} rating={{ average: 4.8, count: 8 }} />
           <SharedRideCard ride={RIDE} town={DEFAULT_TOWN} timeZone={DEFAULT_TIME_ZONE} showDate />
           <FareList destinations={DESTINATIONS} rows={FARES} referenceTime={REFERENCE_TIME} markReference />
+          <ThemePicker />
+          <TownPicker towns={[{ slug: DEFAULT_TOWN, name: 'Totoras', province: 'Santa Fe' }]} current={DEFAULT_TOWN} />
         </Section>
 
         <Section id="navegacion" title="Navegación">

@@ -38,3 +38,14 @@ export function resolveFares(
     return { destinationId, fare: reference ?? null, isReference: reference !== undefined }
   })
 }
+
+export type BaseFare = { destinationId: string; name: string; price: number }
+
+/** The town's base fare of each destination that has one, in the destinations' order (the home page summary). */
+export function baseFares(destinations: readonly { id: string; name: string }[], fares: readonly Fare[]): BaseFare[] {
+  const prices = new Map(fares.filter((fare) => fare.driverId === null).map((fare) => [fare.destinationId, fare.price]))
+  return destinations.flatMap((destination) => {
+    const price = prices.get(destination.id)
+    return price === undefined ? [] : [{ destinationId: destination.id, name: destination.name, price }]
+  })
+}

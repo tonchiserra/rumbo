@@ -87,7 +87,7 @@ export function CarpoolForm({
           <span>Acepto que mi nombre y mi WhatsApp se muestren con este viaje, para que me escriban quienes quieran sumarse.</span>
         </label>
         {errors.consent ? (
-          <p id={consentErrorId} className="text-sm font-medium text-red-700">
+          <p id={consentErrorId} className="text-sm font-medium text-red-700 dark:text-red-400">
             {errors.consent}
           </p>
         ) : null}

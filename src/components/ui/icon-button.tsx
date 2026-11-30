@@ -10,7 +10,7 @@ export type IconButtonVariant = 'secondary' | 'dark' | 'primary' | 'soft' | 'neu
 // where the same action repeats on every row (they sit on white cards without a shadow).
 const VARIANTS: Record<IconButtonVariant, string> = {
   secondary: 'bg-surface text-foreground shadow-row before:bg-foreground',
-  dark: 'bg-foreground text-white before:bg-white',
+  dark: 'bg-foreground text-surface before:bg-surface',
   primary: 'bg-accent text-white before:bg-black',
   soft: 'bg-accent-soft text-accent-ink before:bg-accent-ink',
   neutral: 'bg-background text-foreground before:bg-foreground',

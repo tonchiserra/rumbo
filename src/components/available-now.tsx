@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import { startTransition, useEffect, useMemo, useState, ViewTransition } from 'react'
-import { ContactButtons } from '@/components/contact-buttons'
+import { ContactIconButtons } from '@/components/contact-buttons'
 import { DriverAvatar } from '@/components/driver-avatar'
+import { cardStyles } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { NAV_FORWARD } from '@/components/page-transition'
 import { APP_NAME } from '@/lib/config/app'
@@ -35,6 +36,11 @@ type Props = {
   initial: Availability[]
 }
 
+/**
+ * "Disponibles ahora" (spec 5, realtime): the drivers who marked themselves available, as compact rows
+ * with WhatsApp and call as icons (the driver on duty, above, has the big buttons). Rows rise in and
+ * fade out as drivers come and go.
+ */
 export function AvailableNow({ townId, townSlug, timeZone, drivers, initial }: Props) {
   const [map, setMap] = useState<AvailabilityMap>(() => toAvailabilityMap(initial))
   // null until the first tick: the time cannot be read during render.
@@ -119,25 +125,24 @@ export function AvailableNow({ townId, townSlug, timeZone, drivers, initial }: P
       {visible.length === 0 ? (
         <EmptyState title="Nadie se marcó disponible por ahora">Probá con quien está de guardia.</EmptyState>
       ) : (
-        <ul aria-live="polite" className="grid gap-3 @2xl:grid-cols-2">
+        <ul aria-live="polite" className={cardStyles({ padding: 'none', className: 'flex flex-col divide-y divide-line' })}>
           {visible.map(({ driver, availableUntil }) => (
             <ViewTransition key={driver.id} enter="appear" exit="disappear">
-              <li className="flex flex-col gap-3 rounded-3xl bg-surface p-5 shadow-card">
-                <div className="flex items-center gap-4">
-                  <DriverAvatar name={driver.name} photoPath={driver.photoPath} />
-                  <div className="min-w-0">
-                    <p className="font-display text-lg font-semibold">
-                      <Link href={`/${townSlug}/conductores/${driver.slug}`} transitionTypes={NAV_FORWARD}>
-                        {driver.name}
-                      </Link>
-                    </p>
-                    <p className="text-sm font-medium text-green-800">
-                      Disponible hasta las {shortTime(new Date(availableUntil), timeZone)}
-                      {driver.vehicle ? ` · ${driver.vehicle}` : ''}
-                    </p>
-                  </div>
+              <li className="flex items-center gap-3 px-4 py-3">
+                <DriverAvatar name={driver.name} photoPath={driver.photoPath} size="compact" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">
+                    <Link href={`/${townSlug}/conductores/${driver.slug}`} transitionTypes={NAV_FORWARD}>
+                      {driver.name}
+                    </Link>
+                  </p>
+                  <p className="text-sm font-medium text-green-800 dark:text-green-400">
+                    {/* "Disponibles ahora" is the heading: the row only says until when. */}
+                    Hasta las {shortTime(new Date(availableUntil), timeZone)}
+                  </p>
+                  {driver.vehicle ? <p className="truncate text-sm text-muted">{driver.vehicle}</p> : null}
                 </div>
-                <ContactButtons
+                <ContactIconButtons
                   name={driver.name}
                   phone={driver.phone}
                   whatsapp={driver.whatsapp}

@@ -5,9 +5,9 @@ import { cn } from './cn'
 export type NoticeTone = 'success' | 'error' | 'warning' | 'info'
 
 const TONES: Record<NoticeTone, { box: string; icon: IconName }> = {
-  success: { box: 'bg-green-50 text-green-900', icon: 'circleCheck' },
-  error: { box: 'bg-red-50 text-red-900', icon: 'circleWarning' },
-  warning: { box: 'bg-amber-50 text-amber-900', icon: 'circleWarning' },
+  success: { box: 'bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-200', icon: 'circleCheck' },
+  error: { box: 'bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-200', icon: 'circleWarning' },
+  warning: { box: 'bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200', icon: 'circleWarning' },
   info: { box: 'bg-accent-soft/60 text-foreground', icon: 'circleInfo' },
 }
 

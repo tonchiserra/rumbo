@@ -10,6 +10,7 @@ const PATHS = [
   '/totoras/viajes',
   '/totoras/colectivos',
   '/totoras/tarifas',
+  '/totoras/ajustes',
   '/totoras/conductores/no-existe',
   '/ingresar',
   '/ingresar?error=enlace',

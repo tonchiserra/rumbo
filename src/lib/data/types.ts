@@ -3,6 +3,9 @@ import type { ShiftConfig, ShiftPeriod } from '@/lib/domain/shifts'
 
 export type Town = { id: string; slug: string; name: string; province: string; config: ShiftConfig }
 
+/** A town as an option of the town picker. */
+export type TownOption = Pick<Town, 'slug' | 'name' | 'province'>
+
 export type Service = { slug: string; name: string }
 
 export type Vehicle = { make: string | null; model: string | null; color: string | null; seats: number | null }

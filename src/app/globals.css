@@ -1,11 +1,19 @@
 @import "tailwindcss";
 
 /*
+ * Dark theme: <html data-theme="dark">, set before the first paint by the inline script of the root
+ * layout (src/lib/browser/theme.ts) from the saved preference or, by default, the system setting.
+ * `dark:` is for the few colors that are not tokens (status tints); everything else follows the tokens.
+ */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/*
  * Design tokens (Rumbo UI kit): cool grey ground, white surfaces with large radii,
  * one orange accent for what can be tapped.
  * Contrast: `accent` keeps white text at 4.7:1 and `accent-ink` keeps orange text at 4.5:1 or more
  * on both `surface` and `background`. `brand` (the kit's pure orange) is only for decoration:
  * glows, active indicators and the icon, never behind or as text.
+ * The dark values are below, after `@theme`; they keep the same contrast rules.
  */
 @theme {
   --color-background: #f2f2f5;
@@ -68,6 +76,33 @@
   *::-webkit-scrollbar {
     display: none;
   }
+}
+
+/*
+ * Dark tokens: near-black ground, raised surfaces a step lighter (no borders, as in light), the same
+ * orange fill (white text 4.7:1) and a lighter orange for text (6.6:1 on `surface`). Shadows are
+ * darker and shorter: on a dark ground the lighter surface does most of the separating.
+ * `color-scheme` makes native controls, the caret and autofill follow the theme. The light theme is
+ * `only light`: with the phone in dark mode, some Android browsers (Samsung Internet, Chrome's
+ * "darken websites") would otherwise darken the page on their own after the person chose "Claro".
+ * Keep THEME_COLORS.dark in src/lib/browser/theme.ts equal to --color-background.
+ */
+:root {
+  color-scheme: only light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-background: #0d0d10;
+  --color-surface: #1b1b20;
+  --color-foreground: #f2f2f5;
+  --color-muted: #a1a1ab;
+  --color-line: #2e2e36;
+  --color-accent-ink: #ff7a45;
+  --color-accent-soft: #3a1a0e;
+  --shadow-row: 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-card: 0 10px 28px rgb(0 0 0 / 0.5);
+  --shadow-accent: 0 6px 16px rgb(250 74 12 / 0.18);
 }
 
 :root {
@@ -350,7 +385,8 @@ body {
       width: 1.5rem;
       height: 1.5rem;
       border-radius: 9999px;
-      background-color: var(--color-surface);
+      /* White in both themes: on the dark track a `surface` thumb would disappear. */
+      background-color: #ffffff;
       box-shadow: 0 1px 3px rgb(20 20 40 / 0.25);
     }
 

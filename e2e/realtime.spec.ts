@@ -30,5 +30,5 @@ test('the available drivers from the seed show up with their time', async ({ pag
   const available = page.getByRole('region', { name: 'Disponibles ahora' })
   // Elena, not Ana: e2e/driver-dashboard.spec.ts turns Ana's availability off and on again.
   await expect(available.getByRole('link', { name: 'Elena Sosa', exact: true })).toBeVisible()
-  await expect(available.getByText(/^Disponible hasta las \d{2}:\d{2}/).first()).toBeVisible()
+  await expect(available.getByText(/^Hasta las \d{2}:\d{2}$/).first()).toBeVisible()
 })

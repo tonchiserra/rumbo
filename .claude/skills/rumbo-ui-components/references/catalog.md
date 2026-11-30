@@ -50,11 +50,23 @@ White surface, big radius, soft shadow. `padding`: `none` · `sm` (p-4) · `md` 
 <CardLink href={href} padding="sm" className="group flex items-center gap-4">…</CardLink>
 ```
 
-### `ListRow`, `ListRowLink` — `ui/list-row.tsx`
-Rows with `leading` (avatar, icon tile), `title`, `description`, `trailing` (price, badge). `ListRowLink` adds a chevron that nudges on hover. Put them in `<ul className="flex flex-col gap-2"><li>`.
+### `ListRow`, `ListRowLink`, `ListRowButton` — `ui/list-row.tsx`
+Rows with `leading` (avatar, icon tile), `title`, `description`, `trailing` (price, badge). `ListRowLink` adds a chevron that nudges on hover. `ListRowButton` is a real `<button>` with the same look and the state layer, for an action in place (share, copy), no chevron. Put them in `<ul className="flex flex-col gap-2"><li>`.
 ```tsx
 <ListRowLink href={href} leading={<Avatar name={name} size="sm" />} title={name} description="Disponible hasta las 14:00" />
 ```
+
+### `IconTile` — `ui/icon-tile.tsx`
+Decorative icon on a soft tile: the `leading` of a row, the corner of a summary card. `icon`, `tone` (`neutral` · `accent` for the one main thing), `size` (`sm` round 40 px · `md` rounded square 48 px).
+```tsx
+<ListRowLink href="/ingresar" leading={<IconTile icon="logIn" />} title="Ingresar" />
+```
+
+### `ShortcutLink` — `ui/shortcut.tsx`
+A large icon tile with a one- or two-word label below (the home page "Accesos directos"). `icon`, `label` + any `Link` prop. Four per row: `<nav aria-label="Accesos directos"><ul className="grid grid-cols-4 gap-3">`.
+
+### `MediaCardLink` — `ui/media-card.tsx`
+A `CardLink` with a photo on top (16:10), `title` and `description`. `image` is a static import from `src/assets/photos/` (size and blur placeholder come with it), `sizes` the width the card really gets. The photo is decorative (`alt=""`) and zooms a little on hover. Photos and their licenses: `src/assets/photos/README.md`.
 
 ## Status
 
@@ -135,6 +147,11 @@ const dialog = useDialog()                       // { ref, open, close }
 - `NavIcon`, `NavIndicator`, `NAV_CLASS`, `NAV_LIST_CLASS`, `NAV_LINK_CLASS` (`components/nav-icon.tsx`): its pieces (the `/ui-kit` demo uses `NAV_LINK_CLASS` + `NavIcon`).
 
 ## Domain components (src/components)
+
+Theme and settings: `ThemePicker` (Claro / Oscuro / Automático, saved in localStorage), `ThemeWatcher`
+(root layout only), `TownPicker` (the towns as rows, the current one checked), `TownSwitcher` (the home
+page location button + sheet), `ShareAppButton` (share sheet or copy the link). The theme logic is in
+`src/lib/browser/theme.ts`.
 
 Reuse these before building a new card for the same data: `DriverCard`, `DriverAvatar`, `SharedRideCard`,
 `BookingPicker`, `ContactButtons` (WhatsApp + call), `FareList`, `DriverFilters` (the directory's filters panel: button + sheet + removable pill), `AvailableNow`

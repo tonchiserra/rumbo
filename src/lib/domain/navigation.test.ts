@@ -11,6 +11,7 @@ describe('activeSection', () => {
     ['/totoras/tarifas', 'taxis'],
     ['/totoras/colectivos', 'buses'],
     ['/totoras/viajes', 'rides'],
+    ['/totoras/ajustes', 'settings'],
   ])('%s → "%s"', (path, expected) => {
     expect(activeSection(path, 'totoras')).toBe(expected)
   })

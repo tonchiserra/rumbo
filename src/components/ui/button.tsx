@@ -20,11 +20,11 @@ const BASE =
 // `before:bg-*` is the tint of the state layer: darker on light fills, lighter on dark ones.
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-white shadow-accent before:bg-black disabled:shadow-none',
-  dark: 'bg-foreground text-white before:bg-white',
+  dark: 'bg-foreground text-surface before:bg-surface',
   secondary: 'bg-surface text-foreground shadow-row before:bg-foreground',
   soft: 'bg-accent-soft text-accent-ink before:bg-accent-ink',
   ghost: 'text-accent-ink before:bg-accent-ink',
-  danger: 'border-2 border-red-700 bg-surface text-red-700 before:bg-red-700',
+  danger: 'border-2 border-red-700 bg-surface text-red-700 before:bg-red-700 dark:border-red-400 dark:text-red-400 dark:before:bg-red-400',
 }
 
 // Every size keeps the 44 px touch target.

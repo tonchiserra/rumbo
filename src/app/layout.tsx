@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter, Rubik } from 'next/font/google'
-import { APP_NAME, THEME_COLOR } from '@/lib/config/app'
+import { Suspense } from 'react'
+import { ThemeWatcher } from '@/components/theme-watcher'
+import { DARK_QUERY, THEME_COLORS, THEME_SCRIPT } from '@/lib/browser/theme'
+import { APP_NAME } from '@/lib/config/app'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' })
@@ -17,13 +20,30 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: THEME_COLOR,
+  // One per scheme, for the default "Automático"; a forced theme rewrites both (src/lib/browser/theme.ts).
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: THEME_COLORS.light },
+    { media: DARK_QUERY, color: THEME_COLORS.dark },
+  ],
 }
 
+/**
+ * The theme script runs while <head> is parsed, before the first paint, so a dark preference never
+ * flashes light. It changes <html> before React hydrates: hence `suppressHydrationWarning` there.
+ * ThemeWatcher reads the pathname, which suspends on routes with params unknown at build time.
+ */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es-AR" className={`${inter.variable} ${rubik.variable}`}>
-      <body className="font-sans antialiased">{children}</body>
+    <html lang="es-AR" className={`${inter.variable} ${rubik.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body className="font-sans antialiased">
+        {children}
+        <Suspense fallback={null}>
+          <ThemeWatcher />
+        </Suspense>
+      </body>
     </html>
   )
 }

@@ -70,11 +70,12 @@ Supabase lives in a **new account** dedicated to the project, because the curren
 
 ## 6. Screen map
 
-Public URLs include the town. While there is only one, `/` redirects to `/totoras`. Visible path segments are UI, so they stay in Spanish; the `[town]` parameter is internal. The bottom bar of a town has four sections, one per way to get around: Inicio, Remises (Conductores, Guardias and Tarifas, as tabs), Colectivos and Viajes.
+Public URLs include the town. While there is only one, `/` redirects to `/totoras`. Visible path segments are UI, so they stay in Spanish; the `[town]` parameter is internal. The bottom bar of a town has five sections: Inicio, one per way to get around (Remises, with Conductores, Guardias and Tarifas as tabs; Colectivos; Viajes) and Ajustes.
 
 | Route | Access | Content |
 |---|---|---|
-| `/[town]` | Public | On duty now (featured, with call and WhatsApp), available now, upcoming shared rides |
+| `/[town]` | Public | Like the home of a ride app: the town on top (a button to switch it); on duty now (featured, with call and WhatsApp, the one quick action); shortcuts (drivers, duty shifts, fares, publish a trip); handy now (the next bus to the main destination, the base fares); available now; upcoming shared rides; other ways to get around (photo cards); an invitation for drivers |
+| `/[town]/ajustes` | Public | Last section of the bottom bar. Settings saved on the device (localStorage, no cookies): theme (light, dark or like the device), town, the way in for drivers, share the app |
 | `/[town]/guardias` | Public | Calendar of the month with day and night periods, with the current shift highlighted |
 | `/[town]/conductores` | Public | Directory with a filter by services |
 | `/[town]/conductores/[slug]` | Public | Profile: photo, vehicle, services, fares, upcoming duty shifts, call and WhatsApp |

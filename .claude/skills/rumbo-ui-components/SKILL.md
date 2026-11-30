@@ -75,9 +75,15 @@ How it is written (the existing files are the model, copy their shape):
 
 ## 4. Design tokens (src/app/globals.css)
 
+There is a light and a dark theme (`<html data-theme="dark">`, chosen in Ajustes, by default the
+device setting). The tokens below change value in dark, so a screen built only from tokens works in
+both. The few raw Tailwind colors (status tints like `bg-green-50 text-green-800`) need a `dark:` pair
+(`dark:bg-green-950 dark:text-green-300`). Text on a `bg-foreground` fill is `text-surface`, never
+`text-white` (in dark the fill is light). Check new screens once in each theme.
+
 | Use | Token / utility |
 |---|---|
-| Page background | `bg-background` (#f2f2f5) |
+| Page background | `bg-background` (#f2f2f5; dark #0d0d10) |
 | Cards, bars, sheets | `bg-surface` (white) + `shadow-row` (rows) or `shadow-card` (cards) — never borders |
 | Text / secondary text | `text-foreground` / `text-muted` |
 | Dividers | `divide-line`, `border-line` |

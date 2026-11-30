@@ -3,12 +3,12 @@ import { cn } from './cn'
 
 export type BadgeTone = 'neutral' | 'positive' | 'warning' | 'info' | 'accent'
 
-// Text colors keep 4.5:1 on their own background.
+// Text colors keep 4.5:1 on their own background, in both themes.
 const TONES: Record<BadgeTone, { badge: string; dot: string }> = {
   neutral: { badge: 'bg-background text-muted', dot: 'bg-muted' },
-  positive: { badge: 'bg-green-50 text-green-800', dot: 'bg-green-600' },
-  warning: { badge: 'bg-amber-50 text-amber-900', dot: 'bg-amber-500' },
-  info: { badge: 'bg-indigo-50 text-indigo-800', dot: 'bg-indigo-500' },
+  positive: { badge: 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300', dot: 'bg-green-600 dark:bg-green-400' },
+  warning: { badge: 'bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200', dot: 'bg-amber-500' },
+  info: { badge: 'bg-indigo-50 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200', dot: 'bg-indigo-500 dark:bg-indigo-400' },
   accent: { badge: 'bg-accent-soft text-accent-ink', dot: 'bg-brand' },
 }
 

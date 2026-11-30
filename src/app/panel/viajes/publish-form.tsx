@@ -50,7 +50,7 @@ export function PublishForm({ dates, defaults }: { dates: { value: string; label
           ))}
         </ul>
         {errors.dates ? (
-          <p id="dates-error" className="text-sm font-medium text-red-700">
+          <p id="dates-error" className="text-sm font-medium text-red-700 dark:text-red-400">
             {errors.dates}
           </p>
         ) : null}

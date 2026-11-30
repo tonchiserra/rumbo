@@ -1,13 +1,14 @@
 /**
- * Bottom navigation sections of a town: one per way to get around, plus the home page. `segment` is
- * the user-visible URL segment the section opens (Spanish); `also` lists the other segments that
- * belong to it (Remises groups the drivers directory, the duty shifts and the fares).
+ * Bottom navigation sections of a town: the home page, one per way to get around, and the settings
+ * last. `segment` is the user-visible URL segment the section opens (Spanish); `also` lists the other
+ * segments that belong to it (Remises groups the drivers directory, the duty shifts and the fares).
  */
 export const SECTIONS = [
   { key: 'home', segment: '', label: 'Inicio', also: [] },
   { key: 'taxis', segment: 'conductores', label: 'Remises', also: ['guardias', 'tarifas'] },
   { key: 'buses', segment: 'colectivos', label: 'Colectivos', also: [] },
   { key: 'rides', segment: 'viajes', label: 'Viajes', also: [] },
+  { key: 'settings', segment: 'ajustes', label: 'Ajustes', also: [] },
 ] as const
 
 export type Section = (typeof SECTIONS)[number]['key']

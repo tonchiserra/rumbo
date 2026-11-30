@@ -19,5 +19,9 @@ test('the manifest makes the app installable and its icons are PNG', async ({ re
 test('pages link the manifest and declare the theme color', async ({ page }) => {
   await page.goto('/totoras')
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', /\/manifest\.webmanifest/)
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', THEME_COLOR)
+  // One theme color per scheme; the light one is the page background of the light theme.
+  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute(
+    'content',
+    THEME_COLOR,
+  )
 })

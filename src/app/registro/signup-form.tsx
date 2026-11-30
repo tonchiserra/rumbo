@@ -26,7 +26,7 @@ export function SignupForm({ services }: { services: Service[] }) {
           <span>Acepto que mi nombre, foto, teléfono, vehículo y servicios se publiquen en el sitio cuando aprueben mi perfil.</span>
         </label>
         {errors.consent ? (
-          <p id="consent-error" className="text-sm font-medium text-red-700">
+          <p id="consent-error" className="text-sm font-medium text-red-700 dark:text-red-400">
             {errors.consent}
           </p>
         ) : null}

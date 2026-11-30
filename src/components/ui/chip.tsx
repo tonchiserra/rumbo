@@ -9,7 +9,7 @@ const BASE = 'inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font
 const INTERACTIVE = cn('transition-[scale] duration-200 ease-snappy active:duration-100 motion-safe:active:scale-95', STATE_LAYER)
 
 const IDLE = 'bg-surface text-foreground shadow-row before:bg-foreground'
-const SELECTED = 'bg-foreground font-semibold text-white shadow-none before:bg-white'
+const SELECTED = 'bg-foreground font-semibold text-surface shadow-none before:bg-surface'
 
 /** A static tag (a driver's services). */
 export function Chip({ className, children }: { className?: string; children: ReactNode }) {
@@ -29,7 +29,7 @@ export function ChipLink({ current = false, className, ...props }: { current?: b
         BASE,
         INTERACTIVE,
         IDLE,
-        'aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:shadow-none aria-[current=page]:before:bg-white',
+        'aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-surface aria-[current=page]:shadow-none aria-[current=page]:before:bg-surface',
         className,
       )}
     />

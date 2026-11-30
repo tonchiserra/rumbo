@@ -24,7 +24,7 @@ export function ClaimForm({ token }: { token: string }) {
           <span>Acepto que mi nombre, foto, teléfono, vehículo y servicios se publiquen en el sitio.</span>
         </label>
         {consentError ? (
-          <p id="consent-error" className="text-sm font-medium text-red-700">
+          <p id="consent-error" className="text-sm font-medium text-red-700 dark:text-red-400">
             {consentError}
           </p>
         ) : null}

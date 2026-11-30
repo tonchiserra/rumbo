@@ -161,3 +161,39 @@ export function durationText(minutes: number): string {
   if (hours === 0) return `${rest} min`
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
 }
+
+/** The next bus to the town's most served destination, and how long until it leaves. */
+export type NextBus = {
+  destination: BusDestination
+  day: NextDepartures['day']
+  departure: BusConnection
+  /** From now (town time) until it leaves; tomorrow's first bus counts the night in between. */
+  minutesUntil: number
+}
+
+/**
+ * For the home page: the next departure from the town to its most served destination (today's or,
+ * when none is left, tomorrow's first). null when the town has no bus stops or nothing runs.
+ */
+export function nextBusFromTown(
+  trips: readonly BusTrip[],
+  townId: string,
+  now: Date,
+  timeZone: string,
+  holidays: ReadonlySet<string>,
+): NextBus | null {
+  const destination = destinationsFrom(trips, townId)[0]
+  if (!destination) return null
+  const list = connections(trips, (visit) => visit.townId === townId, destination.locality)
+  const next = nextDepartures(list, now, timeZone, holidays, 1)
+  const departure = next.departures[0]
+  if (!departure) return null
+  const local = localParts(now, timeZone)
+  const minutesUntil = departure.from.minutes + (next.day === 'tomorrow' ? 1440 : 0) - (local.hour * 60 + local.minute)
+  return { destination, day: next.day, departure, minutesUntil }
+}
+
+/** "Sale ahora", "En 25 min", "En 1 h 10 min". */
+export function waitText(minutes: number): string {
+  return minutes <= 0 ? 'Sale ahora' : `En ${durationText(minutes)}`
+}

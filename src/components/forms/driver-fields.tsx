@@ -122,7 +122,7 @@ export function DriverFields({
           ))}
         </ul>
         {errors[F.services] ? (
-          <p id="services-error" className="text-sm font-medium text-red-700">
+          <p id="services-error" className="text-sm font-medium text-red-700 dark:text-red-400">
             {errors[F.services]}
           </p>
         ) : null}

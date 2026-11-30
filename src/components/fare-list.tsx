@@ -49,7 +49,7 @@ export function FareList({
                       {ageText(age.days)}
                     </span>
                   )}
-                  {age.stale ? <span className="block text-xs font-semibold text-amber-900">Puede estar desactualizada</span> : null}
+                  {age.stale ? <span className="block text-xs font-semibold text-amber-900 dark:text-amber-300">Puede estar desactualizada</span> : null}
                 </>
               ) : (
                 <span className="text-sm text-muted">Consultar</span>

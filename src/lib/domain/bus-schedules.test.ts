@@ -5,11 +5,13 @@ import {
   connections,
   destinationsFrom,
   durationText,
+  nextBusFromTown,
   nextDepartures,
   runsOn,
   serviceDayOf,
   timetable,
   townLocality,
+  waitText,
 } from './bus-schedules'
 
 const TOWN = 'town-totoras'
@@ -134,5 +136,29 @@ describe('text helpers', () => {
     expect(durationText(35)).toBe('35 min')
     expect(durationText(120)).toBe('2 h')
     expect(durationText(95)).toBe('1 h 35 min')
+  })
+})
+
+describe('nextBusFromTown', () => {
+  it('picks the most served destination and counts the minutes until the next departure', () => {
+    // Monday 2026-11-30, 05:00: trip "a" leaves at 05:30
+    const next = nextBusFromTown(TRIPS, TOWN, new Date('2026-11-30T08:00:00Z'), TZ, NO_HOLIDAYS)
+    expect(next).toMatchObject({ destination: { locality: 'Rosario' }, day: 'today', departure: { id: 'a' }, minutesUntil: 30 })
+  })
+
+  it("counts the night in between for tomorrow's first bus", () => {
+    // Friday 2026-12-04 23:45: the saturday trip "d" leaves at 10:00
+    const next = nextBusFromTown(TRIPS, TOWN, new Date('2026-12-05T02:45:00Z'), TZ, NO_HOLIDAYS)
+    expect(next).toMatchObject({ day: 'tomorrow', departure: { id: 'd' }, minutesUntil: 15 + 600 })
+  })
+
+  it('is null for a town without stops', () => {
+    expect(nextBusFromTown(TRIPS, 'other', new Date('2026-11-30T08:00:00Z'), TZ, NO_HOLIDAYS)).toBeNull()
+  })
+
+  it('says how long until it leaves', () => {
+    expect(waitText(0)).toBe('Sale ahora')
+    expect(waitText(25)).toBe('En 25 min')
+    expect(waitText(70)).toBe('En 1 h 10 min')
   })
 })

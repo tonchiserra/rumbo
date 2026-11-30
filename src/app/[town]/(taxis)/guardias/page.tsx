@@ -51,7 +51,7 @@ function CalendarSkeleton() {
 const WEEKDAY = new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' })
 const FULL_DATE = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', timeZone: 'UTC' })
 const PERIOD_ICON = { day: 'sun', night: 'moon' } as const
-const PERIOD_ICON_COLOR = { day: 'text-amber-500', night: 'text-indigo-500' } as const
+const PERIOD_ICON_COLOR = { day: 'text-amber-500', night: 'text-indigo-500 dark:text-indigo-400' } as const
 
 /**
  * Always the month of the shift in effect (no month navigation), every day in order. The day of the

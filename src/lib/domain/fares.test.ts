@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fareAge, resolveFares, type Fare } from './fares'
+import { baseFares, fareAge, resolveFares, type Fare } from './fares'
 
 describe('fareAge', () => {
   const now = new Date('2026-11-29T12:00:00Z')
@@ -43,5 +43,24 @@ describe('resolveFares', () => {
   it('ignores rows that have a driver as base fares', () => {
     const wrongBase: Fare[] = [{ destinationId: 'rosario', driverId: 'beto', price: 1, updatedAt: '2026-11-01T00:00:00Z' }]
     expect(resolveFares(['rosario'], [], wrongBase)).toEqual([{ destinationId: 'rosario', fare: null, isReference: false }])
+  })
+})
+
+describe('baseFares', () => {
+  it("lists the base fares in the destinations' order, skipping drivers' fares and destinations without one", () => {
+    const destinations = [
+      { id: 'pueblo', name: 'Dentro del pueblo' },
+      { id: 'rosario', name: 'Rosario' },
+      { id: 'canada', name: 'Cañada de Gómez' },
+    ]
+    const fares: Fare[] = [
+      { destinationId: 'rosario', driverId: 'ana', price: 48000, updatedAt: '2026-11-20T00:00:00Z' },
+      { destinationId: 'rosario', driverId: null, price: 45000, updatedAt: '2026-11-01T00:00:00Z' },
+      { destinationId: 'pueblo', driverId: null, price: 3000, updatedAt: '2026-11-01T00:00:00Z' },
+    ]
+    expect(baseFares(destinations, fares)).toEqual([
+      { destinationId: 'pueblo', name: 'Dentro del pueblo', price: 3000 },
+      { destinationId: 'rosario', name: 'Rosario', price: 45000 },
+    ])
   })
 })

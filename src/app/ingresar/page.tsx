@@ -37,7 +37,7 @@ async function SignIn({ searchParams }: Pick<Props, 'searchParams'>) {
   return (
     <div className="flex flex-col gap-4">
       {search.error === 'enlace' ? (
-        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-900">
+        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-900 dark:bg-red-950 dark:text-red-200">
           {LINK_FAILED}
         </p>
       ) : null}

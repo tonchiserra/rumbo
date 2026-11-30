@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ComponentProps, ReactNode } from 'react'
 import { Icon } from '@/components/icon'
 import { cn } from './cn'
+import { STATE_LAYER } from './state-layer'
 
 type Slots = {
   /** Avatar, icon tile… */
@@ -42,6 +43,35 @@ export function ListRowLink({ leading, title, description, trailing, className, 
     >
       <Body leading={leading} title={title} description={description} trailing={trailing} chevron />
     </Link>
+  )
+}
+
+/**
+ * A row that does something in place (share, copy) instead of navigating: a real <button>, no chevron.
+ * Same press feedback and hover tint as the buttons.
+ */
+export function ListRowButton({
+  leading,
+  title,
+  description,
+  trailing,
+  className,
+  type = 'button',
+  ...props
+}: Slots & Omit<ComponentProps<'button'>, 'title' | 'children'>) {
+  return (
+    <button
+      {...props}
+      type={type}
+      className={cn(
+        ROW,
+        'w-full text-left transition-[scale] duration-150 ease-snappy before:bg-foreground motion-safe:active:scale-[0.99]',
+        STATE_LAYER,
+        className,
+      )}
+    >
+      <Body leading={leading} title={title} description={description} trailing={trailing} chevron={false} />
+    </button>
   )
 }
 

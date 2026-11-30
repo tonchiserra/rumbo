@@ -4,7 +4,7 @@
 
 - **Everything in English:** code identifiers, file and folder names, database objects (tables, columns, enums, functions, policies, constraints, triggers, buckets), comments, test names, scripts, environment variables, CI, commit messages and documentation.
 - **Spanish (rioplatense) only for what the end user sees:** UI copy, page titles and metadata, WhatsApp messages, error messages shown in the UI, and user-visible URLs.
-- **User-visible URLs stay in Spanish** because they are part of the UI: `/totoras/guardias`, `/totoras/conductores/ana-perez`, `/totoras/viajes`, `/totoras/tarifas`, `?servicio=…`, `?mes=…`. Route *parameters* are internal and go in English (`[town]`, `[slug]`).
+- **User-visible URLs stay in Spanish** because they are part of the UI: `/totoras/guardias`, `/totoras/ajustes`, `/totoras/conductores/ana-perez`, `/totoras/viajes`, `/totoras/tarifas`, `?servicio=…`, `?mes=…`. Route *parameters* are internal and go in English (`[town]`, `[slug]`).
 - **Seed data stays in Spanish** (names, places, service names), because it is content shown in the UI. Data slugs (`dentro-del-pueblo`) are content too.
 - SQL exception messages are internal and go in English. The app maps error codes to Spanish UI messages.
 - Git history is not rewritten. From now on, commits use English Conventional Commits.
@@ -52,6 +52,10 @@
 | estado del viaje (publicado, cancelado) | ride status (`published`, `cancelled`) |
 | panel del conductor | driver dashboard |
 | zona horaria | time zone |
+| ajustes | settings |
+| apariencia, tema (claro / oscuro / automático) | theme (`light` / `dark` / `system`) |
+| localidad elegida | current town |
+| accesos directos | shortcuts |
 
 ## Database (exact names)
 
