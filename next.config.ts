@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  // Development only: lets a phone on the same network open the dev server by the Mac's IP
+  // (http://192.168.x.x:3000) or its .local name. Without it Next rejects the dev websocket from
+  // those origins and the page never hydrates (no button with a handler works).
+  allowedDevOrigins: ['192.168.*.*', '*.local'],
   experimental: {
     // Profile photos are uploaded by a Server Action (httpOnly session, plan 3 decision 1). The
     // resized photo weighs 50–150 KB; the limit is the bucket's 2 MB plus the multipart overhead.
