@@ -16,6 +16,7 @@
 | localidad, pueblo | town |
 | conductor, remisero | driver |
 | pasajero | passenger |
+| calificación (estrellas, de 1 a 5) | rating (`score`, 1 to 5) |
 | guardia, turno de guardia | duty shift |
 | franja (día / noche) | period (`day` / `night`) |
 | turno actual | current shift |
@@ -26,6 +27,16 @@
 | tarifa base / de referencia | base fare / reference fare |
 | destino | destination |
 | viaje compartido | shared ride |
+| auto particular, viaje en auto particular | carpool |
+| aporte (por persona, para gastos) | contribution |
+| sumarse (a un viaje) | join |
+| colectivo | bus |
+| empresa (de colectivos) | bus company |
+| parada | (bus) stop |
+| salida (de un colectivo) | (bus) trip |
+| tipo de día (hábiles, sábados, domingos y feriados) | service day (`weekday`, `saturday`, `sunday`) |
+| feriado | holiday |
+| ida / vuelta | there / back |
 | lugares (libres / totales) | seats (available / total) |
 | punto de encuentro | meeting point |
 | sale a las | departs at |
@@ -93,6 +104,10 @@ Columns not listed keep their name (`id`, `slug`, `bio`, `whatsapp`, `visible`, 
 | └ `conductor_id`, `expira_at`, `usado_at`, `creado_por` | `driver_id`, `expires_at`, `used_at`, `created_by` |
 | `intentos_reclamo` | `claim_attempts` |
 | └ `exitoso`, `creado_at` | `succeeded`, `created_at` |
+| (new, no Spanish name) | `driver_ratings` |
+| └ | `driver_id`, `score`, `created_at` |
+| (new) | `bus_companies`, `bus_stops`, `bus_trips`, `bus_trip_stops`, `holidays` (spec `2026-11-30-bus-schedules-design.md`) |
+| (new) | `carpools` (spec `2026-11-30-carpools-design.md`) |
 
 Constraints, indexes, triggers and policies are renamed after their table and column, in English (for example `drivers_slug_format`, `drivers_visible_requires_consent`, `duty_shifts_unique`, `"drivers: public read of active visible"`). The auth trigger is `on_auth_user_created`.
 
@@ -111,6 +126,7 @@ Constraints, indexes, triggers and policies are renamed after their table and co
 | `public.crear_invitacion(p_conductor_id)` | `public.create_invitation(p_driver_id)` |
 | `public.ver_invitacion(p_token)` returns `conductor_id, nombre, foto_path, localidad` | `public.preview_invitation(p_token)` returns `driver_id, name, photo_path, town` |
 | `public.reclamar_invitacion(p_token)` | `public.claim_invitation(p_token)` |
+| (new) | `public.driver_rating_summaries(p_town_id)` returns `driver_id, average_score, rating_count` |
 
 ### Storage
 

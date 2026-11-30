@@ -67,7 +67,7 @@ export function InvitationPanel({
   const link = state.link
   if (link) {
     return (
-      <div className="flex flex-col gap-2 rounded-xl bg-accent/5 p-3">
+      <div className="flex flex-col gap-2 rounded-xl bg-accent-soft/60 p-3">
         <label htmlFor={inputId} className="text-sm font-medium">
           Enlace de invitación
         </label>
@@ -76,7 +76,7 @@ export function InvitationPanel({
           readOnly
           value={link.url}
           onFocus={(event) => event.currentTarget.select()}
-          className="h-11 rounded-lg border border-black/15 bg-background px-3 text-sm"
+          className="h-11 rounded-2xl border border-line bg-surface px-4 text-sm"
         />
         <p className="text-sm">
           Vence el {longDate(new Date(link.expiresAt), timeZone)}. Compartilo ahora: por seguridad no lo vamos a
@@ -105,12 +105,12 @@ export function InvitationPanel({
   return (
     <form action={formAction} className="flex flex-col gap-2">
       {pendingUntil ? (
-        <p className="text-sm opacity-80">
+        <p className="text-sm text-muted">
           Tiene una invitación sin usar que vence el {longDate(new Date(pendingUntil), timeZone)}. Si generás otra, la
           anterior deja de servir.
         </p>
       ) : null}
-      <SubmitButton className={buttonClass('primary')} pendingLabel="Generando…">
+      <SubmitButton variant="primary" size="sm" pendingLabel="Generando…">
         {pendingUntil ? 'Generar una invitación nueva' : 'Generar invitación'}
         <span className="sr-only"> para {driverName}</span>
       </SubmitButton>

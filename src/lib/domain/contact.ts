@@ -42,3 +42,23 @@ export function whatsAppNumber({ phone, whatsapp }: { phone: string; whatsapp: s
   if (whatsapp) return whatsapp
   return isArMobile(phone) ? phone : null
 }
+
+/** "Hola Laura, vi en Rumbo tu viaje a Rosario del martes 1 de diciembre a las 08:30. ¿Me puedo sumar? Somos 2." */
+export function carpoolJoinMessage({
+  contactName,
+  destination,
+  departsAt,
+  seats,
+  timeZone,
+  appName,
+}: {
+  contactName: string
+  destination: string
+  departsAt: Date
+  seats: number
+  timeZone: string
+  appName: string
+}): string {
+  const who = seats === 1 ? 'Soy 1.' : `Somos ${seats}.`
+  return `Hola ${firstName(contactName)}, vi en ${appName} tu viaje a ${destination} del ${longDate(departsAt, timeZone)} a las ${shortTime(departsAt, timeZone)}. ¿Me puedo sumar? ${who}`
+}

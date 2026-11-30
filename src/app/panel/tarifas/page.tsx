@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { EmptyState } from '@/components/empty-state'
-import { Skeleton } from '@/components/skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 import { requireDriver } from '@/lib/auth/driver'
 import { getFares } from '@/lib/data/fares'
 import { listOwnFares } from '@/lib/data/panel'
@@ -13,8 +13,8 @@ export const metadata: Metadata = { title: 'Tarifas' }
 export default function PanelFaresPage() {
   return (
     <div className="flex flex-col gap-4 py-4">
-      <h1 className="text-2xl font-semibold">Mis tarifas</h1>
-      <p className="text-sm opacity-80">
+      <h1 className="text-4xl font-bold tracking-tight">Mis tarifas</h1>
+      <p className="text-sm text-muted">
         Tu precio por destino. Si dejás uno vacío, tu perfil muestra la tarifa de referencia de la localidad.
       </p>
       <Suspense fallback={<Skeleton className="h-96" />}>

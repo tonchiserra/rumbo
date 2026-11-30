@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { findShift, periodLabel, upcomingDutyShifts } from './duty-shifts'
+import { findShift, periodLabel, shiftStatus, upcomingDutyShifts } from './duty-shifts'
 
 describe('periodLabel', () => {
   it('names each period', () => {
     expect(periodLabel('day')).toBe('Día')
     expect(periodLabel('night')).toBe('Noche')
+  })
+})
+
+describe('shiftStatus', () => {
+  const current = { date: '2026-11-30', period: 'day' } as const
+
+  it('marks the shift in effect', () => {
+    expect(shiftStatus({ date: '2026-11-30', period: 'day' }, current)).toBe('current')
+  })
+
+  it('puts the night of the same date after the day', () => {
+    expect(shiftStatus({ date: '2026-11-30', period: 'night' }, current)).toBe('upcoming')
+    expect(shiftStatus({ date: '2026-11-30', period: 'day' }, { date: '2026-11-30', period: 'night' })).toBe('past')
+  })
+
+  it('compares dates across months', () => {
+    expect(shiftStatus({ date: '2026-11-29', period: 'night' }, current)).toBe('past')
+    expect(shiftStatus({ date: '2026-12-01', period: 'day' }, current)).toBe('upcoming')
   })
 })
 

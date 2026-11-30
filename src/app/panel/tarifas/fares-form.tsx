@@ -38,28 +38,30 @@ export function FaresForm({ rows, now, disabled }: { rows: FareRow[]; now: strin
   return (
     <form key={version} onSubmit={onSubmit} method="post" className="flex flex-col gap-6">
       <fieldset disabled={disabled} className="flex flex-col gap-6">
-        {rows.map((row) => (
-          <fieldset key={row.destinationId} className="flex flex-col gap-3 rounded-2xl border border-black/10 p-4">
-            <legend className="px-1 font-semibold">{row.name}</legend>
-            <Field
-              label="Tu precio"
-              name={priceFieldName(row.destinationId)}
-              inputMode="numeric"
-              autoComplete="off"
-              defaultValue={row.own ? priceInputText(row.own.price) : ''}
-              hint={priceHint(row, reference)}
-              error={errors[priceFieldName(row.destinationId)]}
-            />
-            <Field
-              label="Nota (opcional)"
-              name={noteFieldName(row.destinationId)}
-              autoComplete="off"
-              maxLength={FARE_NOTE_MAX_LENGTH}
-              defaultValue={row.own?.note ?? ''}
-              error={errors[noteFieldName(row.destinationId)]}
-            />
-          </fieldset>
-        ))}
+        <div className="grid gap-6 @2xl:grid-cols-2">
+          {rows.map((row) => (
+            <fieldset key={row.destinationId} className="flex flex-col gap-3 rounded-3xl bg-surface p-5 shadow-card">
+              <legend className="px-1 font-semibold">{row.name}</legend>
+              <Field
+                label="Tu precio"
+                name={priceFieldName(row.destinationId)}
+                inputMode="numeric"
+                autoComplete="off"
+                defaultValue={row.own ? priceInputText(row.own.price) : ''}
+                hint={priceHint(row, reference)}
+                error={errors[priceFieldName(row.destinationId)]}
+              />
+              <Field
+                label="Nota (opcional)"
+                name={noteFieldName(row.destinationId)}
+                autoComplete="off"
+                maxLength={FARE_NOTE_MAX_LENGTH}
+                defaultValue={row.own?.note ?? ''}
+                error={errors[noteFieldName(row.destinationId)]}
+              />
+            </fieldset>
+          ))}
+        </div>
         <ResultNotice
           result={result}
           success={result?.ok && result.data.changed > 0 ? 'Guardamos tus tarifas.' : 'No había cambios para guardar.'}

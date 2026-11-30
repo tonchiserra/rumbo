@@ -10,7 +10,6 @@ import type { AdminDestination } from '@/lib/admin/mappers'
 import { formatPrice, priceInputText } from '@/lib/domain/format'
 import { fieldError } from '@/lib/forms/form-values'
 import { ActionButton } from './action-button'
-import { buttonClass } from './styles'
 
 /** One destination: its order, its base fare (spec 8.3) and its name. */
 export function DestinationEditor({
@@ -33,7 +32,7 @@ export function DestinationEditor({
   const savedPrice = destination.baseFare ? priceInputText(destination.baseFare.price) : ''
 
   return (
-    <article aria-labelledby={titleId} className="flex flex-col gap-3 rounded-2xl border border-black/10 p-4">
+    <article aria-labelledby={titleId} className="flex flex-col gap-3 rounded-3xl bg-surface p-5 shadow-card">
       <div className="flex items-start justify-between gap-2">
         <h3 id={titleId} className="pt-2 font-semibold">
           {destination.name}
@@ -78,7 +77,7 @@ export function DestinationEditor({
           defaultValue={savedPrice}
           error={fieldError(fare.result, 'price')}
         />
-        <SubmitButton pending={fare.pending} pendingLabel="Guardando…" className={buttonClass('primary')}>
+        <SubmitButton pending={fare.pending} pendingLabel="Guardando…" variant="primary" size="sm">
           Guardar
           <span className="sr-only"> la tarifa base de {destination.name}</span>
         </SubmitButton>
@@ -101,7 +100,7 @@ export function DestinationEditor({
       ) : null}
 
       <details>
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm underline">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent-ink">
           Cambiar el nombre<span className="sr-only"> de {destination.name}</span>
         </summary>
         <form onSubmit={rename.onSubmit} method="post" className="mt-2 flex flex-col gap-2">
@@ -115,7 +114,7 @@ export function DestinationEditor({
             defaultValue={destination.name}
             error={fieldError(rename.result, 'name')}
           />
-          <SubmitButton pending={rename.pending} pendingLabel="Guardando…" className={buttonClass('neutral')}>
+          <SubmitButton pending={rename.pending} pendingLabel="Guardando…" variant="secondary" size="sm">
             Guardar nombre
             <span className="sr-only"> de {destination.name}</span>
           </SubmitButton>

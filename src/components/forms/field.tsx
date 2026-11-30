@@ -1,11 +1,10 @@
 'use client'
 
 import { useId, type ComponentProps, type ReactNode } from 'react'
+import { Icon } from '@/components/icon'
+import { CONTROL_CLASS, ERROR_CLASS, HINT_CLASS, LABEL_CLASS, SELECT_CLASS } from '@/components/ui/control'
 
 type FieldProps = { label: string; name: string; error?: string; hint?: string }
-
-const CONTROL_CLASS =
-  'min-h-11 w-full rounded-lg border border-black/15 bg-background px-3 py-2 aria-[invalid=true]:border-red-700'
 
 function describedBy(id: string, hint: string | undefined, error: string | undefined, extra: string | undefined) {
   return [extra, hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined
@@ -26,18 +25,18 @@ function Frame({
   children: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className={LABEL_CLASS}>
         {label}
       </label>
       {children}
       {hint ? (
-        <p id={`${id}-hint`} className="text-sm opacity-80">
+        <p id={`${id}-hint`} className={HINT_CLASS}>
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="text-sm font-medium text-red-700">
+        <p id={`${id}-error`} className={ERROR_CLASS}>
           {error}
         </p>
       ) : null}
@@ -94,6 +93,40 @@ export function TextAreaField({
         aria-describedby={describedBy(fieldId, hint, error, extra)}
         className={className ?? CONTROL_CLASS}
       />
+    </Frame>
+  )
+}
+
+/** The same as Field, for a <select>. Pass the <option>s as children. */
+export function SelectField({
+  label,
+  error,
+  hint,
+  id,
+  className,
+  children,
+  'aria-describedby': extra,
+  ...select
+}: ComponentProps<'select'> & FieldProps) {
+  const generated = useId()
+  const fieldId = id ?? generated
+  return (
+    <Frame id={fieldId} label={label} hint={hint} error={error}>
+      <span className="relative flex">
+        <select
+          {...select}
+          id={fieldId}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(fieldId, hint, error, extra)}
+          className={className ?? `${SELECT_CLASS} appearance-none`}
+        >
+          {children}
+        </select>
+        <Icon
+          name="chevronRight"
+          className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 rotate-90 text-muted"
+        />
+      </span>
     </Frame>
   )
 }

@@ -12,4 +12,8 @@ export const tags = {
   fares: (townId: string) => `fares:${townId}`,
   sharedRides: (townId: string) => `shared-rides:${townId}`,
   availabilities: (townId: string) => `availabilities:${townId}`,
+  ratings: (townId: string) => `ratings:${townId}`,
+  busSchedules: () => 'bus-schedules',
+  carpools: (townId: string) => `carpools:${townId}`,
+  holidays: () => 'holidays',
 } as const

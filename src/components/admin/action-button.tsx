@@ -1,10 +1,12 @@
 'use client'
 
-import { useActionState, useId, useRef } from 'react'
+import { useActionState } from 'react'
 import { ResultNotice } from '@/components/forms/result-notice'
 import { SubmitButton } from '@/components/forms/submit-button'
+import { Button } from '@/components/ui/button'
+import { Sheet, useDialog } from '@/components/ui/dialog'
 import type { ActionResult } from '@/lib/actions/result'
-import { buttonClass, closeOnBackdrop, SHEET_CLASS, type Tone } from './styles'
+import { TONE_VARIANT, type Tone } from './styles'
 
 type Confirm = { title: string; description: string; confirmLabel: string }
 
@@ -27,11 +29,10 @@ type Props<T> = {
  * and, when given, a success text.
  */
 export function ActionButton<T>({ run, label, labelSuffix, tone = 'neutral', disabled, confirm, successText }: Props<T>) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
+  const sheet = useDialog()
   const [result, formAction] = useActionState<ActionResult<T> | null>(async () => {
     const outcome = await run()
-    if (outcome.ok) dialogRef.current?.close()
+    if (outcome.ok) sheet.close()
     return outcome
   }, null)
 
@@ -42,11 +43,12 @@ export function ActionButton<T>({ run, label, labelSuffix, tone = 'neutral', dis
     </>
   )
   const success = result?.ok && successText ? successText(result.data) : undefined
+  const variant = TONE_VARIANT[tone]
 
   if (!confirm) {
     return (
       <form action={formAction} className="flex flex-col gap-1">
-        <SubmitButton className={buttonClass(tone)} disabled={disabled}>
+        <SubmitButton variant={variant} size="sm" disabled={disabled}>
           {content}
         </SubmitButton>
         <ResultNotice result={result} success={success} />
@@ -56,34 +58,23 @@ export function ActionButton<T>({ run, label, labelSuffix, tone = 'neutral', dis
 
   return (
     <div className="flex flex-col gap-1">
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => dialogRef.current?.showModal()}
-        className={buttonClass(tone)}
-      >
+      <Button variant={variant} size="sm" disabled={disabled} onClick={sheet.open}>
         {content}
-      </button>
+      </Button>
       {result?.ok ? <ResultNotice result={result} success={success} /> : null}
-      <dialog ref={dialogRef} aria-labelledby={titleId} onClick={closeOnBackdrop} className={SHEET_CLASS}>
-        <form action={formAction} className="flex flex-col gap-3 p-4">
-          <h2 id={titleId} className="text-lg font-semibold">
-            {confirm.title}
-          </h2>
-          <p>{confirm.description}</p>
+      <Sheet controls={sheet} title={confirm.title} description={confirm.description}>
+        <form action={formAction} className="flex flex-col gap-3">
           {result && !result.ok ? <ResultNotice result={result} /> : null}
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => dialogRef.current?.close()}
-              className={`${buttonClass('neutral')} flex-1`}
-            >
+            <Button variant="secondary" fullWidth autoFocus onClick={() => sheet.close()}>
               Cancelar
-            </button>
-            <SubmitButton className={`${buttonClass(tone)} flex-1`}>{confirm.confirmLabel}</SubmitButton>
+            </Button>
+            <SubmitButton variant={variant} size="md" fullWidth>
+              {confirm.confirmLabel}
+            </SubmitButton>
           </div>
         </form>
-      </dialog>
+      </Sheet>
     </div>
   )
 }

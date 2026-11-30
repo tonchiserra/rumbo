@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { AuthPage } from '@/components/auth-page'
-import { Skeleton } from '@/components/skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { redirectIfSignedIn } from '@/lib/auth/destination'
 import { PASSWORD_RESET_PATH, safeReturnPath, signUpPath } from '@/lib/auth/return-path'
 import { SignInForm } from './sign-in-form'
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Ingresar', robots: { index: false, f
 const LINK_FAILED =
   'No pudimos usar ese enlace: puede que haya vencido o que ya lo hayas usado. Probá ingresar con tu contraseña o pedí un enlace nuevo.'
 
-const LINK_CLASS = 'inline-flex min-h-11 items-center font-medium underline'
+const LINK_CLASS = 'inline-flex min-h-11 items-center font-semibold text-accent-ink'
 
 type Props = PageProps<'/ingresar'>
 
@@ -37,7 +37,7 @@ async function SignIn({ searchParams }: Pick<Props, 'searchParams'>) {
   return (
     <div className="flex flex-col gap-4">
       {search.error === 'enlace' ? (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-900">
+        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-900">
           {LINK_FAILED}
         </p>
       ) : null}

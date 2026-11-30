@@ -12,7 +12,7 @@ export default function PasswordResetPage() {
       <p>Escribí el email de tu cuenta y te mandamos un enlace para elegir una contraseña nueva.</p>
       <PasswordResetForm />
       <p>
-        <Link href={SIGN_IN_PATH} className="inline-flex min-h-11 items-center font-medium underline">
+        <Link href={SIGN_IN_PATH} className="inline-flex min-h-11 items-center font-semibold text-accent-ink">
           Volver a Ingresar
         </Link>
       </p>

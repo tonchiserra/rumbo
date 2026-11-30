@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterByService, serviceFromSearch, servicesWithDrivers } from './directory'
+import { driversText, filterByService, serviceFromSearch, servicesWithDrivers } from './directory'
 
 const SERVICES = [
   { slug: 'aeropuerto', name: 'Aeropuerto' },
@@ -37,5 +37,13 @@ describe('filterByService', () => {
 describe('servicesWithDrivers', () => {
   it('offers only the services that at least one driver has, in the same order', () => {
     expect(servicesWithDrivers(SERVICES, DRIVERS).map((s) => s.slug)).toEqual(['aeropuerto', 'mascotas'])
+  })
+})
+
+describe('driversText', () => {
+  it('uses the singular only for one', () => {
+    expect(driversText(0)).toBe('0 conductores')
+    expect(driversText(1)).toBe('1 conductor')
+    expect(driversText(9)).toBe('9 conductores')
   })
 })

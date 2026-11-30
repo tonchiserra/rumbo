@@ -6,7 +6,6 @@ import { ResultNotice } from '@/components/forms/result-notice'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { useFormAction } from '@/components/forms/use-form-action'
 import type { Service } from '@/lib/data/types'
-import { buttonClass } from './styles'
 
 /** What addDriver returns on success. */
 type AddedDriver = { id: string; name: string }
@@ -24,7 +23,7 @@ export function AddDriverForm({ services }: { services: Service[] }) {
     // method="post": a submission before hydration must not put the driver's data in the URL.
     <form onSubmit={onSubmit} method="post" aria-label="Agregar conductor" className="flex flex-col gap-4">
       <DriverFields key={version} services={services} values={EMPTY_DRIVER_FIELDS} errors={errors} />
-      <p className="text-sm opacity-80">
+      <p className="text-sm text-muted">
         Queda activo pero oculto: aparece en el sitio cuando reclama su invitación o cuando registrás que aceptó
         publicar sus datos. Ya lo podés poner de guardia.
       </p>
@@ -32,7 +31,7 @@ export function AddDriverForm({ services }: { services: Service[] }) {
         result={result}
         success={result?.ok ? `Listo: cargamos a ${result.data.name}. Generá su invitación desde la lista.` : undefined}
       />
-      <SubmitButton pending={pending} pendingLabel="Agregando…" className={buttonClass('primary')}>
+      <SubmitButton pending={pending} pendingLabel="Agregando…" variant="primary" size="sm">
         Agregar conductor
       </SubmitButton>
     </form>

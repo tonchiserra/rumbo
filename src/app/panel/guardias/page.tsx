@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Badge } from '@/components/ui/badge'
 import { Suspense } from 'react'
-import { EmptyState } from '@/components/empty-state'
-import { Skeleton } from '@/components/skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 import { requireDriver } from '@/lib/auth/driver'
 import { getDutyShifts } from '@/lib/data/duty-shifts'
 import { periodLabel, upcomingDutyShifts } from '@/lib/domain/duty-shifts'
@@ -19,10 +20,10 @@ const RANGE_DAYS = 62
 export default function PanelDutyShiftsPage() {
   return (
     <div className="flex flex-col gap-4 py-4">
-      <h1 id="duty-shifts-title" className="text-2xl font-semibold">
+      <h1 id="duty-shifts-title" className="text-4xl font-bold tracking-tight">
         Mis guardias
       </h1>
-      <p className="text-sm opacity-80">Las carga la administración. Si ves un error, avisale.</p>
+      <p className="text-sm text-muted">Las carga la administración. Si ves un error, avisale.</p>
       <Suspense fallback={<Skeleton className="h-96" />}>
         <DutyShifts />
       </Suspense>
@@ -45,7 +46,7 @@ async function DutyShifts() {
   const mine = upcomingDutyShifts(shifts, driver.id, now, town.config, shifts.length)
   const current = currentShift(now, town.config)
   const townCalendar = (
-    <Link href={`/${town.slug}/guardias`} className="inline-flex min-h-11 items-center text-sm underline">
+    <Link href={`/${town.slug}/guardias`} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink">
       Ver las guardias de todo el pueblo
     </Link>
   )
@@ -61,20 +62,20 @@ async function DutyShifts() {
 
   return (
     <>
-      <ol aria-labelledby="duty-shifts-title" className="flex flex-col gap-2">
+      <ol aria-labelledby="duty-shifts-title" className="grid gap-2 @2xl:grid-cols-2">
         {mine.map((shift) => {
           const isCurrent = shift.date === current.date && shift.period === current.period
           return (
             <li
               key={`${shift.date}-${shift.period}`}
               aria-current={isCurrent ? 'true' : undefined}
-              className="rounded-xl border border-black/10 px-4 py-3 aria-[current=true]:border-accent aria-[current=true]:bg-accent/10"
+              className="rounded-2xl bg-surface px-4 py-3 shadow-row aria-[current=true]:bg-accent-soft aria-[current=true]:ring-2 aria-[current=true]:ring-accent"
             >
               <p className="font-medium">
                 {capitalize(longDate(new Date(shift.start), timeZone))}
-                {isCurrent ? <span className="ml-2 rounded bg-accent px-1.5 text-sm text-white">Ahora</span> : null}
+                {isCurrent ? <Badge tone="accent" size="xs" className="ml-2 align-middle">Ahora</Badge> : null}
               </p>
-              <p className="text-sm opacity-80">
+              <p className="text-sm text-muted">
                 Turno {periodLabel(shift.period).toLowerCase()}, de {shortTime(new Date(shift.start), timeZone)} a{' '}
                 {shortTime(new Date(shift.end), timeZone)}
               </p>

@@ -8,6 +8,7 @@ const PATHS = [
   '/totoras/conductores',
   '/totoras/conductores/ana-perez',
   '/totoras/viajes',
+  '/totoras/colectivos',
   '/totoras/tarifas',
   '/totoras/conductores/no-existe',
   '/ingresar',

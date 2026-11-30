@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  summarizeDriver,
-  toAvailability,
-  toFare,
-  toPublicDriver,
-  toPublicDutyShift,
-  toPublicSharedRide,
-  toTown,
-  type DriverRow,
-} from './mappers'
+import { summarizeDriver, toAvailability, toBusTrip, toFare, toPublicDriver, toPublicDutyShift, toPublicSharedRide, toTown, type DriverRow } from './mappers'
 
 const DRIVER_ROW: DriverRow = {
   id: 'c1',
@@ -134,7 +125,7 @@ describe('toPublicSharedRide', () => {
         price_per_person: 12000,
         meeting_point: 'Plaza San Martín',
         notes: null,
-        drivers: { name: 'Bruno Gómez', slug: 'bruno-gomez', phone: '+5493476000102', whatsapp: null },
+        drivers: { id: 'd2', name: 'Bruno Gómez', slug: 'bruno-gomez', photo_path: null, phone: '+5493476000102', whatsapp: null },
       }),
     ).toEqual({
       id: 'v1',
@@ -146,7 +137,7 @@ describe('toPublicSharedRide', () => {
       pricePerPerson: 12000,
       meetingPoint: 'Plaza San Martín',
       notes: null,
-      driver: { name: 'Bruno Gómez', slug: 'bruno-gomez', phone: '+5493476000102', whatsapp: null },
+      driver: { id: 'd2', name: 'Bruno Gómez', slug: 'bruno-gomez', photoPath: null, phone: '+5493476000102', whatsapp: null },
     })
   })
 })
@@ -157,5 +148,28 @@ describe('toAvailability', () => {
       driverId: 'c1',
       availableUntil: '2026-12-01T18:00:00+00:00',
     })
+  })
+})
+
+describe('toBusTrip', () => {
+  it('orders the stops and turns times into minutes of the service day', () => {
+    const trip = toBusTrip({
+      id: 't1',
+      route_name: 'Por Cañada de Gómez',
+      notes: null,
+      service_days: ['weekday'],
+      valid_from: null,
+      valid_until: null,
+      bus_companies: { name: 'Expreso Pampa' },
+      bus_trip_stops: [
+        { stop_sequence: 2, departs_at: '00:15:00', day_offset: 1, bus_stops: { name: 'Terminal de Rosario', locality: 'Rosario', town_id: null } },
+        { stop_sequence: 1, departs_at: '22:45:00', day_offset: 0, bus_stops: { name: 'Terminal de Totoras', locality: 'Totoras', town_id: 'town' } },
+      ],
+    })
+    expect(trip.company).toBe('Expreso Pampa')
+    expect(trip.stops).toEqual([
+      { name: 'Terminal de Totoras', locality: 'Totoras', townId: 'town', minutes: 1365 },
+      { name: 'Terminal de Rosario', locality: 'Rosario', townId: null, minutes: 1455 },
+    ])
   })
 })

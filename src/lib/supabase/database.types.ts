@@ -68,6 +68,207 @@ export type Database = {
           },
         ]
       }
+      bus_companies: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          phone: string | null
+          website: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          phone?: string | null
+          website?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          phone?: string | null
+          website?: string | null
+        }
+        Relationships: []
+      }
+      bus_stops: {
+        Row: {
+          created_at: string
+          id: string
+          locality: string
+          name: string
+          town_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          locality: string
+          name: string
+          town_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          locality?: string
+          name?: string
+          town_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_stops_town_id_fkey"
+            columns: ["town_id"]
+            isOneToOne: false
+            referencedRelation: "towns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bus_trip_stops: {
+        Row: {
+          day_offset: number
+          departs_at: string
+          stop_id: string
+          stop_sequence: number
+          trip_id: string
+        }
+        Insert: {
+          day_offset?: number
+          departs_at: string
+          stop_id: string
+          stop_sequence: number
+          trip_id: string
+        }
+        Update: {
+          day_offset?: number
+          departs_at?: string
+          stop_id?: string
+          stop_sequence?: number
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_trip_stops_stop_id_fkey"
+            columns: ["stop_id"]
+            isOneToOne: false
+            referencedRelation: "bus_stops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_trip_stops_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "bus_trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bus_trips: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          notes: string | null
+          route_name: string | null
+          service_days: Database["public"]["Enums"]["bus_service_day"][]
+          valid_from: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          route_name?: string | null
+          service_days: Database["public"]["Enums"]["bus_service_day"][]
+          valid_from?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          route_name?: string | null
+          service_days?: Database["public"]["Enums"]["bus_service_day"][]
+          valid_from?: string | null
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_trips_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "bus_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      carpools: {
+        Row: {
+          available_seats: number
+          contact_name: string
+          contact_phone: string
+          contribution: number | null
+          created_at: string
+          departs_at: string
+          destination: string
+          id: string
+          meeting_point: string | null
+          notes: string | null
+          origin: string
+          status: Database["public"]["Enums"]["ride_status"]
+          total_seats: number
+          town_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          available_seats: number
+          contact_name: string
+          contact_phone: string
+          contribution?: number | null
+          created_at?: string
+          departs_at: string
+          destination: string
+          id?: string
+          meeting_point?: string | null
+          notes?: string | null
+          origin: string
+          status?: Database["public"]["Enums"]["ride_status"]
+          total_seats: number
+          town_id: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          available_seats?: number
+          contact_name?: string
+          contact_phone?: string
+          contribution?: number | null
+          created_at?: string
+          departs_at?: string
+          destination?: string
+          id?: string
+          meeting_point?: string | null
+          notes?: string | null
+          origin?: string
+          status?: Database["public"]["Enums"]["ride_status"]
+          total_seats?: number
+          town_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carpools_town_id_fkey"
+            columns: ["town_id"]
+            isOneToOne: false
+            referencedRelation: "towns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       claim_attempts: {
         Row: {
           created_at: string
@@ -120,6 +321,35 @@ export type Database = {
             columns: ["town_id"]
             isOneToOne: false
             referencedRelation: "towns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      driver_ratings: {
+        Row: {
+          created_at: string
+          driver_id: string
+          id: string
+          score: number
+        }
+        Insert: {
+          created_at?: string
+          driver_id: string
+          id?: string
+          score: number
+        }
+        Update: {
+          created_at?: string
+          driver_id?: string
+          id?: string
+          score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_ratings_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
             referencedColumns: ["id"]
           },
         ]
@@ -328,6 +558,35 @@ export type Database = {
           },
         ]
       }
+      holidays: {
+        Row: {
+          date: string
+          id: string
+          name: string
+          town_id: string | null
+        }
+        Insert: {
+          date: string
+          id?: string
+          name: string
+          town_id?: string | null
+        }
+        Update: {
+          date?: string
+          id?: string
+          name?: string
+          town_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "holidays_town_id_fkey"
+            columns: ["town_id"]
+            isOneToOne: false
+            referencedRelation: "towns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitations: {
         Row: {
           created_at: string
@@ -523,6 +782,14 @@ export type Database = {
     Functions: {
       claim_invitation: { Args: { p_token: string }; Returns: string }
       create_invitation: { Args: { p_driver_id: string }; Returns: string }
+      driver_rating_summaries: {
+        Args: { p_town_id: string }
+        Returns: {
+          average_score: number
+          driver_id: string
+          rating_count: number
+        }[]
+      }
       preview_invitation: {
         Args: { p_token: string }
         Returns: {
@@ -547,6 +814,7 @@ export type Database = {
       }
     }
     Enums: {
+      bus_service_day: "weekday" | "saturday" | "sunday"
       driver_source: "admin" | "signup"
       driver_status: "pending" | "active" | "suspended"
       ride_status: "published" | "cancelled"
@@ -682,6 +950,7 @@ export const Constants = {
   },
   public: {
     Enums: {
+      bus_service_day: ["weekday", "saturday", "sunday"],
       driver_source: ["admin", "signup"],
       driver_status: ["pending", "active", "suspended"],
       ride_status: ["published", "cancelled"],

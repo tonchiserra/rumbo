@@ -21,7 +21,7 @@ export function ProfileForm({
   const errors = result && !result.ok ? (result.error.fields ?? {}) : {}
   return (
     <section aria-labelledby="data-title" className="flex flex-col gap-4">
-      <h2 id="data-title" className="text-lg font-semibold">
+      <h2 id="data-title" className="text-xl font-semibold">
         Mis datos
       </h2>
       {/* key: after a successful save the form starts over with the values the server normalized. */}

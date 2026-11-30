@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { Skeleton } from '@/components/skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { requireDriver } from '@/lib/auth/driver'
 import { listServices } from '@/lib/data/services'
 import { formatPhone, isArMobile } from '@/lib/domain/phone'
@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: 'Perfil' }
 
 export default function ProfilePage() {
   return (
-    <div className="flex flex-col gap-6 py-4">
-      <h1 className="text-2xl font-semibold">Mi perfil</h1>
+    <div className="flex flex-col gap-6 py-4 @2xl:max-w-2xl">
+      <h1 className="text-4xl font-bold tracking-tight">Mi perfil</h1>
       <Suspense fallback={<Skeleton className="h-[60rem]" />}>
         <Profile />
       </Suspense>
@@ -31,7 +31,7 @@ async function Profile() {
       {driver.status === 'active' && driver.visible ? (
         <Link
           href={`/${driver.town.slug}/conductores/${driver.slug}`}
-          className="inline-flex min-h-11 items-center self-start text-sm underline"
+          className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent-ink"
         >
           Ver mi perfil público
         </Link>

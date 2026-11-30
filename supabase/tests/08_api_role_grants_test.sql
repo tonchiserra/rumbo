@@ -41,7 +41,8 @@ select ok(
 
 select ok(
   has_function_privilege('anon', 'public.public_duty_shifts(text, date, date)', 'EXECUTE')
-    and has_function_privilege('anon', 'public.preview_invitation(text)', 'EXECUTE'),
+    and has_function_privilege('anon', 'public.preview_invitation(text)', 'EXECUTE')
+    and has_function_privilege('anon', 'public.driver_rating_summaries(uuid)', 'EXECUTE'),
   'anon can call the public RPC endpoints'
 );
 

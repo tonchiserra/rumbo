@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { AuthPage } from '@/components/auth-page'
 import { DriverAvatar } from '@/components/driver-avatar'
-import { EmptyState } from '@/components/empty-state'
-import { Skeleton } from '@/components/skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 import { getOwnDriver } from '@/lib/auth/driver'
 import { ADMIN_HOME_PATH, PANEL_PATH, signInPath, signUpPath } from '@/lib/auth/return-path'
 import { currentUser } from '@/lib/auth/session'
@@ -16,9 +16,9 @@ export const metadata: Metadata = { title: 'Tomar tu perfil', robots: { index: f
 
 type Props = PageProps<'/reclamar/[token]'>
 
-const PRIMARY_LINK = 'flex h-11 items-center justify-center rounded-lg bg-accent px-4 font-medium text-white'
-const SECONDARY_LINK = 'flex h-11 items-center justify-center rounded-lg border border-accent px-4 font-medium text-accent'
-const TEXT_LINK = 'inline-flex min-h-11 items-center font-medium underline'
+const PRIMARY_LINK = 'flex h-11 items-center justify-center rounded-full bg-accent px-4 font-medium text-white'
+const SECONDARY_LINK = 'flex h-11 items-center justify-center rounded-full border-2 border-accent px-4 font-medium text-accent-ink'
+const TEXT_LINK = 'inline-flex min-h-11 items-center font-semibold text-accent-ink'
 
 export default function ClaimPage({ params }: Props) {
   return (
@@ -33,7 +33,7 @@ export default function ClaimPage({ params }: Props) {
 function InvalidInvitation() {
   return (
     <div className="flex flex-col gap-4 py-4">
-      <h1 className="text-2xl font-semibold">Esta invitación no sirve</h1>
+      <h1 className="text-4xl font-bold tracking-tight">Esta invitación no sirve</h1>
       <EmptyState title="El enlace no es válido, ya se usó o venció">Pedile una invitación nueva a la administración.</EmptyState>
     </div>
   )
@@ -67,8 +67,8 @@ async function Claim({ params }: Pick<Props, 'params'>) {
       <div className="flex items-center gap-4">
         <DriverAvatar name={invitation.name} photoPath={invitation.photo_path ?? null} size="large" />
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold">¿Sos {invitation.name}?</h1>
-          <p className="opacity-80">Perfil de conductor en {invitation.town}</p>
+          <h1 className="text-4xl font-bold tracking-tight">¿Sos {invitation.name}?</h1>
+          <p className="text-muted">Perfil de conductor en {invitation.town}</p>
         </div>
       </div>
 
@@ -86,7 +86,7 @@ async function Claim({ params }: Pick<Props, 'params'>) {
               Crear cuenta
             </Link>
           </div>
-          <p className="text-sm opacity-80">
+          <p className="text-sm text-muted">
             Si creás la cuenta ahora, el enlace del mail de confirmación te trae de vuelta a esta invitación.
           </p>
         </>

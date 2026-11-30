@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { AuthPage } from '@/components/auth-page'
-import { Skeleton } from '@/components/skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { requireUnregisteredUser } from '@/lib/auth/driver'
 import { REGISTRATION_PATH } from '@/lib/auth/return-path'
 import { listServices } from '@/lib/data/services'

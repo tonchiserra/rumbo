@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { AuthPage } from '@/components/auth-page'
-import { Skeleton } from '@/components/skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { NEW_PASSWORD_PATH } from '@/lib/auth/return-path'
 import { requireUser } from '@/lib/auth/session'
 import { NewPasswordForm } from './new-password-form'

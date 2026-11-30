@@ -1,3 +1,5 @@
+import { addDays } from './time-zone'
+
 const priceFormatter = new Intl.NumberFormat('es-AR', {
   style: 'currency',
   currency: 'ARS',
@@ -75,4 +77,11 @@ export function initials(name: string): string {
 
 export function capitalize(text: string): string {
   return text.charAt(0).toLocaleUpperCase('es-AR') + text.slice(1)
+}
+
+/** "Hoy" or "Mañana" when an ISO date (YYYY-MM-DD) is today or tomorrow in the town; otherwise null. */
+export function relativeDayLabel(date: string, today: string): 'Hoy' | 'Mañana' | null {
+  if (date === today) return 'Hoy'
+  if (date === addDays(today, 1)) return 'Mañana'
+  return null
 }

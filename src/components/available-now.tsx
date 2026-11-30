@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { startTransition, useEffect, useMemo, useState, ViewTransition } from 'react'
 import { ContactButtons } from '@/components/contact-buttons'
 import { DriverAvatar } from '@/components/driver-avatar'
-import { EmptyState } from '@/components/empty-state'
+import { EmptyState } from '@/components/ui/empty-state'
 import { NAV_FORWARD } from '@/components/page-transition'
 import { APP_NAME } from '@/lib/config/app'
 import { toAvailability } from '@/lib/data/mappers'
@@ -104,13 +104,13 @@ export function AvailableNow({ townId, townSlug, timeZone, drivers, initial }: P
     .sort((a, b) => a.driver.name.localeCompare(b.driver.name, 'es'))
 
   return (
-    <section aria-labelledby="available-now-title" data-connection={connection} className="flex flex-col gap-3">
+    <section aria-labelledby="available-now-title" data-connection={connection} className="@container flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id="available-now-title" className="text-lg font-semibold">
+        <h2 id="available-now-title" className="text-xl font-semibold">
           Disponibles ahora
         </h2>
         {connection === 'reconnecting' ? (
-          <p role="status" className="text-sm opacity-80">
+          <p role="status" className="text-sm text-muted">
             Reconectando…
           </p>
         ) : null}
@@ -119,19 +119,19 @@ export function AvailableNow({ townId, townSlug, timeZone, drivers, initial }: P
       {visible.length === 0 ? (
         <EmptyState title="Nadie se marcó disponible por ahora">Probá con quien está de guardia.</EmptyState>
       ) : (
-        <ul aria-live="polite" className="flex flex-col gap-3">
+        <ul aria-live="polite" className="grid gap-3 @2xl:grid-cols-2">
           {visible.map(({ driver, availableUntil }) => (
             <ViewTransition key={driver.id} enter="appear" exit="disappear">
-              <li className="flex flex-col gap-3 rounded-2xl border border-black/10 p-4">
-                <div className="flex items-center gap-3">
+              <li className="flex flex-col gap-3 rounded-3xl bg-surface p-5 shadow-card">
+                <div className="flex items-center gap-4">
                   <DriverAvatar name={driver.name} photoPath={driver.photoPath} />
                   <div className="min-w-0">
-                    <p className="font-semibold">
+                    <p className="font-display text-lg font-semibold">
                       <Link href={`/${townSlug}/conductores/${driver.slug}`} transitionTypes={NAV_FORWARD}>
                         {driver.name}
                       </Link>
                     </p>
-                    <p className="text-sm opacity-80">
+                    <p className="text-sm font-medium text-green-800">
                       Disponible hasta las {shortTime(new Date(availableUntil), timeZone)}
                       {driver.vehicle ? ` · ${driver.vehicle}` : ''}
                     </p>

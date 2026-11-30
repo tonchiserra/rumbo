@@ -1,22 +1,88 @@
 @import "tailwindcss";
 
 /*
- * PROVISIONAL design tokens.
- * They are replaced in the /design stage. Do not add final styles here.
+ * Design tokens (Rumbo UI kit): cool grey ground, white surfaces with large radii,
+ * one orange accent for what can be tapped.
+ * Contrast: `accent` keeps white text at 4.7:1 and `accent-ink` keeps orange text at 4.5:1 or more
+ * on both `surface` and `background`. `brand` (the kit's pure orange) is only for decoration:
+ * glows, active indicators and the icon, never behind or as text.
  */
 @theme {
-  --color-background: #ffffff;
-  --color-foreground: #111111;
-  --color-accent: #2563eb;
+  --color-background: #f2f2f5;
+  --color-surface: #ffffff;
+  --color-foreground: #0f0f12;
+  --color-muted: #5c5c66;
+  --color-line: #e3e3ea;
+  --color-accent: #d43b06;
+  --color-accent-ink: #c43a05;
+  --color-accent-soft: #ffe9e0;
+  --color-brand: #fa4a0c;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-rubik), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-row: 0 2px 8px rgb(20 20 40 / 0.05);
+  --shadow-card: 0 12px 32px rgb(20 20 40 / 0.07);
+  --shadow-accent: 0 6px 16px rgb(250 74 12 / 0.22);
+
+  /*
+   * Motion (spec 10.3): only transform and opacity, from 150 to 300 ms. Utilities `ease-snappy`
+   * (enter, press: a strong ease-out that answers at once), `ease-move` (something sliding across
+   * the screen), `ease-pop` (a small overshoot for an icon that becomes active) and `ease-exit`.
+   */
+  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --animate-rise: rise 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  /*
+   * No visible scrollbars anywhere (page, sheets, lists): everything still scrolls by touch, wheel,
+   * trackpad and keyboard. `scrollbar-width` is the standard; `::-webkit-scrollbar` covers Safari
+   * before 18.2, which does not support it.
+   */
+  * {
+    scrollbar-width: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 :root {
-  /* Motion tokens (provisional): durations from 150 to 300 ms. */
+  /* Motion tokens: durations from 150 to 300 ms (spec 10.3). */
   --duration-fast: 150ms;
   --duration-medium: 220ms;
   --duration-slow: 300ms;
-  --easing-out: cubic-bezier(0.2, 0, 0, 1);
+  --easing-out: cubic-bezier(0.23, 1, 0.32, 1);
   --easing-in: cubic-bezier(0.4, 0, 1, 1);
+  --easing-move: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+html {
+  /* The grey rectangle mobile browsers flash on tap fights the press feedback of rounded controls. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -88,6 +154,50 @@ body {
     var(--duration-medium) var(--easing-out) both vt-slide-in;
 }
 
+/*
+ * Lateral navigation (bottom bar, between sections): a fade-through. The old page leaves fast and
+ * the new one rises a little once it is gone. It says "another place", not "deeper".
+ */
+::view-transition-old(.nav-fade) {
+  animation: 100ms var(--easing-out) both vt-fade-out;
+}
+
+::view-transition-new(.nav-fade) {
+  animation:
+    200ms var(--easing-out) 60ms both vt-fade-in,
+    240ms var(--easing-out) 60ms both vt-rise;
+}
+
+/*
+ * The bottom bar stays put while the page under it changes: its own group, above everything, with
+ * no crossfade (the old snapshot would show the previous active tab for a moment).
+ */
+::view-transition-group(app-nav) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(app-nav) {
+  display: none;
+}
+
+::view-transition-new(app-nav) {
+  animation: none;
+}
+
+/* The active tab indicator slides to the new tab as one solid piece, above the bar. */
+::view-transition-group(.nav-indicator) {
+  z-index: 101;
+  animation-duration: 260ms;
+  animation-timing-function: var(--easing-move);
+}
+
+::view-transition-old(.nav-indicator),
+::view-transition-new(.nav-indicator) {
+  animation: none;
+  height: 100%;
+}
+
 /* Shared element: the driver's photo, from the card to the profile. */
 ::view-transition-group(.morph) {
   animation-duration: var(--duration-slow);
@@ -105,31 +215,238 @@ body {
   animation: var(--duration-fast) var(--easing-in) both vt-fade-out;
 }
 
-/* Admin bottom sheets (native <dialog class="sheet">): they rise and fade in when opened. */
-dialog.sheet[open] {
-  animation:
-    var(--duration-medium) var(--easing-out) both vt-fade-in,
-    var(--duration-medium) var(--easing-out) both vt-rise;
-}
-
-dialog.sheet[open]::backdrop {
-  animation: var(--duration-medium) var(--easing-out) both vt-fade-in;
-}
-
-/* Accessibility: if the user asks for less motion, animations and transitions are turned off. */
+/*
+ * Reduced motion is handled per component (spec 10.3): movement and scaling only run under
+ * `prefers-reduced-motion: no-preference` (Tailwind `motion-safe:`), and what remains is a short fade.
+ * There is no global `animation-duration: 0.01ms` reset: it makes some animations more jarring.
+ * View transitions are the exception: they are turned off, the page simply changes.
+ */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+@layer components {
+  /*
+   * <Dialog> and <Sheet> (src/components/ui/dialog.tsx): native <dialog> opened with showModal().
+   * Entry: @starting-style. Exit: `display` and `overlay` transition with allow-discrete; where the
+   * browser cannot keep the dialog in the top layer during the exit (Firefox, Safari), the component
+   * sets [data-closing] first and calls close() once the animations finish.
+   */
+  .ui-dialog {
+    opacity: 0;
+    transition-property: opacity, translate, scale, display, overlay;
+    transition-duration: var(--duration-medium);
+    transition-timing-function: var(--easing-in);
+    transition-behavior: allow-discrete;
+
+    &::backdrop {
+      background-color: rgb(15 15 18 / 0.45);
+      opacity: 0;
+      overflow: hidden;
+      overscroll-behavior: contain;
+      transition-property: opacity, display, overlay;
+      transition-duration: var(--duration-medium);
+      transition-behavior: allow-discrete;
+    }
+
+    &:modal {
+      overscroll-behavior: contain;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-variant='center'] {
+        scale: 0.94;
+      }
+
+      &[data-variant='sheet'] {
+        translate: 0 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition-duration: 100ms;
+
+      &::backdrop {
+        transition-duration: 100ms;
+      }
+    }
+  }
+
+  .ui-dialog[open]:where(:not([data-closing])) {
+    opacity: 1;
+    transition-timing-function: var(--easing-out);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    &::backdrop {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      scale: 1;
+      translate: 0 0;
+
+      &[data-variant='center'] {
+        @starting-style {
+          scale: 0.94;
+        }
+      }
+
+      &[data-variant='sheet'] {
+        @starting-style {
+          translate: 0 100%;
+        }
+      }
+    }
+  }
+
+  /* From `sm` up the sheet is a centered dialog, so it scales instead of rising. */
+  @media (min-width: 40rem) and (prefers-reduced-motion: no-preference) {
+    .ui-dialog[data-variant='sheet'] {
+      translate: 0 0;
+      scale: 0.94;
+    }
+
+    .ui-dialog[data-variant='sheet'][open]:where(:not([data-closing])) {
+      scale: 1;
+
+      @starting-style {
+        translate: 0 0;
+        scale: 0.94;
+      }
+    }
+  }
+
+  /*
+   * <Switch>: a checkbox with role="switch" (the native `switch` attribute is Safari only).
+   * The thumb slides with `translate`; the track color changes at once.
+   */
+  .ui-switch {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 3.25rem;
+    height: 2rem;
+    margin: 0;
+    border-radius: 9999px;
+    background-color: var(--color-line);
+    cursor: pointer;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 0.25rem;
+      inset-inline-start: 0.25rem;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 9999px;
+      background-color: var(--color-surface);
+      box-shadow: 0 1px 3px rgb(20 20 40 / 0.25);
+    }
+
+    &:checked {
+      background-color: var(--color-accent);
+
+      &::before {
+        translate: 1.25rem 0;
+      }
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &::before {
+        transition: translate var(--duration-medium) var(--easing-out);
+      }
+
+      &:active::before {
+        scale: 1.08 1;
+      }
+    }
+
+    @media (forced-colors: active) {
+      border: 2px solid CanvasText;
+
+      &::before {
+        background-color: CanvasText;
+      }
+    }
+  }
+
+  /*
+   * <SegmentedControl>: radio buttons; the active pill is the container's ::before, tethered with
+   * anchor positioning to the checked option (anchor name per instance, --segment-anchor).
+   */
+  .ui-segmented {
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      position-anchor: var(--segment-anchor);
+      inset-block-start: anchor(top);
+      inset-block-end: anchor(bottom);
+      inset-inline-start: anchor(self-start);
+      inset-inline-end: anchor(self-end);
+      border-radius: 9999px;
+      background-color: var(--color-surface);
+      box-shadow: var(--shadow-row);
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: inset var(--duration-medium) var(--easing-out);
+      }
+    }
+
+    & label:has(:checked) {
+      anchor-name: var(--segment-anchor);
+    }
+
+    @media (forced-colors: active) {
+      & label:has(:checked) {
+        outline: 2px solid CanvasText;
+      }
+    }
+  }
+
+  @supports not (position-anchor: --segment) {
+    .ui-segmented::before {
+      content: none;
+    }
+
+    .ui-segmented label:has(:checked) {
+      background-color: var(--color-surface);
+      box-shadow: var(--shadow-row);
+    }
+  }
+
+  /* <Reveal>: content that rises into place while it scrolls into view (spec 10.2, scroll layer). */
+  @keyframes reveal-rise {
+    from {
+      opacity: 0;
+      translate: 0 24px;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .ui-reveal {
+        animation: reveal-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+    }
   }
 }

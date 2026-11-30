@@ -1,8 +1,8 @@
 import { ImageResponse } from 'next/og'
-import { APP_NAME, THEME_COLOR } from './app'
+import { APP_NAME, BRAND_COLOR } from './app'
 
 /**
- * PROVISIONAL icon until the /design stage: the app's initial on the theme color.
+ * App icon: the app's initial on the brand orange.
  * It also works as "maskable": the content stays inside the safe zone (the central 80 %).
  */
 export function drawIcon(size: number): ImageResponse {
@@ -15,7 +15,7 @@ export function drawIcon(size: number): ImageResponse {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: THEME_COLOR,
+          background: BRAND_COLOR,
           color: '#ffffff',
           fontSize: Math.round(size * 0.5),
           fontWeight: 700,

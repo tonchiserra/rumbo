@@ -18,18 +18,33 @@ test('the directory lists the visible drivers and filters by service', async ({ 
   await expect(page.getByRole('link', { name: /Ana Pérez/ })).toBeVisible()
   // Iván Molina is hidden (no consent): he is not listed.
   await expect(page.getByText('Iván Molina')).toHaveCount(0)
+  // Stars come from the fake ratings of the seed; Gabriela Luna has none, so she shows no stars.
+  await expect(
+    page.getByRole('link', { name: /Ana Pérez/ }).getByRole('img', { name: '4,8 de 5 estrellas, 8 calificaciones' }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: /Gabriela Luna/ }).getByRole('img', { name: /estrellas/ })).toHaveCount(0)
 
-  const filter = page.getByRole('navigation', { name: 'Filtrar por servicio' })
-  await filter.getByRole('link', { name: 'Aeropuerto' }).click()
+  // The filters live in a panel: pick a service, then "Ver N conductores".
+  await page.getByRole('button', { name: /^Filtros/ }).click()
+  const panel = page.getByRole('dialog', { name: 'Filtros' })
+  await panel.getByRole('radio', { name: /^Aeropuerto/ }).check()
+  await panel.getByRole('button', { name: /^Ver \d+ conductor(es)?$/ }).click()
   await expect(page).toHaveURL(/\?servicio=aeropuerto$/)
-  await expect(filter.getByRole('link', { name: 'Aeropuerto' })).toHaveAttribute('aria-current', 'page')
+  await expect(panel).toBeHidden()
+  await expect(page.getByRole('link', { name: 'Quitar el filtro Aeropuerto' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Diego Ruiz/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Ana Pérez/ })).toHaveCount(0)
+
+  // Removing the pill shows everyone again.
+  await page.getByRole('link', { name: 'Quitar el filtro Aeropuerto' }).click()
+  await expect(page).toHaveURL(/\/totoras\/conductores$/)
+  await expect(page.getByRole('link', { name: /Ana Pérez/ })).toBeVisible()
 })
 
 test('from the home page to the profile, with the right contact links', async ({ page }) => {
   await page.goto('/totoras')
-  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Conductores' }).click()
+  // Remises opens on the drivers directory.
+  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Remises' }).click()
   await expect(page).toHaveURL(/\/totoras\/conductores$/)
 
   await page.getByRole('link', { name: /Ana Pérez/ }).click()
@@ -63,21 +78,22 @@ test('a hidden or missing driver responds with "not found"', async ({ page }) =>
   }
 })
 
-test('the duty shift calendar highlights the current shift and navigates between months', async ({ page }) => {
+test('the duty shift calendar shows the current month and highlights the current shift', async ({ page }) => {
   await page.goto('/totoras')
-  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Guardias' }).click()
+  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Remises' }).click()
+  await page.getByRole('navigation', { name: 'Remises' }).getByRole('link', { name: 'Guardias' }).click()
+  await expect(page).toHaveURL(/\/totoras\/guardias$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Guardias' })).toBeVisible()
 
   const now = page.locator('[aria-current="true"]')
   await expect(now).toHaveCount(1)
   await expect(now).toContainText('Ahora')
   await expect(now.getByRole('link', { name: /^Llamar a / })).toHaveAttribute('href', /^tel:\+549/)
+  await expect(now.getByRole('link', { name: /^WhatsApp a / })).toHaveAttribute('href', /^https:\/\/wa\.me\//)
 
-  const month = page.getByRole('heading', { level: 2 })
-  const currentMonth = await month.textContent()
-  await page.getByRole('link', { name: /^Mes siguiente/ }).click()
-  await expect(page).toHaveURL(/\?mes=\d{4}-\d{2}$/)
-  await expect(month).not.toHaveText(currentMonth ?? '')
+  // Always the current month: there is no way to move to another one.
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(/^[A-ZÁÉÍÓÚ][a-záéíóú]+ de \d{4}$/)
+  await expect(page.getByRole('link', { name: /^Mes (anterior|siguiente)/ })).toHaveCount(0)
 })
 
 test('a shared ride is booked over WhatsApp with the chosen number of seats', async ({ page }) => {
@@ -102,11 +118,34 @@ test('the home page shows the upcoming shared rides', async ({ page }) => {
 
 test('the fares page shows the base fare of each destination', async ({ page }) => {
   await page.goto('/totoras')
-  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Tarifas' }).click()
+  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Remises' }).click()
+  await page.getByRole('navigation', { name: 'Remises' }).getByRole('link', { name: 'Tarifas' }).click()
+  await expect(page).toHaveURL(/\/totoras\/tarifas$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Tarifas de referencia' })).toBeVisible()
 
   // Seed base fares: Dentro del pueblo 3.000, Rosario 45.000, Aeropuerto de Rosario 55.000, Cañada de Gómez 20.000.
   await expect(page.getByRole('term')).toHaveText(['Dentro del pueblo', 'Rosario', 'Aeropuerto de Rosario', 'Cañada de Gómez'])
   await expect(page.getByRole('definition').nth(1)).toContainText('45.000')
-  await expect(page.getByRole('definition').first()).toContainText('Actualizado hoy')
+  // Every seed base fare is from today: the age is said once, below the list, not on each row.
+  await expect(page.getByText('Actualizado hoy')).toBeVisible()
+})
+
+test('the bus page shows the next departures and the way back', async ({ page }) => {
+  await page.goto('/totoras')
+  await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Colectivos' }).click()
+  await expect(page).toHaveURL(/\/totoras\/colectivos$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Colectivos' })).toBeVisible()
+
+  // The seed's busiest destination is Rosario; there is always a next departure (today or tomorrow).
+  const destinations = page.getByRole('navigation', { name: 'Destinos' })
+  await expect(destinations.getByRole('link', { name: 'Rosario' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('article', { name: /^Próximo colectivo/ })).toBeVisible()
+
+  await page.getByRole('navigation', { name: 'Sentido' }).getByRole('link', { name: 'Vuelta a Totoras' }).click()
+  await expect(page).toHaveURL(/\?destino=rosario&sentido=vuelta$/)
+  await expect(page.getByRole('article', { name: /^Próximo colectivo/ })).toContainText('Sale de Terminal de Rosario')
+
+  // The full timetable switches day types without leaving the page.
+  await page.getByRole('radio', { name: 'Sábados' }).check({ force: true })
+  await expect(page.getByRole('radio', { name: 'Sábados' })).toBeChecked()
 })

@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { DutyGrid } from '@/components/admin/duty-grid'
-import { Skeleton } from '@/components/skeleton'
+import { Icon } from '@/components/icon'
+import { Skeleton } from '@/components/ui/skeleton'
 import { adminContext } from '@/lib/admin/context'
 import { listAdminDrivers } from '@/lib/admin/drivers'
 import { listDutyShiftRecords } from '@/lib/admin/duty-shifts'
@@ -17,14 +18,14 @@ import { serverNow } from '@/lib/time'
 export const metadata: Metadata = { title: 'Guardias' }
 
 const BASE = '/admin/guardias'
-const MONTH_LINK_CLASS = 'flex min-h-11 items-center px-2 text-sm underline'
+const MONTH_LINK_CLASS = 'flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-accent-ink'
 
 type Props = PageProps<'/admin/guardias'>
 
 export default function AdminDutyShiftsPage({ searchParams }: Props) {
   return (
     <div className="flex flex-col gap-4 py-4">
-      <h1 className="text-2xl font-semibold">Guardias</h1>
+      <h1 className="text-4xl font-bold tracking-tight">Guardias</h1>
       <Suspense fallback={<Skeleton className="h-[40rem]" />}>
         <DutyShiftsContent searchParams={searchParams} />
       </Suspense>
@@ -62,18 +63,18 @@ async function DutyShiftsContent({ searchParams }: Pick<Props, 'searchParams'>) 
           <h2 id="current-title" className="text-sm font-semibold">
             Turno actual
           </h2>
-          <p className="text-lg font-semibold">{currentSlot?.driverName ?? 'Sin guardia asignada'}</p>
+          <p className="text-xl font-semibold">{currentSlot?.driverName ?? 'Sin guardia asignada'}</p>
           {currentSlot?.needsAttention ? <p className="text-sm font-semibold">Está suspendido: reasigná el turno.</p> : null}
           <p className="text-sm">
             {`Turno ${periodLabel(current.period).toLowerCase()} del ${longDate(shiftRange(current, town.config).start, town.config.timeZone)}, ${hours[current.period]}.`}
           </p>
-          <a href={`#dia-${current.date}`} className="flex min-h-11 items-center text-sm underline">
+          <a href={`#dia-${current.date}`} className="flex min-h-11 items-center text-sm font-semibold text-accent-ink">
             Ir al turno actual en la grilla
           </a>
         </section>
       ) : (
         <p>
-          <Link href={BASE} className="flex min-h-11 items-center text-sm underline">
+          <Link href={BASE} className="flex min-h-11 items-center text-sm font-semibold text-accent-ink">
             Volver al mes actual
           </Link>
         </p>
@@ -81,15 +82,15 @@ async function DutyShiftsContent({ searchParams }: Pick<Props, 'searchParams'>) 
 
       <div className="flex items-center justify-between gap-2">
         <Link href={`${BASE}?mes=${previous}`} scroll={false} className={MONTH_LINK_CLASS}>
-          <span aria-hidden="true">←&nbsp;</span>
+          <Icon name="arrowLeft" className="size-5" />
           <span className="sr-only">Mes anterior: </span>
           {capitalize(monthName(previous))}
         </Link>
-        <h2 className="text-lg font-semibold">{capitalize(monthName(month))}</h2>
+        <h2 className="text-xl font-semibold">{capitalize(monthName(month))}</h2>
         <Link href={`${BASE}?mes=${following}`} scroll={false} className={MONTH_LINK_CLASS}>
           <span className="sr-only">Mes siguiente: </span>
           {capitalize(monthName(following))}
-          <span aria-hidden="true">&nbsp;→</span>
+          <Icon name="arrowRight" className="size-5" />
         </Link>
       </div>
 
@@ -105,7 +106,7 @@ async function DutyShiftsContent({ searchParams }: Pick<Props, 'searchParams'>) 
       />
 
       <p className="text-sm">
-        <Link href={`/${town.slug}/guardias?mes=${month}`} className="flex min-h-11 items-center underline">
+        <Link href={`/${town.slug}/guardias?mes=${month}`} className="flex min-h-11 items-center font-semibold text-accent-ink">
           Ver este mes en el sitio
         </Link>
       </p>

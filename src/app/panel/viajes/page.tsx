@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { EmptyState } from '@/components/empty-state'
-import { Skeleton } from '@/components/skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 import { requireDriver } from '@/lib/auth/driver'
 import { listOwnSharedRides, type OwnSharedRide } from '@/lib/data/panel'
 import { priceInputText, shortTime } from '@/lib/domain/format'
@@ -22,7 +22,7 @@ type Props = PageProps<'/panel/viajes'>
 export default function PanelRidesPage({ searchParams }: Props) {
   return (
     <div className="flex flex-col gap-6 py-4">
-      <h1 className="text-2xl font-semibold">Mis viajes compartidos</h1>
+      <h1 className="text-4xl font-bold tracking-tight">Mis viajes compartidos</h1>
       <Suspense fallback={<Skeleton className="h-[40rem]" />}>
         <Rides searchParams={searchParams} />
       </Suspense>
@@ -58,9 +58,10 @@ async function Rides({ searchParams }: Pick<Props, 'searchParams'>) {
   const editable = driver.status !== 'suspended'
 
   return (
-    <>
+    // Wide screens: the form on the left, the driver's rides on the right.
+    <div className="flex flex-col gap-6 @3xl:grid @3xl:grid-cols-2 @3xl:items-start @3xl:gap-x-8">
       <section id="publicar" aria-labelledby="publish-title" className="flex scroll-mt-4 flex-col gap-4">
-        <h2 id="publish-title" className="text-lg font-semibold">
+        <h2 id="publish-title" className="text-xl font-semibold">
           {source ? 'Duplicar un viaje' : 'Publicar un viaje'}
         </h2>
         {editable ? (
@@ -74,37 +75,39 @@ async function Rides({ searchParams }: Pick<Props, 'searchParams'>) {
         )}
       </section>
 
-      <section aria-labelledby="upcoming-title" className="flex flex-col gap-3">
-        <h2 id="upcoming-title" className="text-lg font-semibold">
-          Próximos
-        </h2>
-        {upcoming.length === 0 ? (
-          <EmptyState title="No tenés viajes por salir" />
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {upcoming.map((ride) => (
-              <li key={ride.id}>
-                <OwnRideCard ride={ride} timeZone={timeZone} editable={editable} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {past.length > 0 ? (
-        <section aria-labelledby="past-title" className="flex flex-col gap-3">
-          <h2 id="past-title" className="text-lg font-semibold">
-            Anteriores
+      <div className="@container flex flex-col gap-6">
+        <section aria-labelledby="upcoming-title" className="flex flex-col gap-3">
+          <h2 id="upcoming-title" className="text-xl font-semibold">
+            Próximos
           </h2>
-          <ul className="flex flex-col gap-3">
-            {past.map((ride) => (
-              <li key={ride.id}>
-                <OwnRideCard ride={ride} timeZone={timeZone} editable={false} />
-              </li>
-            ))}
-          </ul>
+          {upcoming.length === 0 ? (
+            <EmptyState title="No tenés viajes por salir" />
+          ) : (
+            <ul className="grid gap-3 @2xl:grid-cols-2">
+              {upcoming.map((ride) => (
+                <li key={ride.id}>
+                  <OwnRideCard ride={ride} timeZone={timeZone} editable={editable} />
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
-      ) : null}
-    </>
+
+        {past.length > 0 ? (
+          <section aria-labelledby="past-title" className="flex flex-col gap-3">
+            <h2 id="past-title" className="text-xl font-semibold">
+              Anteriores
+            </h2>
+            <ul className="grid gap-3 @2xl:grid-cols-2">
+              {past.map((ride) => (
+                <li key={ride.id}>
+                  <OwnRideCard ride={ride} timeZone={timeZone} editable={false} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+    </div>
   )
 }

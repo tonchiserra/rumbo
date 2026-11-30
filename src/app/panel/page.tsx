@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { EmptyState } from '@/components/empty-state'
-import { Skeleton } from '@/components/skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 import { canBeAvailable, requireDriver } from '@/lib/auth/driver'
 import { APP_NAME } from '@/lib/config/app'
 import { getOwnAvailability } from '@/lib/data/panel'
@@ -15,8 +15,8 @@ export const metadata: Metadata = { title: { absolute: `Estado · Mi panel · ${
 
 export default function PanelHome() {
   return (
-    <div className="flex flex-col gap-6 py-4">
-      <h1 className="text-2xl font-semibold">Mi estado</h1>
+    <div className="flex flex-col gap-6 py-4 @2xl:max-w-2xl">
+      <h1 className="text-4xl font-bold tracking-tight">Mi estado</h1>
       <Suspense fallback={<Skeleton className="h-80" />}>
         <Status />
       </Suspense>
@@ -41,7 +41,7 @@ async function Status() {
         availableUntil={availableUntil && isAvailable(availableUntil, now) ? availableUntil : null}
         config={driver.town.config}
       />
-      <Link href={`/${driver.town.slug}`} className="inline-flex min-h-11 items-center text-sm underline">
+      <Link href={`/${driver.town.slug}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink">
         Ver el inicio del sitio
       </Link>
     </>

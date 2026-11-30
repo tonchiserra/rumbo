@@ -6,7 +6,6 @@ import { ResultNotice } from '@/components/forms/result-notice'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { useFormAction } from '@/components/forms/use-form-action'
 import { fieldError } from '@/lib/forms/form-values'
-import { buttonClass } from './styles'
 
 /** A new destination goes last; its base fare is loaded in its card. */
 export function AddDestinationForm() {
@@ -23,7 +22,7 @@ export function AddDestinationForm() {
         autoComplete="off"
         error={fieldError(result, 'name')}
       />
-      <SubmitButton pending={pending} pendingLabel="Agregando…" className={buttonClass('primary')}>
+      <SubmitButton pending={pending} pendingLabel="Agregando…" variant="primary" size="sm">
         Agregar destino
       </SubmitButton>
       <ResultNotice result={result} success="Destino agregado. Ahora cargale la tarifa base." />

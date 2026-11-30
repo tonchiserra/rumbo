@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { AddDestinationForm } from '@/components/admin/add-destination-form'
 import { DestinationEditor } from '@/components/admin/destination-editor'
-import { EmptyState } from '@/components/empty-state'
-import { Skeleton } from '@/components/skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
 import { adminContext } from '@/lib/admin/context'
 import { listAdminDestinations } from '@/lib/admin/fares'
 import { unwrap } from '@/lib/admin/query'
@@ -16,8 +16,8 @@ export const metadata: Metadata = { title: 'Tarifas' }
 
 export default function AdminFaresPage() {
   return (
-    <div className="flex flex-col gap-6 py-4">
-      <h1 className="text-2xl font-semibold">Tarifas</h1>
+    <div className="flex flex-col gap-6 py-4 @2xl:max-w-2xl">
+      <h1 className="text-4xl font-bold tracking-tight">Tarifas</h1>
       <Suspense fallback={<Skeleton className="h-[32rem]" />}>
         <FaresContent />
       </Suspense>
@@ -32,16 +32,16 @@ async function FaresContent() {
 
   return (
     <>
-      <p className="text-sm opacity-80">
+      <p className="text-sm text-muted">
         Son las tarifas de referencia de {town.name}. Se ven en{' '}
-        <Link href={`/${town.slug}/tarifas`} className="underline">
+        <Link href={`/${town.slug}/tarifas`} className="underline font-semibold text-accent-ink">
           la página de tarifas
         </Link>{' '}
         y en el perfil de cada conductor que no cargó la suya.
       </p>
 
       <section aria-labelledby="destinations-title" className="flex flex-col gap-3">
-        <h2 id="destinations-title" className="text-lg font-semibold">
+        <h2 id="destinations-title" className="text-xl font-semibold">
           Destinos
         </h2>
         {destinations.length === 0 ? (
@@ -66,7 +66,7 @@ async function FaresContent() {
       </section>
 
       <section aria-labelledby="new-destination-title" className="flex flex-col gap-3">
-        <h2 id="new-destination-title" className="text-lg font-semibold">
+        <h2 id="new-destination-title" className="text-xl font-semibold">
           Agregar destino
         </h2>
         <AddDestinationForm />

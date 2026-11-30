@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { callLink, contactMessage, firstName, rideBookingMessage, whatsAppLink, whatsAppNumber } from './contact'
+import { callLink, carpoolJoinMessage, contactMessage, firstName, rideBookingMessage, whatsAppLink, whatsAppNumber } from './contact'
 
 const AR = 'America/Argentina/Buenos_Aires'
 
@@ -64,5 +64,20 @@ describe('whatsAppNumber', () => {
 
   it('without WhatsApp and with a landline, there is no WhatsApp', () => {
     expect(whatsAppNumber({ phone: '+543476400000', whatsapp: null })).toBeNull()
+  })
+})
+
+describe('carpoolJoinMessage', () => {
+  it('asks to join the trip with its date, time and how many people', () => {
+    expect(
+      carpoolJoinMessage({
+        contactName: 'Laura Méndez',
+        destination: 'Rosario',
+        departsAt: new Date('2026-12-01T11:30:00Z'),
+        seats: 2,
+        timeZone: 'America/Argentina/Buenos_Aires',
+        appName: 'Rumbo',
+      }),
+    ).toBe('Hola Laura, vi en Rumbo tu viaje a Rosario del martes 1 de diciembre a las 08:30. ¿Me puedo sumar? Somos 2.')
   })
 })

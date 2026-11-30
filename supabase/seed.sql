@@ -7,9 +7,9 @@
 begin;
 
 -- Clears the previous data. CASCADE reaches drivers, duty shifts, fares,
--- shared rides, availabilities and invitations. It does not touch auth.users
--- or profiles.
-truncate public.towns, public.services, public.claim_attempts cascade;
+-- shared rides, availabilities, invitations, ratings, bus stops, trips and
+-- holidays. It does not touch auth.users or profiles.
+truncate public.towns, public.services, public.claim_attempts, public.bus_companies cascade;
 
 -- E2E test users (contract of plans 3-4, section 6), signed in with a password,
 -- which is enabled only in the development project (spec 9.1). The password
@@ -149,6 +149,23 @@ select dest.town_id, dest.id, d.id, v.price, now() - make_interval(days => v.day
   join public.drivers d on d.slug = v.slug
   join public.destinations dest on dest.name = v.destination and dest.town_id = d.town_id;
 
+-- Ratings, 1 to 5 stars (the real ones come with passenger accounts in stage 2):
+-- a few fake scores per visible driver. Gabriela Luna has none, so the directory
+-- also shows a driver without ratings; the hidden drivers have none either.
+insert into public.driver_ratings (driver_id, score)
+select d.id, rating.score
+  from public.drivers d
+  join (values
+    ('ana-perez',    array[5, 5, 5, 4, 5, 5, 4, 5]),
+    ('bruno-gomez',  array[5, 4, 4, 5, 3, 4]),
+    ('carla-diaz',   array[5, 5, 4]),
+    ('diego-ruiz',   array[4, 5, 4, 4, 5, 3, 4, 5, 4, 4, 5, 4]),
+    ('elena-sosa',   array[3, 4, 4, 3, 5]),
+    ('fabian-rossi', array[5, 5, 5, 5, 4, 5, 5]),
+    ('hernan-vega',  array[4, 4, 3, 5])
+  ) as fake (slug, scores) on fake.slug = d.slug
+  cross join lateral unnest(fake.scores) as rating (score);
+
 -- Duty shifts: rotation over the first 9 drivers by slug (Julián Ríos, the 10th,
 -- has none), from one week ago to two months ahead (always covers the current
 -- shift, including day 1 before 06:00)
@@ -166,6 +183,80 @@ select t.id, shift_day::date, p.period, d.id
   ) as d
  where t.slug = 'totoras';
 
+-- Bus schedules: two made-up companies over real localities. Each route is a
+-- list of stops with the minutes from the first one; each departure is a route,
+-- its day types and the time at the first stop (times past midnight get day_offset 1).
+do $$
+declare
+  totoras uuid := (select id from public.towns where slug = 'totoras');
+  pampa uuid;
+  sur uuid;
+  s_totoras uuid;
+  s_canada uuid;
+  s_san_lorenzo uuid;
+  s_rosario uuid;
+  departure record;
+  trip uuid;
+begin
+  insert into public.bus_companies (name, phone) values ('Expreso Pampa', '+5493476000201') returning id into pampa;
+  insert into public.bus_companies (name, phone) values ('Transportes del Sur', '+5493476000202') returning id into sur;
+
+  insert into public.bus_stops (name, locality, town_id) values ('Terminal de Totoras', 'Totoras', totoras) returning id into s_totoras;
+  insert into public.bus_stops (name, locality) values ('Terminal de Cañada de Gómez', 'Cañada de Gómez') returning id into s_canada;
+  insert into public.bus_stops (name, locality) values ('Terminal de San Lorenzo', 'San Lorenzo') returning id into s_san_lorenzo;
+  insert into public.bus_stops (name, locality) values ('Terminal de Rosario', 'Rosario') returning id into s_rosario;
+
+  for departure in
+    select * from (values
+      -- Expreso Pampa, Totoras → Cañada de Gómez → Rosario, and back
+      (pampa, 'Por Cañada de Gómez', array[s_totoras, s_canada, s_rosario], array[0, 35, 110], array['weekday'], array['05:30', '08:00', '12:30', '17:00', '20:30']),
+      (pampa, 'Por Cañada de Gómez', array[s_totoras, s_canada, s_rosario], array[0, 35, 110], array['saturday'], array['07:00', '13:00', '19:00']),
+      (pampa, 'Por Cañada de Gómez', array[s_totoras, s_canada, s_rosario], array[0, 35, 110], array['sunday'], array['09:00', '18:00']),
+      (pampa, 'Por Cañada de Gómez', array[s_rosario, s_canada, s_totoras], array[0, 75, 110], array['weekday'], array['07:00', '11:00', '15:30', '19:00', '22:45']),
+      (pampa, 'Por Cañada de Gómez', array[s_rosario, s_canada, s_totoras], array[0, 75, 110], array['saturday'], array['10:00', '16:00', '21:00']),
+      (pampa, 'Por Cañada de Gómez', array[s_rosario, s_canada, s_totoras], array[0, 75, 110], array['sunday'], array['12:00', '20:00']),
+      -- Transportes del Sur, Totoras → San Lorenzo → Rosario, and back
+      (sur, 'Por San Lorenzo', array[s_totoras, s_san_lorenzo, s_rosario], array[0, 55, 105], array['weekday'], array['06:45', '14:00']),
+      (sur, 'Por San Lorenzo', array[s_totoras, s_san_lorenzo, s_rosario], array[0, 55, 105], array['saturday', 'sunday'], array['10:00']),
+      (sur, 'Por San Lorenzo', array[s_rosario, s_san_lorenzo, s_totoras], array[0, 50, 105], array['weekday'], array['11:30', '18:30']),
+      (sur, 'Por San Lorenzo', array[s_rosario, s_san_lorenzo, s_totoras], array[0, 50, 105], array['saturday', 'sunday'], array['17:00'])
+    ) as route (company, route_name, stops, minutes, days, starts)
+  loop
+    for i in 1 .. cardinality(departure.starts) loop
+      insert into public.bus_trips (company_id, route_name, service_days)
+      values (departure.company, departure.route_name, departure.days::public.bus_service_day[])
+      returning id into trip;
+
+      insert into public.bus_trip_stops (trip_id, stop_sequence, stop_id, departs_at, day_offset)
+      select trip,
+             stop.sequence,
+             stop.id,
+             make_time(((start.total + departure.minutes[stop.sequence::int]) / 60) % 24, (start.total + departure.minutes[stop.sequence::int]) % 60, 0),
+             ((start.total + departure.minutes[stop.sequence::int]) / 1440)::smallint
+        from unnest(departure.stops) with ordinality as stop (id, sequence)
+       cross join lateral (
+         select extract(hour from departure.starts[i]::time)::int * 60 + extract(minute from departure.starts[i]::time)::int as total
+       ) as start;
+    end loop;
+  end loop;
+end $$;
+
+-- National holidays with a fixed date (the movable ones are loaded by the admin each year).
+insert into public.holidays (date, name)
+select make_date(year, month, day), name
+  from generate_series(2026, 2027) as year
+ cross join (values
+   (1, 1, 'Año Nuevo'),
+   (3, 24, 'Día Nacional de la Memoria por la Verdad y la Justicia'),
+   (4, 2, 'Día del Veterano y de los Caídos en la Guerra de Malvinas'),
+   (5, 1, 'Día del Trabajador'),
+   (5, 25, 'Día de la Revolución de Mayo'),
+   (6, 20, 'Paso a la Inmortalidad del General Manuel Belgrano'),
+   (7, 9, 'Día de la Independencia'),
+   (12, 8, 'Inmaculada Concepción de María'),
+   (12, 25, 'Navidad')
+ ) as fixed (month, day, name);
+
 -- Bruno's shared rides: Totoras → Rosario, the next 3 days at 07:00
 insert into public.shared_rides
   (town_id, driver_id, origin, destination, departs_at, total_seats, available_seats, price_per_person, meeting_point)
@@ -175,6 +266,21 @@ select d.town_id, d.id, 'Totoras', 'Rosario',
   from public.drivers d
   cross join generate_series(1, 3) as n
  where d.slug = 'bruno-gomez';
+
+-- Carpools by private people (fake): owned by the E2E user new@test.local, so
+-- nothing is loaded when the E2E users were not created.
+insert into public.carpools
+  (town_id, user_id, origin, destination, departs_at, total_seats, available_seats, contribution, meeting_point, notes, contact_name, contact_phone)
+select t.id, u.id, 'Totoras', trip.destination,
+       ((current_date + trip.days) + trip.at) at time zone 'America/Argentina/Buenos_Aires',
+       trip.seats, trip.seats, trip.contribution, trip.meeting_point, trip.notes, trip.contact_name, trip.contact_phone
+  from public.towns t
+  cross join auth.users u
+  cross join (values
+    (1, time '08:30', 'Rosario', 3, 6000, 'Estación de servicio de la ruta', 'Vuelvo a la tarde.', 'Laura Méndez', '+5493476000301'),
+    (2, time '14:00', 'Córdoba', 2, null, null, 'Llevo poco equipaje.', 'Martín Paz', '+5493476000302')
+  ) as trip (days, at, destination, seats, contribution, meeting_point, notes, contact_name, contact_phone)
+ where t.slug = 'totoras' and u.email = 'new@test.local';
 
 -- Available right now
 insert into public.availabilities (driver_id, town_id, available_until)

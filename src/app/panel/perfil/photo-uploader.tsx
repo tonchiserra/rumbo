@@ -44,7 +44,7 @@ export function PhotoUploader({ name, photoPath, disabled }: { name: string; pho
 
   return (
     <section aria-labelledby="photo-title" className="flex flex-col gap-3">
-      <h2 id="photo-title" className="text-lg font-semibold">
+      <h2 id="photo-title" className="text-xl font-semibold">
         Foto
       </h2>
       <div className="flex items-center gap-4">
@@ -60,9 +60,9 @@ export function PhotoUploader({ name, photoPath, disabled }: { name: string; pho
             onChange={choose}
             disabled={disabled || pending}
             aria-describedby={`${id}-hint`}
-            className="w-full text-sm file:mr-3 file:h-11 file:rounded-lg file:border-0 file:bg-accent file:px-4 file:font-medium file:text-white disabled:opacity-60"
+            className="w-full text-sm file:mr-3 file:h-11 file:rounded-full file:border-0 file:bg-accent file:px-5 file:font-semibold file:text-white disabled:opacity-60"
           />
-          <p id={`${id}-hint`} className="text-sm opacity-80">
+          <p id={`${id}-hint`} className="text-sm text-muted">
             JPG, PNG o WebP, hasta 20 MB. La achicamos antes de subirla.
           </p>
         </div>

@@ -18,7 +18,7 @@ export function SignUpForm({ returnTo }: { returnTo: string | null }) {
       {/* Always in the page, so screen readers announce the message when it appears. */}
       <div role="status">
         {sent ? (
-          <div className="flex flex-col gap-2 rounded-lg bg-green-50 px-3 py-3 text-green-900">
+          <div className="flex flex-col gap-2 rounded-2xl bg-green-50 px-4 py-3 text-green-900">
             <p className="font-medium">Te mandamos un mail a {state.email} para confirmar tu cuenta.</p>
             <p className="text-sm">
               Abrí el enlace del mail para terminar. Si no te llega en unos minutos, revisá la carpeta de spam.

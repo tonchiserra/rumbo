@@ -1,7 +1,8 @@
+import type { BusTrip, ServiceDay } from '@/lib/domain/bus-schedules'
 import type { Fare } from '@/lib/domain/fares'
 import { vehicleText } from '@/lib/domain/format'
 import type { ShiftPeriod } from '@/lib/domain/shifts'
-import type { Availability, DriverSummary, PublicDriver, PublicDutyShift, PublicSharedRide, Town } from './types'
+import type { Availability, DriverSummary, PublicCarpool, PublicDriver, PublicDutyShift, PublicSharedRide, Town } from './types'
 
 // The row types describe what each select in @/lib/data/columns returns.
 // Nullable fields accept null even when the generated type says string (this happens with the public_duty_shifts columns).
@@ -124,7 +125,7 @@ export type SharedRideRow = {
   price_per_person: number
   meeting_point: string | null
   notes: string | null
-  drivers: { name: string; slug: string; phone: string; whatsapp: string | null }
+  drivers: { id: string; name: string; slug: string; photo_path: string | null; phone: string; whatsapp: string | null }
 }
 
 export function toPublicSharedRide(row: SharedRideRow): PublicSharedRide {
@@ -139,8 +140,10 @@ export function toPublicSharedRide(row: SharedRideRow): PublicSharedRide {
     meetingPoint: row.meeting_point,
     notes: row.notes,
     driver: {
+      id: row.drivers.id,
       name: row.drivers.name,
       slug: row.drivers.slug,
+      photoPath: row.drivers.photo_path,
       phone: row.drivers.phone,
       whatsapp: row.drivers.whatsapp,
     },
@@ -151,4 +154,74 @@ export type AvailabilityRow = { driver_id: string; available_until: string }
 
 export function toAvailability(row: AvailabilityRow): Availability {
   return { driverId: row.driver_id, availableUntil: row.available_until }
+}
+
+export type BusTripRow = {
+  id: string
+  route_name: string | null
+  notes: string | null
+  service_days: ServiceDay[]
+  valid_from: string | null
+  valid_until: string | null
+  bus_companies: { name: string }
+  bus_trip_stops: {
+    stop_sequence: number
+    departs_at: string
+    day_offset: number
+    bus_stops: { name: string; locality: string; town_id: string | null }
+  }[]
+}
+
+/** Stops in order, with their time as minutes after the service day's midnight ("06:05:00" → 365). */
+export function toBusTrip(row: BusTripRow): BusTrip {
+  return {
+    id: row.id,
+    company: row.bus_companies.name,
+    route: row.route_name,
+    notes: row.notes,
+    serviceDays: row.service_days,
+    validFrom: row.valid_from,
+    validUntil: row.valid_until,
+    stops: [...row.bus_trip_stops]
+      .sort((a, b) => a.stop_sequence - b.stop_sequence)
+      .map((visit) => {
+        const [hours = 0, minutes = 0] = visit.departs_at.split(':').map(Number)
+        return {
+          name: visit.bus_stops.name,
+          locality: visit.bus_stops.locality,
+          townId: visit.bus_stops.town_id,
+          minutes: visit.day_offset * 1440 + hours * 60 + minutes,
+        }
+      }),
+  }
+}
+
+export type CarpoolRow = {
+  id: string
+  origin: string
+  destination: string
+  departs_at: string
+  total_seats: number
+  available_seats: number
+  contribution: number | null
+  meeting_point: string | null
+  notes: string | null
+  contact_name: string
+  contact_phone: string
+}
+
+export function toPublicCarpool(row: CarpoolRow): PublicCarpool {
+  return {
+    id: row.id,
+    origin: row.origin,
+    destination: row.destination,
+    departsAt: row.departs_at,
+    totalSeats: row.total_seats,
+    availableSeats: row.available_seats,
+    contribution: row.contribution,
+    meetingPoint: row.meeting_point,
+    notes: row.notes,
+    contactName: row.contact_name,
+    contactPhone: row.contact_phone,
+  }
 }

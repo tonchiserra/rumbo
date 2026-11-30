@@ -70,7 +70,7 @@ Supabase lives in a **new account** dedicated to the project, because the curren
 
 ## 6. Screen map
 
-Public URLs include the town. While there is only one, `/` redirects to `/totoras`. Visible path segments are UI, so they stay in Spanish; the `[town]` parameter is internal.
+Public URLs include the town. While there is only one, `/` redirects to `/totoras`. Visible path segments are UI, so they stay in Spanish; the `[town]` parameter is internal. The bottom bar of a town has four sections, one per way to get around: Inicio, Remises (Conductores, Guardias and Tarifas, as tabs), Colectivos and Viajes.
 
 | Route | Access | Content |
 |---|---|---|
@@ -78,7 +78,9 @@ Public URLs include the town. While there is only one, `/` redirects to `/totora
 | `/[town]/guardias` | Public | Calendar of the month with day and night periods, with the current shift highlighted |
 | `/[town]/conductores` | Public | Directory with a filter by services |
 | `/[town]/conductores/[slug]` | Public | Profile: photo, vehicle, services, fares, upcoming duty shifts, call and WhatsApp |
-| `/[town]/viajes` | Public | Upcoming shared rides and a booking button through WhatsApp |
+| `/[town]/viajes` | Public | Upcoming shared rides of the taxis and private car trips (carpools), with booking or joining through WhatsApp |
+| `/[town]/viajes/publicar` | Signed in (any account) | Publish a private car trip to share costs, and manage your own (spec `2026-11-30-carpools-design.md`) |
+| `/[town]/colectivos` | Public | Bus schedules by destination: next departures, the way back and the full timetable by day type (spec `2026-11-30-bus-schedules-design.md`) |
 | `/[town]/tarifas` | Public | Base fare per destination |
 | `/ingresar` | Public | Sign-in with email and password |
 | `/crear-cuenta` | Public | Create an account (email, password, repeat password); then confirm the email |
@@ -148,6 +150,9 @@ Generating a new invitation invalidates that driver's previous ones.
 
 ### `claim_attempts`
 `user_id`, `created_at`, `succeeded`. Used to limit claim attempts (section 9.3).
+
+### `driver_ratings`
+`id`, `driver_id`, `score` (1 to 5), `created_at`. Read side only, ahead of stage 2: the directory shows each driver's stars (average with one decimal and count) through `driver_rating_summaries(p_town_id)`, a SECURITY INVOKER function; RLS lets anyone read the ratings of active, visible drivers, and only `driver_id` and `score` are granted. Nobody can write a rating through the API yet: passenger accounts and the rating flow come with stage 2 and its own spec. Until then only the development seed loads ratings (fake), so production shows no stars.
 
 ### Storage
 Bucket `driver-photos` with public read. Path: `{driver_id}/{uuid}.webp`. Inserting, reading metadata, updating and deleting require being the driver's owner or an admin. Upsert needs all three policies: INSERT, SELECT and UPDATE.

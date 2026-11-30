@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageText, capitalize, formatPrice, initials, longDate, shortTime, vehicleText } from './format'
+import { ageText, capitalize, formatPrice, initials, longDate, relativeDayLabel, shortTime, vehicleText } from './format'
 
 const AR = 'America/Argentina/Buenos_Aires'
 
@@ -69,5 +69,17 @@ describe('capitalize', () => {
   it('uppercases only the first letter', () => {
     expect(capitalize('jueves 12 de noviembre')).toBe('Jueves 12 de noviembre')
     expect(capitalize('')).toBe('')
+  })
+})
+
+describe('relativeDayLabel', () => {
+  it('names today and tomorrow, across a month change', () => {
+    expect(relativeDayLabel('2026-11-30', '2026-11-30')).toBe('Hoy')
+    expect(relativeDayLabel('2026-12-01', '2026-11-30')).toBe('Mañana')
+  })
+
+  it('returns null for any other day', () => {
+    expect(relativeDayLabel('2026-12-02', '2026-11-30')).toBeNull()
+    expect(relativeDayLabel('2026-11-29', '2026-11-30')).toBeNull()
   })
 })

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { EmptyState } from '@/components/empty-state'
+import { EmptyState } from '@/components/ui/empty-state'
 import { periodLabel, type UpcomingDutyShift } from '@/lib/domain/duty-shifts'
 import { capitalize, longDate, shortTime } from '@/lib/domain/format'
 
@@ -24,9 +24,9 @@ export function UpcomingDutyShifts({ shifts, timeZone }: { shifts: UpcomingDutyS
   return (
     <ul className="flex flex-col gap-2">
       {current.map((shift) => (
-        <li key={`${shift.date}-${shift.period}`} className="rounded-xl border border-black/10 px-4 py-3">
+        <li key={`${shift.date}-${shift.period}`} className="rounded-2xl bg-surface shadow-row px-4 py-3">
           <p className="font-medium">{capitalize(longDate(new Date(shift.start), timeZone))}</p>
-          <p className="text-sm opacity-80">
+          <p className="text-sm text-muted">
             Turno {periodLabel(shift.period).toLowerCase()}, de {shortTime(new Date(shift.start), timeZone)} a{' '}
             {shortTime(new Date(shift.end), timeZone)}
           </p>

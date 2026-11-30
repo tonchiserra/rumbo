@@ -1,6 +1,6 @@
 'use client'
 
-import { startTransition, useId, useOptimistic, useRef, useState } from 'react'
+import { startTransition, useCallback, useId, useOptimistic, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { assignDutyShift, copyPreviousMonthShifts } from '@/app/admin/guardias/actions'
 import {
@@ -17,9 +17,12 @@ import {
 } from '@/lib/domain/duty-grid'
 import { periodLabel } from '@/lib/domain/duty-shifts'
 import { capitalize } from '@/lib/domain/format'
+import { Icon } from '@/components/icon'
+import { Badge } from '@/components/ui/badge'
 import type { Shift, ShiftPeriod } from '@/lib/domain/shifts'
 import { ActionButton } from './action-button'
-import { buttonClass, closeOnBackdrop, SHEET_CLASS } from './styles'
+import { dialogStyles, useDialog, useDialogBehavior } from '@/components/ui/dialog'
+import { buttonClass } from './styles'
 
 type PickableDriver = { id: string; name: string }
 
@@ -59,8 +62,18 @@ export function DutyGrid({ month, days, drivers, hours, previousMonthName, copyC
   const [advance, setAdvance] = useState(true)
   const [problem, setProblem] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const sheet = useDialog()
+  const { ref: sheetRef } = sheet
   const titleId = useId()
+  // The content stays until the exit animation ends, so the sheet does not go blank while it slides out.
+  const clearAfterExit = useCallback(() => {
+    const dialog = sheet.ref.current
+    if (!dialog) return
+    void Promise.allSettled(dialog.getAnimations({ subtree: true }).map((animation) => animation.finished)).then(() => {
+      if (!dialog.open) setEditing(null)
+    })
+  }, [sheet.ref])
+  const sheetBehavior = useDialogBehavior(sheet, { onClose: clearAfterExit })
 
   const unfilled = unfilledSlots(view)
   const counts = shiftCounts(view)
@@ -76,7 +89,7 @@ export function DutyGrid({ month, days, drivers, hours, previousMonthName, copyC
       setProblem(null)
       setAnnouncement('')
     })
-    dialogRef.current?.showModal()
+    sheet.open()
   }
 
   function pick(driver: PickableDriver | null) {
@@ -97,7 +110,7 @@ export function DutyGrid({ month, days, drivers, hours, previousMonthName, copyC
       }
     })
     if (next) setEditing(next)
-    else dialogRef.current?.close()
+    else sheet.close()
   }
 
   return (
@@ -119,7 +132,7 @@ export function DutyGrid({ month, days, drivers, hours, previousMonthName, copyC
         />
       </div>
       {copyCount === 0 && unfilled > 0 ? (
-        <p className="text-sm opacity-80">No hay guardias de {previousMonthName} para copiar en los turnos vacíos.</p>
+        <p className="text-sm text-muted">No hay guardias de {previousMonthName} para copiar en los turnos vacíos.</p>
       ) : null}
       {problem && !editing ? (
         <p role="alert" className="text-sm font-medium">
@@ -127,19 +140,19 @@ export function DutyGrid({ month, days, drivers, hours, previousMonthName, copyC
         </p>
       ) : null}
 
-      <ol className="flex flex-col divide-y divide-black/10 rounded-2xl border border-black/10">
+      <ol className="flex flex-col divide-y divide-line rounded-3xl bg-surface shadow-card">
         {view.map((gridDay) => (
           <li
             key={gridDay.date}
             id={`dia-${gridDay.date}`}
             data-weekend={gridDay.weekend}
-            className="flex scroll-mt-4 gap-3 px-3 py-2 data-[weekend=true]:bg-black/[0.03]"
+            className="flex scroll-mt-4 gap-3 px-3 py-2 data-[weekend=true]:bg-background"
           >
             <p aria-hidden="true" className="w-10 shrink-0 text-sm">
-              <span className="block capitalize opacity-80">{gridDay.weekday}</span>
-              <span className="text-lg font-semibold">{gridDay.dayOfMonth}</span>
+              <span className="block capitalize text-muted">{gridDay.weekday}</span>
+              <span className="text-xl font-semibold">{gridDay.dayOfMonth}</span>
             </p>
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5 @2xl:grid @2xl:grid-cols-2 @2xl:gap-3">
               <SlotButton slot={gridDay.slots.day} dateLabel={gridDay.label} onOpen={open} />
               <SlotButton slot={gridDay.slots.night} dateLabel={gridDay.label} onOpen={open} />
             </div>
@@ -147,23 +160,17 @@ export function DutyGrid({ month, days, drivers, hours, previousMonthName, copyC
         ))}
       </ol>
 
-      <dialog
-        ref={dialogRef}
-        aria-labelledby={titleId}
-        onClose={() => setEditing(null)}
-        onClick={closeOnBackdrop}
-        className={SHEET_CLASS}
-      >
+      <dialog ref={sheetRef} data-variant="sheet" aria-labelledby={titleId} {...sheetBehavior} className={dialogStyles('sheet')}>
         {slot && day ? (
-          <div className="flex flex-col gap-3 p-4">
+          <div className="flex flex-col gap-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 id={titleId} className="text-lg font-semibold">
+                <h2 id={titleId} className="text-xl font-semibold">
                   {day.label} · {periodLabel(slot.period)}
                 </h2>
-                <p className="text-sm opacity-80">{capitalize(hours[slot.period])}</p>
+                <p className="text-sm text-muted">{capitalize(hours[slot.period])}</p>
               </div>
-              <button type="button" onClick={() => dialogRef.current?.close()} className={buttonClass('neutral')}>
+              <button type="button" onClick={() => sheet.close()} className={buttonClass('neutral')}>
                 Cerrar
               </button>
             </div>
@@ -176,7 +183,7 @@ export function DutyGrid({ month, days, drivers, hours, previousMonthName, copyC
                 }}
                 className={buttonClass('neutral')}
               >
-                <span aria-hidden="true">‹</span> Turno anterior
+                <Icon name="arrowLeft" className="size-4" /> Turno anterior
               </button>
               <button
                 type="button"
@@ -186,7 +193,7 @@ export function DutyGrid({ month, days, drivers, hours, previousMonthName, copyC
                 }}
                 className={buttonClass('neutral')}
               >
-                Turno siguiente <span aria-hidden="true">›</span>
+                Turno siguiente <Icon name="arrowRight" className="size-4" />
               </button>
             </div>
             <label className="flex min-h-11 items-center gap-2 text-sm">
@@ -213,10 +220,10 @@ export function DutyGrid({ month, days, drivers, hours, previousMonthName, copyC
                       type="button"
                       aria-pressed={slot.driverId === driver.id}
                       onClick={() => pick(driver)}
-                      className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-black/10 px-3 text-left aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:font-semibold"
+                      className="flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl bg-surface px-3 text-left shadow-row transition-[scale] duration-150 ease-snappy motion-safe:active:scale-[0.98] aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:ring-2 aria-pressed:ring-accent"
                     >
                       <span>{driver.name}</span>{' '}
-                      <span className="shrink-0 text-sm font-normal opacity-80">
+                      <span className="shrink-0 text-sm font-normal text-muted">
                         {shiftsText(counts.get(driver.id) ?? 0)}
                       </span>
                     </button>
@@ -256,10 +263,10 @@ function SlotButton({ slot, dateLabel, onOpen }: { slot: DutySlot; dateLabel: st
       onClick={() => onOpen(slot)}
       aria-current={slot.isCurrent ? 'true' : undefined}
       data-state={slotState(slot)}
-      className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-black/15 px-2 text-left text-sm data-[state=attention]:border-2 data-[state=attention]:border-foreground data-[state=empty]:border-dashed data-[state=empty]:text-foreground/70 data-[state=pending]:animate-pulse aria-[current=true]:border-accent aria-[current=true]:bg-accent/10"
+      className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-line bg-surface px-3 text-left text-sm data-[state=attention]:border-2 data-[state=attention]:border-foreground data-[state=empty]:border-dashed data-[state=empty]:text-muted data-[state=pending]:motion-safe:animate-pulse transition-[scale] duration-150 ease-snappy motion-safe:active:scale-[0.98] aria-[current=true]:border-accent aria-[current=true]:bg-accent-soft"
     >
       <span className="sr-only">{dateLabel}, </span>
-      <span className="w-12 shrink-0 text-xs font-medium opacity-80">{periodLabel(slot.period)}</span>{' '}
+      <span className="w-12 shrink-0 text-xs font-medium text-muted">{periodLabel(slot.period)}</span>{' '}
       <span className="min-w-0 flex-1 truncate">{slot.driverName ?? 'Sin asignar'}</span>
       {slot.needsAttention ? (
         <>
@@ -270,7 +277,7 @@ function SlotButton({ slot, dateLabel, onOpen }: { slot: DutySlot; dateLabel: st
       {slot.isCurrent ? (
         <>
           {' '}
-          <span className="shrink-0 rounded bg-accent px-1.5 text-xs text-white">Ahora</span>
+          <Badge tone="accent" size="xs" className="shrink-0">Ahora</Badge>
         </>
       ) : null}
     </button>

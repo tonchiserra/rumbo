@@ -22,3 +22,8 @@ export function servicesWithDrivers<S extends { slug: string }>(
   const offered = new Set(drivers.flatMap((driver) => driver.services.map((s) => s.slug)))
   return services.filter((service) => offered.has(service.slug))
 }
+
+/** "1 conductor", "9 conductores". */
+export function driversText(count: number): string {
+  return count === 1 ? '1 conductor' : `${count} conductores`
+}

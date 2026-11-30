@@ -32,6 +32,10 @@ export function invalidateSharedRides(townId: string): void {
   updateTag(tags.sharedRides(townId))
 }
 
+export function invalidateCarpools(townId: string): void {
+  updateTag(tags.carpools(townId))
+}
+
 export function invalidateDutyShifts(townId: string): void {
   updateTag(tags.dutyShifts(townId))
 }

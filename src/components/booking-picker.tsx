@@ -1,10 +1,16 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { callLink, rideBookingMessage, whatsAppLink, whatsAppNumber } from '@/lib/domain/contact'
+import { Badge } from '@/components/ui/badge'
+import { ButtonAnchor } from '@/components/ui/button'
+import { APP_NAME } from '@/lib/config/app'
+import { callLink, carpoolJoinMessage, rideBookingMessage, whatsAppLink, whatsAppNumber } from '@/lib/domain/contact'
 import { seatOptions } from '@/lib/domain/shared-rides'
 
-/** Pick how many seats and book over WhatsApp with a prefilled message (spec 8.4 and 8.6). */
+/**
+ * Pick how many seats and book over WhatsApp with a prefilled message (spec 8.4 and 8.6).
+ * `purpose="join"` is a private trip (carpool): the message asks to join and the button says "Sumarme".
+ */
 export function BookingPicker({
   driverName,
   phone,
@@ -13,6 +19,7 @@ export function BookingPicker({
   departsAt,
   availableSeats,
   timeZone,
+  purpose = 'book',
 }: {
   driverName: string
   phone: string
@@ -21,48 +28,56 @@ export function BookingPicker({
   departsAt: string
   availableSeats: number
   timeZone: string
+  purpose?: 'book' | 'join'
 }) {
   const id = useId()
   const [seats, setSeats] = useState(1)
   const options = seatOptions(availableSeats)
 
-  if (options.length === 0) return <p className="font-medium">Completo</p>
+  if (options.length === 0) return <Badge>Completo</Badge>
 
   const number = whatsAppNumber({ phone, whatsapp })
   if (!number) {
     return (
-      <a href={callLink(phone)} className="flex h-11 items-center justify-center rounded-lg bg-accent px-4 font-medium text-white">
+      <ButtonAnchor href={callLink(phone)} icon="phone" fullWidth>
         Llamar para reservar<span className="sr-only"> con {driverName}</span>
-      </a>
+      </ButtonAnchor>
     )
   }
 
-  const message = rideBookingMessage({ driverName, destination, departsAt: new Date(departsAt), seats, timeZone })
+  const message =
+    purpose === 'join'
+      ? carpoolJoinMessage({ contactName: driverName, destination, departsAt: new Date(departsAt), seats, timeZone, appName: APP_NAME })
+      : rideBookingMessage({ driverName, destination, departsAt: new Date(departsAt), seats, timeZone })
   return (
-    <div className="flex items-end gap-2">
-      <label htmlFor={id} className="flex flex-col text-sm">
+    <div className="flex items-center gap-2">
+      {/* The options say "1 lugar", "2 lugares": the label is for screen readers only. */}
+      <label htmlFor={id} className="sr-only">
         Lugares
-        <select
-          id={id}
-          value={seats}
-          onChange={(event) => setSeats(Number(event.target.value))}
-          className="mt-1 h-11 rounded-lg border border-black/15 px-3"
-        >
-          {options.map((count) => (
-            <option key={count} value={count}>
-              {count}
-            </option>
-          ))}
-        </select>
       </label>
-      <a
+      <select
+        id={id}
+        value={seats}
+        onChange={(event) => setSeats(Number(event.target.value))}
+        className="h-12 shrink-0 rounded-full bg-background px-4 text-base font-semibold text-foreground transition-[scale] duration-200 ease-snappy active:duration-100 motion-safe:active:scale-95"
+      >
+        {options.map((count) => (
+          <option key={count} value={count}>
+            {count === 1 ? '1 lugar' : `${count} lugares`}
+          </option>
+        ))}
+      </select>
+      <ButtonAnchor
         href={whatsAppLink(number, message)}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex h-11 flex-1 items-center justify-center rounded-lg bg-accent px-4 font-medium text-white"
+        icon="whatsapp"
+        className="flex-1"
       >
-        Reservar por WhatsApp
-      </a>
+        {/* The icon says WhatsApp; the full text would not fit next to the seats at 390 px. */}
+        {purpose === 'join' ? 'Sumarme' : 'Reservar'}
+        <span className="sr-only"> por WhatsApp</span>
+      </ButtonAnchor>
     </div>
   )
 }

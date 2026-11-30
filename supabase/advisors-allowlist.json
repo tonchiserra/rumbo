@@ -78,5 +78,10 @@
     "lint": "multiple_permissive_policies",
     "object": "public.towns",
     "reason": "Public read plus admin management (spec 9.2); the public read is tested in 02_rls_test. The admin check is wrapped in (select ...); one row per town."
+  },
+  {
+    "lint": "multiple_permissive_policies",
+    "object": "public.carpools",
+    "reason": "Public read of published upcoming trips, the owner's own rows and admin moderation, tested in 14_carpools_test. The auth helpers are wrapped in (select ...); tens of rows per town."
   }
 ]

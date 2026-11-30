@@ -36,7 +36,7 @@ export function PublishForm({ dates, defaults }: { dates: { value: string; label
 
       <fieldset aria-describedby={errors.dates ? 'dates-hint dates-error' : 'dates-hint'}>
         <legend className="mb-1 text-sm font-medium">Fechas</legend>
-        <p id="dates-hint" className="mb-2 text-sm opacity-80">
+        <p id="dates-hint" className="mb-2 text-sm text-muted">
           Elegí una o varias: se publica un viaje por fecha.
         </p>
         <ul className="grid grid-cols-1 gap-1">

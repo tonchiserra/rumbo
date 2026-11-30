@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { AuthPage } from '@/components/auth-page'
-import { Skeleton } from '@/components/skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { redirectIfSignedIn } from '@/lib/auth/destination'
 import { safeReturnPath, signInPath } from '@/lib/auth/return-path'
 import { SignUpForm } from './sign-up-form'
@@ -33,7 +33,7 @@ async function SignUp({ searchParams }: Pick<Props, 'searchParams'>) {
       <SignUpForm returnTo={returnTo} />
       <p>
         ¿Ya tenés cuenta?{' '}
-        <Link href={signInPath(returnTo)} className="inline-flex min-h-11 items-center font-medium underline">
+        <Link href={signInPath(returnTo)} className="inline-flex min-h-11 items-center font-semibold text-accent-ink">
           Ingresar
         </Link>
       </p>

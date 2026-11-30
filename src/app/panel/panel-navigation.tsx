@@ -1,30 +1,21 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { activePanelSection, PANEL_SECTIONS } from '@/lib/domain/navigation'
+import { BottomNavigation } from '@/components/bottom-navigation'
+import type { NavIconName } from '@/components/nav-icon'
+import { activePanelSection, type PanelSection, PANEL_SECTIONS } from '@/lib/domain/navigation'
 
-/** Bottom navigation of the dashboard, within thumb reach (mobile first). */
+const ICONS: Record<PanelSection, NavIconName> = {
+  '/panel': 'clock',
+  '/panel/perfil': 'user',
+  '/panel/tarifas': 'banknote',
+  '/panel/viajes': 'car',
+  '/panel/guardias': 'calendar',
+}
+
+const ITEMS = PANEL_SECTIONS.map(({ href, label }) => ({ key: href, href, icon: ICONS[href], label }))
+
+/** Bottom navigation (a sidebar on desktop) of the dashboard, within thumb reach (mobile first). */
 export function PanelNavigation() {
-  const active = activePanelSection(usePathname())
-  return (
-    <nav
-      aria-label="Panel"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-black/10 bg-background pb-[env(safe-area-inset-bottom)]"
-    >
-      <ul className="mx-auto grid max-w-md grid-cols-5">
-        {PANEL_SECTIONS.map(({ href, label }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              aria-current={active === href ? 'page' : undefined}
-              className="flex h-16 items-center justify-center text-sm aria-[current=page]:font-semibold aria-[current=page]:text-accent"
-            >
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
+  return <BottomNavigation label="Panel" items={ITEMS} active={activePanelSection(usePathname())} />
 }

@@ -1,3 +1,4 @@
+import { Notice } from '@/components/ui/notice'
 import type { DriverStatus } from '@/lib/auth/driver'
 
 const NOTICES = {
@@ -20,9 +21,8 @@ export function StatusNotice({ status, visible }: { status: DriverStatus; visibl
   const notice = status === 'active' ? (visible ? null : NOTICES.hidden) : NOTICES[status]
   if (!notice) return null
   return (
-    <div role="status" className="mt-4 rounded-2xl border border-accent/30 bg-accent/5 p-4">
-      <p className="font-semibold">{notice.title}</p>
-      <p className="mt-1 text-sm">{notice.text}</p>
-    </div>
+    <Notice tone={status === 'suspended' ? 'warning' : 'info'} title={notice.title} className="mt-4">
+      {notice.text}
+    </Notice>
   )
 }

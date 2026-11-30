@@ -50,7 +50,28 @@ export type PublicSharedRide = {
   pricePerPerson: number
   meetingPoint: string | null
   notes: string | null
-  driver: { name: string; slug: string; phone: string; whatsapp: string | null }
+  driver: { id: string; name: string; slug: string; photoPath: string | null; phone: string; whatsapp: string | null }
 }
 
 export type Availability = { driverId: string; availableUntil: string }
+
+/** A private car trip to share costs (spec "Carpools"). `contribution` per person; null is "a convenir". */
+export type PublicCarpool = {
+  id: string
+  origin: string
+  destination: string
+  departsAt: string
+  totalSeats: number
+  availableSeats: number
+  contribution: number | null
+  meetingPoint: string | null
+  notes: string | null
+  contactName: string
+  contactPhone: string
+}
+
+/** The owner's view of their trip (the dashboard of "Publicar un viaje"). */
+export type OwnCarpool = PublicCarpool & { status: 'published' | 'cancelled' }
+
+/** Passenger ratings of a driver, 1 to 5 stars: the average (one decimal) and how many. */
+export type RatingSummary = { average: number; count: number }

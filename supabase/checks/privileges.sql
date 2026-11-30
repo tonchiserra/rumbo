@@ -56,21 +56,21 @@ select 'authenticated cannot update profiles or read claim attempts',
        not has_table_privilege('authenticated', 'public.profiles', 'UPDATE')
        and not has_table_privilege('authenticated', 'public.claim_attempts', 'SELECT')
 union all
-select 'anon executes only public_duty_shifts and preview_invitation',
+select 'anon executes only public_duty_shifts, preview_invitation and driver_rating_summaries',
        (select coalesce(array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text), '{}')
           from pg_proc p
           join pg_namespace n on n.oid = p.pronamespace
          where n.nspname = 'public'
            and has_function_privilege('anon', p.oid, 'EXECUTE'))
-       = array['preview_invitation(text)', 'public_duty_shifts(text,date,date)']
+       = array['driver_rating_summaries(uuid)', 'preview_invitation(text)', 'public_duty_shifts(text,date,date)']
 union all
-select 'authenticated executes only the four RPC endpoints',
+select 'authenticated executes only the five RPC endpoints',
        (select coalesce(array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text), '{}')
           from pg_proc p
           join pg_namespace n on n.oid = p.pronamespace
          where n.nspname = 'public'
            and has_function_privilege('authenticated', p.oid, 'EXECUTE'))
-       = array['claim_invitation(text)', 'create_invitation(uuid)', 'preview_invitation(text)', 'public_duty_shifts(text,date,date)']
+       = array['claim_invitation(text)', 'create_invitation(uuid)', 'driver_rating_summaries(uuid)', 'preview_invitation(text)', 'public_duty_shifts(text,date,date)']
 union all
 select 'new tables and functions in public give anon and authenticated nothing',
        not exists (

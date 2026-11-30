@@ -17,7 +17,7 @@ export function PasswordResetForm() {
       {/* Always in the page, so screen readers announce the message when it appears. */}
       <div role="status">
         {sent ? (
-          <div className="flex flex-col gap-2 rounded-lg bg-green-50 px-3 py-3 text-green-900">
+          <div className="flex flex-col gap-2 rounded-2xl bg-green-50 px-4 py-3 text-green-900">
             <p className="font-medium">
               Si {state.email} tiene una cuenta, te mandamos un mail con un enlace para elegir una contraseña nueva.
             </p>

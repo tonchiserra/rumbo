@@ -1,24 +1,49 @@
-/** Bottom navigation sections. `segment` is the user-visible URL segment, so it stays in Spanish. */
+/**
+ * Bottom navigation sections of a town: one per way to get around, plus the home page. `segment` is
+ * the user-visible URL segment the section opens (Spanish); `also` lists the other segments that
+ * belong to it (Remises groups the drivers directory, the duty shifts and the fares).
+ */
 export const SECTIONS = [
-  { segment: '', label: 'Inicio' },
-  { segment: 'guardias', label: 'Guardias' },
+  { key: 'home', segment: '', label: 'Inicio', also: [] },
+  { key: 'taxis', segment: 'conductores', label: 'Remises', also: ['guardias', 'tarifas'] },
+  { key: 'buses', segment: 'colectivos', label: 'Colectivos', also: [] },
+  { key: 'rides', segment: 'viajes', label: 'Viajes', also: [] },
+] as const
+
+export type Section = (typeof SECTIONS)[number]['key']
+
+function townSegment(path: string, town: string): string | null {
+  const parts = path.split('/').filter((part) => part.length > 0)
+  if (parts[0] !== town) return null
+  return parts[1] ?? ''
+}
+
+export function sectionPath(town: string, section: Section): string {
+  const segment = SECTIONS.find((item) => item.key === section)?.segment ?? ''
+  return segment ? `/${town}/${segment}` : `/${town}`
+}
+
+/** Bottom navigation section for a path. A driver profile counts as "Remises". */
+export function activeSection(path: string, town: string): Section | null {
+  const segment = townSegment(path, town)
+  if (segment === null) return null
+  return (
+    SECTIONS.find((section) => section.segment === segment || (section.also as readonly string[]).includes(segment))?.key ?? null
+  )
+}
+
+/** The tabs on top of the Remises pages. */
+export const TAXI_TABS = [
   { segment: 'conductores', label: 'Conductores' },
-  { segment: 'viajes', label: 'Viajes' },
+  { segment: 'guardias', label: 'Guardias' },
   { segment: 'tarifas', label: 'Tarifas' },
 ] as const
 
-export type Section = (typeof SECTIONS)[number]['segment']
+export type TaxiTab = (typeof TAXI_TABS)[number]['segment']
 
-export function sectionPath(town: string, section: Section): string {
-  return section ? `/${town}/${section}` : `/${town}`
-}
-
-/** Bottom navigation section for a path. A driver profile counts as "conductores". */
-export function activeSection(path: string, town: string): Section | null {
-  const parts = path.split('/').filter((part) => part.length > 0)
-  if (parts[0] !== town) return null
-  const segment = parts[1] ?? ''
-  return SECTIONS.find((section) => section.segment === segment)?.segment ?? null
+export function activeTaxiTab(path: string, town: string): TaxiTab | null {
+  const segment = townSegment(path, town)
+  return TAXI_TABS.find((tab) => tab.segment === segment)?.segment ?? null
 }
 
 /** Driver dashboard sections (bottom navigation of /panel). The hrefs are user-visible, in Spanish. */

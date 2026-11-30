@@ -9,7 +9,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
     <html lang="es-AR">
       <body style={{ fontFamily: 'system-ui, sans-serif', margin: 0 }}>
         <title>{`Error · ${APP_NAME}`}</title>
-        <main style={{ maxWidth: '28rem', margin: '0 auto', padding: '2.5rem 1.5rem' }}>
+        <main style={{ maxWidth: '28rem', margin: '0 auto', padding: '2.5rem 1.25rem' }}>
           <h1>Algo salió mal</h1>
           <p>No pudimos cargar la aplicación. Probá de nuevo en unos segundos.</p>
           <p style={{ display: 'flex', gap: '1rem' }}>

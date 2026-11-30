@@ -2,6 +2,9 @@
 
 import { useActionState, useEffect, useOptimistic, useState } from 'react'
 import { ResultNotice } from '@/components/forms/result-notice'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import type { ActionResult } from '@/lib/actions/result'
 import { computeAvailableUntil, isAvailabilityOption, type AvailabilityOption } from '@/lib/domain/availability'
 import { shortTime } from '@/lib/domain/format'
@@ -16,7 +19,6 @@ const OPTIONS: readonly { value: AvailabilityOption; label: string }[] = [
 ]
 
 const MAX_TIMEOUT_MS = 2_147_483_647
-const BUTTON = 'flex h-11 items-center justify-center rounded-lg px-4 font-medium disabled:opacity-60'
 
 /**
  * The server sends `availableUntil` (only if it is still in the future). The tap shows the new state at once
@@ -43,31 +45,35 @@ export function AvailabilityControl({ availableUntil, config }: { availableUntil
 
   return (
     <section aria-labelledby="availability-title" className="flex flex-col gap-4">
-      <h2 id="availability-title" className="text-lg font-semibold">
+      <h2 id="availability-title" className="text-xl font-semibold">
         Disponibilidad
       </h2>
-      <p role="status" className="text-xl font-semibold">
-        {until ? `Estás disponible hasta las ${shortTime(new Date(until), config.timeZone)}` : 'No estás disponible'}
-      </p>
+      <Card className="flex flex-col gap-2">
+        <Badge tone={until ? 'positive' : 'neutral'} dot live={Boolean(until)}>
+          {until ? 'Disponible' : 'No disponible'}
+        </Badge>
+        {/* Re-keyed on every change so the new state rises into place. */}
+        <p
+          key={until ?? 'off'}
+          role="status"
+          className="font-display text-2xl font-bold transition-[opacity,translate] duration-200 ease-snappy starting:opacity-0 motion-safe:starting:translate-y-1"
+        >
+          {until ? `Estás disponible hasta las ${shortTime(new Date(until), config.timeZone)}` : 'No estás disponible'}
+        </p>
+      </Card>
       <form action={formAction} className="flex flex-col gap-4">
         <fieldset disabled={pending} className="flex flex-col gap-2">
-          <legend className="mb-2 font-medium">Estoy disponible</legend>
+          <legend className="mb-2 text-sm font-semibold text-muted">Estoy disponible</legend>
           {OPTIONS.map(({ value, label }) => (
-            <button key={value} type="submit" name="option" value={value} className={`${BUTTON} bg-accent text-white`}>
+            <Button key={value} type="submit" name="option" value={value} variant="primary" size="lg">
               {label}
-            </button>
+            </Button>
           ))}
         </fieldset>
         {until ? (
-          <button
-            type="submit"
-            name="option"
-            value="off"
-            disabled={pending}
-            className={`${BUTTON} border border-accent text-accent`}
-          >
+          <Button type="submit" name="option" value="off" disabled={pending} variant="secondary" size="lg">
             Ya no estoy disponible
-          </button>
+          </Button>
         ) : null}
       </form>
       <ResultNotice result={result} />
