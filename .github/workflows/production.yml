@@ -1,0 +1,63 @@
+name: Production database
+
+# Applies the migrations to the PRODUCTION Supabase project and checks it, read-only.
+# It runs on every push to main, in the `production` environment: the job waits until the owner
+# approves it in GitHub (required reviewer), and that approval is the release. Vercel holds each
+# production deployment until "Migrate production" passes (Deployment Checks). The access token,
+# scoped to the production project, is an environment secret: only this approved job can read it.
+# It never seeds data and never runs pgTAP.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Migrate production
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SUPABASE_PROD_REF: ${{ vars.SUPABASE_PROD_REF }}
+      # Only used by the guard, to refuse a production ref equal to the development one.
+      SUPABASE_DEV_REF: ${{ secrets.SUPABASE_DEV_REF }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: pnpm
+      # The token is not in the environment of the install step.
+      - run: pnpm install --frozen-lockfile
+      - name: Pending migrations (dry run)
+        run: node scripts/production.mjs migrate --dry-run
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}
+      - name: Apply migrations
+        run: node scripts/production.mjs migrate
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}
+      - name: Read-only privilege checks
+        run: node scripts/production.mjs verify
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}
+      - name: Auth settings (email + password only)
+        run: node scripts/production.mjs verify-auth
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}
+          SUPABASE_PROD_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PROD_PUBLISHABLE_KEY }}
+      - name: Supabase advisors
+        run: node scripts/production.mjs advisors
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}

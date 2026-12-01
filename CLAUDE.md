@@ -31,6 +31,13 @@ Mobile-first web app for local taxi services ("remises") in small towns, startin
   - Every script refuses to run against any project other than development.
 - `pnpm test:e2e`: Playwright. **Runs only in CI (GitHub Actions)**: browsers are deliberately not installed on this Mac (low disk space). Never run `playwright install` locally.
 
+## Deployment
+
+- Vercel project `rumbo` (Hobby, functions in `gru1`, `vercel.ts`) deploys production from `main` against the Supabase project `rumbo-produccion`. There are no PRs and no previews: everything goes to `main`. Vercel CLI 66.6.0 installed globally; `.vercel/` is gitignored.
+- **Release flow:** push to `main` → the "Production database" workflow (`.github/workflows/production.yml`) waits in the `production` environment until the owner approves it in GitHub → it applies the migrations and runs the read-only privilege checks, the Auth check and the advisors → the job "Migrate production" passes and Vercel (Deployment Checks) assigns the production domain to the new deployment.
+- Migrations follow expand/contract: each one keeps the deployed app working (a rollback or Force Promote skips the hold).
+- A daily private Vercel Schedule (`supabase-keep-alive`, `src/app/api/keep-alive/route.ts`) pings both Supabase projects so the free plan does not pause them.
+
 ## Rules
 
 - **Never use local Supabase or Docker.** Migrations, types, advisors and tests run against the cloud development project. Production is a separate project: it never gets seed data or pgTAP tests.
@@ -40,4 +47,5 @@ Mobile-first web app for local taxi services ("remises") in small towns, startin
 - SECURITY DEFINER functions: `set search_path = ''` and explicit GRANT EXECUTE.
 - Anonymous reads of `drivers`: list columns, never `select *`.
 - Fake data only in development.
+- **Production database:** only through the "Production database" workflow, which runs `scripts/production.mjs` with a token scoped to the production project (environment secret). Never from this Mac, never with the database password, never seed data or pgTAP. Reference data, the first admin and real data: reviewed `supabase/production/*.sql`, run by the user in the production SQL editor.
 - Visual tokens are provisional until the /design stage.
