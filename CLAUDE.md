@@ -38,6 +38,8 @@ Mobile-first web app for local taxi services ("remises") in small towns, startin
 - Migrations follow expand/contract: each one keeps the deployed app working (a rollback or Force Promote skips the hold).
 - Production Auth settings are code in `supabase/production/config.jsonc` (Site URL, redirect URLs, password rules); the file says how to review its diff and push it. SSL is enforced on the production database.
 - A daily private Vercel Schedule (`supabase-keep-alive`, `src/app/api/keep-alive/route.ts`) pings both Supabase projects so the free plan does not pause them.
+- No pull requests: Dependabot version updates are off (no `.github/dependabot.yml`) and automatic security fixes are off. GitHub vulnerability alerts are on; dependencies are updated straight on `main`.
+- Real data for production (towns, services, bus schedules, drivers…) is written as reviewed SQL in `supabase/production/` and applied by the agent with `pnpm exec supabase db query --remote=<SUPABASE_PROD_REF> -f <file> --yes`, only when the owner asks for that data to be loaded (owner's decision, 2026-11-30).
 
 ## Rules
 
@@ -48,5 +50,5 @@ Mobile-first web app for local taxi services ("remises") in small towns, startin
 - SECURITY DEFINER functions: `set search_path = ''` and explicit GRANT EXECUTE.
 - Anonymous reads of `drivers`: list columns, never `select *`.
 - Fake data only in development.
-- **Production database:** migrations only through the "Production database" workflow, which runs `scripts/production.mjs` with the production access token (environment secret). Never from this Mac, never with the database password, never seed data or pgTAP. Reference data, the first admin and real data: reviewed `supabase/production/*.sql`, run by the user in the production SQL editor.
+- **Production database:** migrations only through the "Production database" workflow, which runs `scripts/production.mjs` with the production access token (environment secret). Never the database password, never seed data or pgTAP. Reference and real data: see "Deployment".
 - Visual tokens are provisional until the /design stage.
