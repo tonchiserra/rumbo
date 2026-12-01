@@ -36,6 +36,7 @@ Mobile-first web app for local taxi services ("remises") in small towns, startin
 - Vercel project `rumbo-ar` (https://rumbo-ar.vercel.app; Hobby, functions in `gru1`, `vercel.ts`) deploys production from `main` against the Supabase project `rumbo-produccion`. There are no PRs and no previews: everything goes to `main`. Vercel CLI 66.6.0 installed globally; `.vercel/` is gitignored.
 - **Release flow:** push to `main` → the "Production database" workflow (`.github/workflows/production.yml`) waits in the `production` environment until the owner approves it in GitHub → it applies the migrations and runs the read-only privilege checks, the Auth check and the advisors → the job "Migrate production" passes and Vercel (Deployment Checks) assigns the production domain to the new deployment.
 - Migrations follow expand/contract: each one keeps the deployed app working (a rollback or Force Promote skips the hold).
+- Production Auth settings are code in `supabase/production/config.jsonc` (Site URL, redirect URLs, password rules); the file says how to review its diff and push it. SSL is enforced on the production database.
 - A daily private Vercel Schedule (`supabase-keep-alive`, `src/app/api/keep-alive/route.ts`) pings both Supabase projects so the free plan does not pause them.
 
 ## Rules

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Settings of the PRODUCTION project (rumbo-produccion), as code. Same approach as the development
+  // project's supabase/config.jsonc: this file only declares what we manage, and `supabase config push`
+  // leaves the rest of the project untouched. The CLI reads <workdir>/supabase/config.jsonc, so it is
+  // applied from a copy in a temporary folder:
+  //   tmp=$(mktemp -d) && mkdir "$tmp/supabase" && cp supabase/production/config.jsonc "$tmp/supabase/config.jsonc"
+  //   pnpm exec supabase config diff --remote=<SUPABASE_PROD_REF> --workdir "$tmp"   (review: only intended changes)
+  //   pnpm exec supabase config push --remote=<SUPABASE_PROD_REF> --workdir "$tmp" --yes
+  // The "Production database" workflow checks the result (scripts/lib/auth-settings.mjs).
+  "project_id": "rumbo",
+
+  "api": {
+    "schemas": ["public", "graphql_public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000,
+    // New tables are NOT exposed automatically: every migration declares its GRANTs (spec 9.2).
+    "auto_expose_new_tables": false
+  },
+
+  "auth": {
+    // The production site. The app always passes emailRedirectTo (<origin>/auth/confirmar?next=...).
+    "site_url": "https://rumbo-ar.vercel.app",
+    // Email links only come back to our own confirmation route (`**` keeps ?next=…).
+    "additional_redirect_urls": ["https://rumbo-ar.vercel.app/auth/confirmar**"],
+    // Drivers and passengers create their own accounts (/crear-cuenta, spec 9.1).
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    // The same rules as passwordSchema (src/lib/validation/auth.ts).
+    "minimum_password_length": 10,
+    "password_requirements": "letters_digits",
+
+    "email": {
+      // Email + password sign-in; every account confirms its email first. Supabase's default SMTP
+      // only delivers to the organization's members (about 2 emails per hour): real drivers and
+      // passengers need a custom SMTP before they can sign up (spec 9.1, decision pending).
+      "enabled": true,
+      "enable_confirmations": true,
+      "otp_expiry": 3600
+    }
+  }
+}
