@@ -1,10 +1,10 @@
 name: Production database
 
 # Applies the migrations to the PRODUCTION Supabase project and checks it, read-only.
-# It runs on every push to main, in the `production` environment: the job waits until the owner
-# approves it in GitHub (required reviewer), and that approval is the release. Vercel holds each
-# production deployment until "Migrate production" passes (Deployment Checks). The access token,
-# scoped to the production project, is an environment secret: only this approved job can read it.
+# Fully automatic: it runs on every push to main, with no approval (owner's decision, 2026-11-30).
+# The `production` environment only lets jobs on main read its secret, the access token for the
+# production project. Vercel holds each production deployment until "Migrate production" passes
+# (Deployment Checks), so the app never goes live ahead of its schema.
 # It never seeds data and never runs pgTAP.
 on:
   push:

@@ -34,7 +34,7 @@ Mobile-first web app for local taxi services ("remises") in small towns, startin
 ## Deployment
 
 - Vercel project `rumbo-ar` (https://rumbo-ar.vercel.app; Hobby, functions in `gru1`, `vercel.ts`) deploys production from `main` against the Supabase project `rumbo-produccion`. There are no PRs and no previews: everything goes to `main`. Vercel CLI 66.6.0 installed globally; `.vercel/` is gitignored.
-- **Release flow:** push to `main` → the "Production database" workflow (`.github/workflows/production.yml`) waits in the `production` environment until the owner approves it in GitHub → it applies the migrations and runs the read-only privilege checks, the Auth check and the advisors → the job "Migrate production" passes and Vercel (Deployment Checks) assigns the production domain to the new deployment.
+- **Release flow (automatic, no approvals):** push to `main` → CI (lint, types, unit tests) and the "Production database" workflow (`.github/workflows/production.yml`) start on their own → it applies the migrations and runs the read-only privilege checks, the Auth check and the advisors → the job "Migrate production" passes and Vercel (Deployment Checks) assigns the production domain to the new deployment. The `production` environment has no reviewers: it only limits its secret (the production access token) to `main`.
 - Migrations follow expand/contract: each one keeps the deployed app working (a rollback or Force Promote skips the hold).
 - Production Auth settings are code in `supabase/production/config.jsonc` (Site URL, redirect URLs, password rules); the file says how to review its diff and push it. SSL is enforced on the production database.
 - A daily private Vercel Schedule (`supabase-keep-alive`, `src/app/api/keep-alive/route.ts`) pings both Supabase projects so the free plan does not pause them.
@@ -48,5 +48,5 @@ Mobile-first web app for local taxi services ("remises") in small towns, startin
 - SECURITY DEFINER functions: `set search_path = ''` and explicit GRANT EXECUTE.
 - Anonymous reads of `drivers`: list columns, never `select *`.
 - Fake data only in development.
-- **Production database:** only through the "Production database" workflow, which runs `scripts/production.mjs` with a token scoped to the production project (environment secret). Never from this Mac, never with the database password, never seed data or pgTAP. Reference data, the first admin and real data: reviewed `supabase/production/*.sql`, run by the user in the production SQL editor.
+- **Production database:** migrations only through the "Production database" workflow, which runs `scripts/production.mjs` with the production access token (environment secret). Never from this Mac, never with the database password, never seed data or pgTAP. Reference data, the first admin and real data: reviewed `supabase/production/*.sql`, run by the user in the production SQL editor.
 - Visual tokens are provisional until the /design stage.
