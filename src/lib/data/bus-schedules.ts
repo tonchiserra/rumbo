@@ -1,8 +1,8 @@
 import 'server-only'
 import { cacheLife, cacheTag } from 'next/cache'
-import type { BusTrip } from '@/lib/domain/bus-schedules'
+import type { BusFare, BusTrip } from '@/lib/domain/bus-schedules'
 import { createPublicSupabaseClient } from '@/lib/supabase/public'
-import { toBusTrip } from './mappers'
+import { toBusFare, toBusTrip } from './mappers'
 import { tags } from './tags'
 
 const TRIP_SELECT =
@@ -40,4 +40,17 @@ export async function getHolidays(townId: string): Promise<string[]> {
     .or(`town_id.is.null,town_id.eq.${townId}`)
   if (error) throw new Error(`Could not read the holidays: ${error.message}`)
   return data.map((row) => row.date)
+}
+
+/** Ticket prices from the town, per company and destination. Loaded with SQL, like the schedules. */
+export async function getBusFares(townId: string): Promise<BusFare[]> {
+  'use cache'
+  cacheLife('hours')
+  cacheTag(tags.busSchedules())
+  const { data, error } = await createPublicSupabaseClient()
+    .from('bus_fares')
+    .select('destination_locality, price, updated_on, bus_companies!inner(name, cash_only)')
+    .eq('town_id', townId)
+  if (error) throw new Error(`Could not read the bus fares: ${error.message}`)
+  return data.map(toBusFare)
 }

@@ -70,6 +70,7 @@ export type Database = {
       }
       bus_companies: {
         Row: {
+          cash_only: boolean
           created_at: string
           id: string
           name: string
@@ -77,6 +78,7 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          cash_only?: boolean
           created_at?: string
           id?: string
           name: string
@@ -84,6 +86,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          cash_only?: boolean
           created_at?: string
           id?: string
           name?: string
@@ -91,6 +94,51 @@ export type Database = {
           website?: string | null
         }
         Relationships: []
+      }
+      bus_fares: {
+        Row: {
+          company_id: string
+          created_at: string
+          destination_locality: string
+          id: string
+          price: number
+          town_id: string
+          updated_on: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          destination_locality: string
+          id?: string
+          price: number
+          town_id: string
+          updated_on: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          destination_locality?: string
+          id?: string
+          price?: number
+          town_id?: string
+          updated_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_fares_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "bus_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_fares_town_id_fkey"
+            columns: ["town_id"]
+            isOneToOne: false
+            referencedRelation: "towns"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bus_stops: {
         Row: {

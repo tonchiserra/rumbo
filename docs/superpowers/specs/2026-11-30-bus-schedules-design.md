@@ -25,6 +25,7 @@ Migration `20261130220118_bus_schedules.sql`. All tables have RLS with a public 
 | `bus_trips` | `id`, `company_id`, `route_name`, `service_days` (`bus_service_day[]`, not empty), `valid_from`, `valid_until`, `notes`, `created_at` | One departure. `bus_service_day` = `weekday` · `saturday` · `sunday`. The optional season (`valid_from`/`valid_until`) covers summer schedules. |
 | `bus_trip_stops` | `trip_id`, `stop_sequence`, `stop_id`, `departs_at` (local `time`), `day_offset` (0 or 1) | Primary key `(trip_id, stop_sequence)`. The time of the last stop is the arrival. `day_offset = 1` after midnight. A stop used by a trip cannot be deleted. |
 | `holidays` | `id`, `date`, `name`, `town_id` (null = national) | Unique `(date, town_id)` with `NULLS NOT DISTINCT`. Buses run the **sunday** schedule on holidays. |
+| `bus_fares` | `id`, `company_id`, `town_id`, `destination_locality`, `price`, `updated_on`, `created_at` | Ticket price in pesos from a Rumbo town to a locality, per company (migration `20261201000000_bus_fares.sql`, 2026-11-30). Unique `(company_id, town_id, destination_locality)`. `updated_on` is the date of the published price list. A locality can have a price without schedules. `bus_companies.cash_only` says "Boletos solo en efectivo". |
 
 The development seed loads two made-up companies over real localities (Totoras, Cañada de Gómez, San Lorenzo, Rosario), both directions, all day types, and the fixed-date national holidays of 2026 and 2027. In production the admin loads the real schedules and, every year, the official holidays (including the movable ones).
 
@@ -44,9 +45,11 @@ The development seed loads two made-up companies over real localities (Totoras, 
 1. Destination chips (`?destino=<slug of the locality>`); the busiest one by default.
 2. Direction tabs: "Ida a {destino}" / "Vuelta a {pueblo}" (`?sentido=vuelta`), with the sliding underline.
 3. "Próximas salidas": the next one in a large card (time, company and route, where it leaves from, arrival time and stop, duration) and up to three more as rows.
-4. "Horario completo": a segmented control Hábiles / Sábados / Domingos (with "Los feriados tienen el horario de los domingos"), opening on today's type, where the departures already gone are muted.
+4. "Boleto {pueblo} – {destino}": what the ticket costs, one row per company with a price for that destination (and "Solo en efectivo"). Nothing when no company publishes one.
+5. "Horario completo": a segmented control Hábiles / Sábados / Domingos (with "Los feriados tienen el horario de los domingos"), opening on today's type, where the departures already gone are muted.
+6. "Precios del boleto": every price from the town, per company and from the cheapest, with how old the list is ("Actualizado hace 25 días"; after 60 days, "puede estar desactualizado") and whether it is cash only.
 
-Data is read with `getBusTrips(townId)` (trips with a stop in the town, `cacheLife('hours')`) and `getHolidays(townId)` (`cacheLife('days')`). SQL changes do not revalidate the cache: they show within the hour.
+Data is read with `getBusTrips(townId)` (trips with a stop in the town, `cacheLife('hours')`), `getBusFares(townId)` (`cacheLife('hours')`) and `getHolidays(townId)` (`cacheLife('days')`). SQL changes do not revalidate the cache: they show within the hour.
 
 ## Navigation
 
@@ -54,10 +57,14 @@ With buses, the bottom bar would have six items. It now has four, one per way to
 
 ## Out of this iteration
 
-Ticket prices, maps and routes on a map, a form to load schedules, editors with their own permission, real-time positions, the next bus on the home page.
+Maps and routes on a map, a form to load schedules, editors with their own permission, real-time positions, the next bus on the home page.
 
 ## Tests
 
 - pgTAP `13_bus_schedules_test.sql`: RLS on every table, the checks (day types, season, day offset, unique holiday, protected stops), public read, no writes for `anon` or `authenticated`.
 - Vitest `bus-schedules.test.ts` (day types, seasons, destinations, connections both ways, next departures across midnight and into tomorrow, text helpers) and `toBusTrip` in `mappers.test.ts`.
 - Playwright: the bus page (next departure, way back, day type switch) and axe on `/totoras/colectivos`; the navigation steps go through "Remises".
+
+## Production data (2026-11-30)
+
+The real schedules and prices of Totoras come from the public posts of Instagram @totorasparatodos and live in `supabase/production/data/2026-11-30-colectivos.sql` (applied at the owner's request): Empresa General Güemes (Totoras ⇄ Rosario, ⇄ Centeno, ⇄ Cañada de Gómez, and its price list of 2026-11-05) and Tata Rápido (Ricardone ⇄ Totoras). Left out on purpose: Tata Rápido's Serodino – Rosario line (marked "No llega a Totoras") and Güemes' Sunday special from Totoras to Centeno at 10:10 (no arrival time published). The fixed-date national holidays up to December 2027 are loaded too; the movable ones are added each year when the decree sets them.

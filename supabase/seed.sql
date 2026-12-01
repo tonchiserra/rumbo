@@ -241,6 +241,20 @@ begin
   end loop;
 end $$;
 
+-- Ticket prices from Totoras (fake), as a price list published 20 days ago. Expreso Pampa takes cash only.
+update public.bus_companies set cash_only = true where name = 'Expreso Pampa';
+insert into public.bus_fares (company_id, town_id, destination_locality, price, updated_on)
+select c.id, t.id, f.destination, f.price, current_date - 20
+  from (values
+    ('Expreso Pampa', 'Cañada de Gómez', 6500),
+    ('Expreso Pampa', 'Rosario', 12800),
+    ('Transportes del Sur', 'San Lorenzo', 9500),
+    ('Transportes del Sur', 'Rosario', 13200),
+    ('Transportes del Sur', 'Rafaela', 31000)
+  ) as f (company, destination, price)
+  join public.bus_companies c on c.name = f.company
+ cross join (select id from public.towns where slug = 'totoras') as t;
+
 -- National holidays with a fixed date (the movable ones are loaded by the admin each year).
 insert into public.holidays (date, name)
 select make_date(year, month, day), name

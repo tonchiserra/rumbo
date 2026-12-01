@@ -7,7 +7,7 @@ import { ChipLink } from '@/components/ui/chip'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TabNav } from '@/components/ui/tab-nav'
-import { getBusTrips, getHolidays } from '@/lib/data/bus-schedules'
+import { getBusFares, getBusTrips, getHolidays } from '@/lib/data/bus-schedules'
 import { getTownOrNotFound } from '@/lib/data/towns'
 import {
   type BusConnection,
@@ -15,6 +15,8 @@ import {
   connections,
   destinationsFrom,
   durationText,
+  faresByCompany,
+  faresTo,
   nextDepartures,
   SERVICE_DAYS,
   serviceDayOf,
@@ -23,6 +25,7 @@ import {
 } from '@/lib/domain/bus-schedules'
 import { localParts, toIsoDate } from '@/lib/domain/time-zone'
 import { serverNow } from '@/lib/time'
+import { FareSummary, FaresSection } from './bus-fares'
 import { BusTimetable } from './bus-timetable'
 import { DepartureRow } from './departure-row'
 
@@ -59,17 +62,29 @@ export default function BusesPage({ params, searchParams }: Props) {
 
 /**
  * Pick a destination (`?destino=`), then the way there or back (`?sentido=vuelta`): the next
- * departures first, then the full timetable by day type. A holiday runs the sunday schedule.
+ * departures first, what the ticket costs, then the full timetable by day type and every ticket
+ * price of the town. A holiday runs the sunday schedule.
  */
 async function BusSchedule({ params, searchParams }: Pick<Props, 'params' | 'searchParams'>) {
   const [{ town: slug }, search] = await Promise.all([params, searchParams])
   const town = await getTownOrNotFound(slug)
-  const [trips, holidayList, now] = await Promise.all([getBusTrips(town.id), getHolidays(town.id), serverNow()])
+  const [trips, holidayList, fares, now] = await Promise.all([
+    getBusTrips(town.id),
+    getHolidays(town.id),
+    getBusFares(town.id),
+    serverNow(),
+  ])
   const destinations = destinationsFrom(trips, town.id)
   const home = townLocality(trips, town.id)
+  const fareGroups = faresByCompany(fares)
 
   if (destinations.length === 0 || !home) {
-    return <EmptyState icon="bus" title="Todavía no hay horarios de colectivos cargados" />
+    return (
+      <div className="flex flex-col gap-6">
+        <EmptyState icon="bus" title="Todavía no hay horarios de colectivos cargados" />
+        <FaresSection groups={fareGroups} town={town.name} now={now} />
+      </div>
+    )
   }
 
   const destination = destinations.find((item) => item.slug === search.destino) ?? destinations[0]!
@@ -139,12 +154,16 @@ async function BusSchedule({ params, searchParams }: Pick<Props, 'params' | 'sea
         )}
       </section>
 
+      <FareSummary fares={faresTo(fares, destination.slug)} route={`${home} – ${destination.locality}`} />
+
       <section aria-labelledby="timetable-title" className="flex flex-col gap-3">
         <h2 id="timetable-title" className="text-xl font-semibold">
           Horario completo
         </h2>
         <BusTimetable timetables={timetables} today={serviceDayOf(today, holidays)} nowMinutes={nowMinutes} />
       </section>
+
+      <FaresSection groups={fareGroups} town={home} now={now} />
     </div>
   )
 }

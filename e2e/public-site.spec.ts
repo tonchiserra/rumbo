@@ -140,6 +140,12 @@ test('the bus page shows the next departures and the way back', async ({ page })
   const destinations = page.getByRole('navigation', { name: 'Destinos' })
   await expect(destinations.getByRole('link', { name: 'Rosario' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('article', { name: /^Próximo colectivo/ })).toBeVisible()
+  // Seed prices: both companies publish one to Rosario; the full list also has Rafaela (no schedules).
+  const fare = page.getByRole('list', { name: 'Precio del boleto Totoras – Rosario' })
+  await expect(fare.getByRole('listitem')).toHaveCount(2)
+  await expect(fare).toContainText('12.800')
+  await expect(fare).toContainText('Solo en efectivo')
+  await expect(page.getByRole('region', { name: 'Precios del boleto' })).toContainText('Rafaela')
 
   await page.getByRole('navigation', { name: 'Sentido' }).getByRole('link', { name: 'Vuelta a Totoras' }).click()
   await expect(page).toHaveURL(/\?destino=rosario&sentido=vuelta$/)

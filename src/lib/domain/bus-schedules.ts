@@ -197,3 +197,33 @@ export function nextBusFromTown(
 export function waitText(minutes: number): string {
   return minutes <= 0 ? 'Sale ahora' : `En ${durationText(minutes)}`
 }
+
+/**
+ * A ticket price from the town to a locality, as the company publishes it ("Boletos solo en
+ * efectivo" is `cashOnly`). `updatedOn` is the ISO date of the price list.
+ */
+export type BusFare = { company: string; destination: string; price: number; updatedOn: string; cashOnly: boolean }
+
+/** The prices to one destination (matched by its slug, like the destination chips), cheapest first. */
+export function faresTo(fares: readonly BusFare[], destinationSlug: string): BusFare[] {
+  return fares.filter((fare) => slugify(fare.destination) === destinationSlug).sort((a, b) => a.price - b.price)
+}
+
+export type CompanyFares = { company: string; cashOnly: boolean; updatedOn: string; fares: BusFare[] }
+
+/**
+ * Every price of the town, per company (by name), each list from the cheapest; `updatedOn` is the
+ * company's newest price list.
+ */
+export function faresByCompany(fares: readonly BusFare[]): CompanyFares[] {
+  const byCompany = new Map<string, BusFare[]>()
+  for (const fare of fares) byCompany.set(fare.company, [...(byCompany.get(fare.company) ?? []), fare])
+  return [...byCompany]
+    .map(([company, list]) => ({
+      company,
+      cashOnly: list.every((fare) => fare.cashOnly),
+      updatedOn: list.reduce((newest, fare) => (fare.updatedOn > newest ? fare.updatedOn : newest), list[0]!.updatedOn),
+      fares: [...list].sort((a, b) => a.price - b.price || a.destination.localeCompare(b.destination, 'es')),
+    }))
+    .sort((a, b) => a.company.localeCompare(b.company, 'es'))
+}

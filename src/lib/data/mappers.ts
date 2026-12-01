@@ -1,4 +1,4 @@
-import type { BusTrip, ServiceDay } from '@/lib/domain/bus-schedules'
+import type { BusFare, BusTrip, ServiceDay } from '@/lib/domain/bus-schedules'
 import type { Fare } from '@/lib/domain/fares'
 import { vehicleText } from '@/lib/domain/format'
 import type { ShiftPeriod } from '@/lib/domain/shifts'
@@ -193,6 +193,23 @@ export function toBusTrip(row: BusTripRow): BusTrip {
           minutes: visit.day_offset * 1440 + hours * 60 + minutes,
         }
       }),
+  }
+}
+
+export type BusFareRow = {
+  destination_locality: string
+  price: number
+  updated_on: string
+  bus_companies: { name: string; cash_only: boolean }
+}
+
+export function toBusFare(row: BusFareRow): BusFare {
+  return {
+    company: row.bus_companies.name,
+    destination: row.destination_locality,
+    price: row.price,
+    updatedOn: row.updated_on,
+    cashOnly: row.bus_companies.cash_only,
   }
 }
 

@@ -5,6 +5,8 @@ import {
   connections,
   destinationsFrom,
   durationText,
+  faresByCompany,
+  faresTo,
   nextBusFromTown,
   nextDepartures,
   runsOn,
@@ -160,5 +162,38 @@ describe('nextBusFromTown', () => {
     expect(waitText(0)).toBe('Sale ahora')
     expect(waitText(25)).toBe('En 25 min')
     expect(waitText(70)).toBe('En 1 h 10 min')
+  })
+})
+
+describe('bus fares', () => {
+  const guemes = (destination: string, price: number, updatedOn = '2026-11-05') => ({
+    company: 'Empresa General Güemes',
+    destination,
+    price,
+    updatedOn,
+    cashOnly: true,
+  })
+  const fares = [
+    guemes('Rosario', 13800),
+    guemes('Larguía', 3000),
+    guemes('Echeverría', 9400, '2026-11-20'),
+    { company: 'Tata Rápido', destination: 'Rosario', price: 12500, updatedOn: '2026-10-01', cashOnly: false },
+  ]
+
+  it('finds the prices to a destination by its slug, cheapest first', () => {
+    expect(faresTo(fares, 'rosario').map((fare) => [fare.company, fare.price])).toEqual([
+      ['Tata Rápido', 12500],
+      ['Empresa General Güemes', 13800],
+    ])
+    expect(faresTo(fares, 'echeverria')).toHaveLength(1)
+    expect(faresTo(fares, 'rafaela')).toEqual([])
+  })
+
+  it('groups the prices per company, with its newest list date and payment', () => {
+    const groups = faresByCompany(fares)
+    expect(groups.map((group) => group.company)).toEqual(['Empresa General Güemes', 'Tata Rápido'])
+    expect(groups[0]).toMatchObject({ cashOnly: true, updatedOn: '2026-11-20' })
+    expect(groups[0]!.fares.map((fare) => fare.destination)).toEqual(['Larguía', 'Echeverría', 'Rosario'])
+    expect(groups[1]).toMatchObject({ cashOnly: false, updatedOn: '2026-10-01' })
   })
 })

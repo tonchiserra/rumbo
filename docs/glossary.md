@@ -37,6 +37,8 @@
 | tipo de día (hábiles, sábados, domingos y feriados) | service day (`weekday`, `saturday`, `sunday`) |
 | feriado | holiday |
 | ida / vuelta | there / back |
+| precio del boleto, boleto (de colectivo) | bus fare (`bus_fares`) |
+| boletos solo en efectivo | `cash_only` (of a bus company) |
 | lugares (libres / totales) | seats (available / total) |
 | punto de encuentro | meeting point |
 | sale a las | departs at |
@@ -119,6 +121,7 @@ Columns not listed keep their name (`id`, `slug`, `bio`, `whatsapp`, `visible`, 
 | └ | `driver_id`, `score`, `created_at` |
 | (new) | `bus_companies`, `bus_stops`, `bus_trips`, `bus_trip_stops`, `holidays` (spec `2026-11-30-bus-schedules-design.md`) |
 | (new) | `carpools` (spec `2026-11-30-carpools-design.md`) |
+| (new) | `bus_fares` (`company_id`, `town_id`, `destination_locality`, `price`, `updated_on`) and `bus_companies.cash_only` (spec `2026-11-30-bus-schedules-design.md`) |
 | (new) | `ride_requests`, `ride_request_contacts`; enum `ride_request_status` (spec `2026-11-30-ride-requests-design.md`) |
 
 Constraints, indexes, triggers and policies are renamed after their table and column, in English (for example `drivers_slug_format`, `drivers_visible_requires_consent`, `duty_shifts_unique`, `"drivers: public read of active visible"`). The auth trigger is `on_auth_user_created`.
