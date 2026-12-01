@@ -65,6 +65,15 @@ describe('destinationsFrom', () => {
     ])
   })
 
+  it('puts the end of the route before the towns on the way, even with the same buses', () => {
+    const clason = (minutes: number) => ({ name: 'Clason', locality: 'Clason', townId: null, minutes })
+    const viaClason = [
+      trip('a', [totoras(360), clason(380), rosario(450)]),
+      trip('b', [totoras(600), clason(620), rosario(690)]),
+    ]
+    expect(destinationsFrom(viaClason, TOWN).map((destination) => destination.locality)).toEqual(['Rosario', 'Clason'])
+  })
+
   it('finds the town locality for the way back', () => {
     expect(townLocality(TRIPS, TOWN)).toBe('Totoras')
     expect(townLocality(TRIPS, 'other')).toBeNull()

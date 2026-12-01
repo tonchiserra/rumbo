@@ -63,22 +63,33 @@ export function townLocality(trips: readonly BusTrip[], townId: string): string 
 }
 
 /**
- * Where you can go from the town: the localities a trip reaches after one of the town's stops,
- * most served first. The town's own locality is not a destination.
+ * Where you can go from the town: the localities a trip reaches after one of the town's stops. The
+ * ends of the routes come first (more trips ending there, first: Rosario before the towns on the
+ * way, which get the same buses), then the most served, then by name. The town's own locality is
+ * not a destination.
  */
 export function destinationsFrom(trips: readonly BusTrip[], townId: string): BusDestination[] {
   const home = townLocality(trips, townId)
   const counts = new Map<string, number>()
+  const ends = new Map<string, number>()
   for (const trip of trips) {
     const start = trip.stops.findIndex((visit) => visit.townId === townId)
     if (start === -1) continue
-    const reached = new Set(trip.stops.slice(start + 1).map((visit) => visit.locality))
+    const after = trip.stops.slice(start + 1)
+    const reached = new Set(after.map((visit) => visit.locality))
     reached.delete(home ?? '')
     for (const locality of reached) counts.set(locality, (counts.get(locality) ?? 0) + 1)
+    const last = after.at(-1)?.locality
+    if (last && reached.has(last)) ends.set(last, (ends.get(last) ?? 0) + 1)
   }
   return [...counts]
     .map(([locality, count]) => ({ locality, slug: slugify(locality), trips: count }))
-    .sort((a, b) => b.trips - a.trips || a.locality.localeCompare(b.locality, 'es'))
+    .sort(
+      (a, b) =>
+        (ends.get(b.locality) ?? 0) - (ends.get(a.locality) ?? 0) ||
+        b.trips - a.trips ||
+        a.locality.localeCompare(b.locality, 'es'),
+    )
 }
 
 /**
