@@ -9,6 +9,8 @@ describe('activeSection', () => {
     ['/totoras/conductores/ana-perez', 'taxis'],
     ['/totoras/guardias', 'taxis'],
     ['/totoras/tarifas', 'taxis'],
+    ['/totoras/pedir', 'taxis'],
+    ['/totoras/pedir/60000000-0000-4000-8000-000000000001', 'taxis'],
     ['/totoras/colectivos', 'buses'],
     ['/totoras/viajes', 'rides'],
     ['/totoras/ajustes', 'settings'],
@@ -43,6 +45,7 @@ describe('activePanelSection', () => {
   it.each([
     ['/panel', '/panel'],
     ['/panel/', '/panel'],
+    ['/panel/pedidos', '/panel/pedidos'],
     ['/panel/perfil', '/panel/perfil'],
     ['/panel/viajes', '/panel/viajes'],
     ['/panel/guardias', '/panel/guardias'],

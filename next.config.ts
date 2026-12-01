@@ -41,6 +41,14 @@ const nextConfig: NextConfig = {
           development: process.env.NODE_ENV !== 'production',
         }),
       },
+      // The notification-only service worker (ride requests): browsers must always get its latest version.
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+        ],
+      },
     ]
   },
 }

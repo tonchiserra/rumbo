@@ -56,6 +56,13 @@
 | apariencia, tema (claro / oscuro / automático) | theme (`light` / `dark` / `system`) |
 | localidad elegida | current town |
 | accesos directos | shortcuts |
+| pedido de viaje, pedir un remis | ride request, request a ride |
+| ¿Dónde te buscamos? (dirección de salida) / ¿A dónde vas? | `origin` / `destination` |
+| pasajeros (cuántos viajan) | `passengers` |
+| buscando, aceptado, cancelado (estado del pedido) | `open`, `accepted`, `cancelled` (`ride_request_status`) |
+| vencido (pedido que nadie aceptó a tiempo) | expired (derived from `expires_at`, not stored) |
+| aceptar / tomar un pedido | accept |
+| avisos, notificaciones | notifications |
 
 ## Database (exact names)
 
@@ -112,6 +119,7 @@ Columns not listed keep their name (`id`, `slug`, `bio`, `whatsapp`, `visible`, 
 | └ | `driver_id`, `score`, `created_at` |
 | (new) | `bus_companies`, `bus_stops`, `bus_trips`, `bus_trip_stops`, `holidays` (spec `2026-11-30-bus-schedules-design.md`) |
 | (new) | `carpools` (spec `2026-11-30-carpools-design.md`) |
+| (new) | `ride_requests`, `ride_request_contacts`; enum `ride_request_status` (spec `2026-11-30-ride-requests-design.md`) |
 
 Constraints, indexes, triggers and policies are renamed after their table and column, in English (for example `drivers_slug_format`, `drivers_visible_requires_consent`, `duty_shifts_unique`, `"drivers: public read of active visible"`). The auth trigger is `on_auth_user_created`.
 
@@ -131,6 +139,10 @@ Constraints, indexes, triggers and policies are renamed after their table and co
 | `public.ver_invitacion(p_token)` returns `conductor_id, nombre, foto_path, localidad` | `public.preview_invitation(p_token)` returns `driver_id, name, photo_path, town` |
 | `public.reclamar_invitacion(p_token)` | `public.claim_invitation(p_token)` |
 | (new) | `public.driver_rating_summaries(p_town_id)` returns `driver_id, average_score, rating_count` |
+| (new) | `public.create_ride_request(p_town_id, p_origin, p_destination, p_passengers, p_notes, p_contact_name, p_contact_phone)` returns the request id |
+| (new) | `public.open_ride_requests()` returns `id, origin, destination, passengers, notes, created_at, expires_at` |
+| (new) | `public.accept_ride_request(p_request_id)` returns `accepted`, `taken`, `cancelled`, `expired`, `not-found` or `forbidden` |
+| (new) | `private.broadcast_ride_request_change()` (trigger; Broadcast topics `ride-requests:{townId}` and `ride-request:{requestId}`) |
 
 ### Storage
 
@@ -302,3 +314,27 @@ User-visible URLs stay in Spanish; the route handler of the email links is inter
 | `src/components/` | `auth-page.tsx`: `AuthPage`; `forms/field.tsx`: `Field`; `forms/submit-button.tsx`: `SubmitButton`; `forms/result-notice.tsx`: `ResultNotice` |
 | Supabase | `supabase/templates/confirmation.html`, `recovery.html` (not pushed until there is a custom SMTP) |
 | E2E | `e2e/support/session.ts`: `TestUser`, `TEST_USER_EMAILS`, `testUserPassword`, `signIn` |
+
+## Ride requests (spec `2026-11-30-ride-requests-design.md`)
+
+### Routes
+
+| Route | What it is |
+|---|---|
+| `/[town]/pedir` | "Pedí un remis": the request form (signed in) |
+| `/[town]/pedir/[id]` | The passenger's request: searching, accepted, expired or cancelled, live |
+| `/panel/pedidos` | "Pedidos" of the driver dashboard: open requests and the ones the driver accepted |
+
+### Code
+
+| Module | Exports |
+|---|---|
+| `src/lib/domain/ride-requests.ts` | `MAX_RIDE_REQUEST_PASSENGERS`, `RIDE_REQUEST_WAIT_MINUTES`, `RideRequestStatus`, `RideRequestState` (`searching`, `accepted`, `cancelled`, `expired`), `rideRequestState`, `ACCEPT_OUTCOMES`, `AcceptOutcome`, `isAcceptOutcome`, `ACCEPT_FAILURE_MESSAGES`, `passengersText`, `minutesLeft`, `townRideRequestsTopic`, `rideRequestTopic`, `passengerToDriverMessage`, `driverToPassengerMessage` |
+| `src/lib/validation/ride-request.ts` | `NewRideRequest`, `readRideRequestForm`, `readRideRequestIdForm`, `isRideRequestId` |
+| `src/lib/data/ride-requests.ts` | `RideRequestDriver`, `PassengerRideRequest`, `OpenRideRequest`, `AcceptedRideRequest`, `RideRequestContact`, `getOwnRideRequest`, `RideRequestSnapshot`, `getOwnRideRequestSnapshot`, `getLatestOwnRideRequest`, `getOpenOwnRideRequest`, `getLastRideRequestContact`, `listOpenRideRequests`, `getSessionOpenRideRequests`, `listAcceptedRideRequests` |
+| `src/lib/browser/active-ride-request.ts` | `StoredRideRequest`, `ACTIVE_RIDE_REQUEST_KEY` (`'rumbo-ride-request'`), `parseStoredRideRequest`, `readStoredRideRequest`, `subscribeToStoredRideRequest`, `rememberRideRequest`, `forgetRideRequest` |
+| `src/lib/browser/notifications.ts` | `NotificationSupport`, `notificationSupport`, `subscribeToNotificationSupport`, `enableNotifications`, `AppNotification`, `notify` (service worker `public/sw.js`) |
+| `src/components/` | `active-ride-request.tsx`: `ActiveRideRequest` (the popup, root layout); `live-refresh.tsx`: `useBroadcastChanges`, `useDueAt`, `useLiveRefresh`, `LiveRefresh`, `ConnectionState`; `notification-toggle.tsx`: `NotificationToggle`; `ride-request-route.tsx`: `RideRequestRoute` |
+| Server Actions | `requestRide`, `cancelRideRequest`, `getRideRequestStatus` (read-only, `RideRequestStatusSummary`) (`src/app/[town]/pedir/actions.ts`), `acceptRideRequest` (`src/app/panel/pedidos/actions.ts`) |
+| Route components | `RideRequestForm`, `CancelRequest`, `RequestAlert`, `RememberRequest` (`src/app/[town]/pedir/`), `OpenRequestList` (`src/app/panel/pedidos/`), `RideRequestAlerts` (`src/app/panel/`), `RequestRideEntry` (`src/app/[town]/`) |
+| E2E | `e2e/ride-requests.spec.ts`; fixture `clearRideRequests` (`scripts/e2e-fixtures.mjs clear-ride-requests <user@test.local>`) |

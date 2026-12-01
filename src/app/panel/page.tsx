@@ -2,10 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { EmptyState } from '@/components/ui/empty-state'
+import { IconTile } from '@/components/ui/icon-tile'
+import { ListRowLink } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { canBeAvailable, requireDriver } from '@/lib/auth/driver'
 import { APP_NAME } from '@/lib/config/app'
 import { getOwnAvailability } from '@/lib/data/panel'
+import { getSessionOpenRideRequests } from '@/lib/data/ride-requests'
 import { isAvailable } from '@/lib/domain/availability'
 import { serverNow } from '@/lib/time'
 import { AvailabilityControl } from './availability-control'
@@ -34,9 +37,17 @@ async function Status() {
     )
   }
 
-  const [availableUntil, now] = await Promise.all([getOwnAvailability(driver.id), serverNow()])
+  const [availableUntil, now, requests] = await Promise.all([getOwnAvailability(driver.id), serverNow(), getSessionOpenRideRequests()])
   return (
     <>
+      <ListRowLink
+        href="/panel/pedidos"
+        leading={<IconTile icon="bell" tone={requests.length > 0 ? 'accent' : 'neutral'} />}
+        title="Pedidos de viaje"
+        description={
+          requests.length === 0 ? 'Ninguno abierto ahora' : requests.length === 1 ? '1 pedido abierto ahora' : `${requests.length} pedidos abiertos ahora`
+        }
+      />
       <AvailabilityControl
         availableUntil={availableUntil && isAvailable(availableUntil, now) ? availableUntil : null}
         config={driver.town.config}

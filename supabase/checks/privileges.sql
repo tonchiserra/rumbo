@@ -47,10 +47,12 @@ select 'anon cannot read drivers.user_id, source or consented_at',
        and not has_column_privilege('anon', 'public.drivers', 'source', 'SELECT')
        and not has_column_privilege('anon', 'public.drivers', 'consented_at', 'SELECT')
 union all
-select 'anon cannot read profiles, invitations or claim attempts',
+select 'anon cannot read profiles, invitations, claim attempts or ride requests',
        not has_table_privilege('anon', 'public.profiles', 'SELECT')
        and not has_table_privilege('anon', 'public.invitations', 'SELECT')
        and not has_table_privilege('anon', 'public.claim_attempts', 'SELECT')
+       and not has_table_privilege('anon', 'public.ride_requests', 'SELECT')
+       and not has_table_privilege('anon', 'public.ride_request_contacts', 'SELECT')
 union all
 select 'authenticated cannot update profiles or read claim attempts',
        not has_table_privilege('authenticated', 'public.profiles', 'UPDATE')
@@ -64,13 +66,15 @@ select 'anon executes only public_duty_shifts, preview_invitation and driver_rat
            and has_function_privilege('anon', p.oid, 'EXECUTE'))
        = array['driver_rating_summaries(uuid)', 'preview_invitation(text)', 'public_duty_shifts(text,date,date)']
 union all
-select 'authenticated executes only the five RPC endpoints',
+select 'authenticated executes only the eight RPC endpoints',
        (select coalesce(array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text), '{}')
           from pg_proc p
           join pg_namespace n on n.oid = p.pronamespace
          where n.nspname = 'public'
            and has_function_privilege('authenticated', p.oid, 'EXECUTE'))
-       = array['claim_invitation(text)', 'create_invitation(uuid)', 'driver_rating_summaries(uuid)', 'preview_invitation(text)', 'public_duty_shifts(text,date,date)']
+       = array['accept_ride_request(uuid)', 'claim_invitation(text)', 'create_invitation(uuid)',
+               'create_ride_request(uuid,text,text,integer,text,text,text)', 'driver_rating_summaries(uuid)',
+               'open_ride_requests()', 'preview_invitation(text)', 'public_duty_shifts(text,date,date)']
 union all
 select 'new tables and functions in public give anon and authenticated nothing',
        not exists (

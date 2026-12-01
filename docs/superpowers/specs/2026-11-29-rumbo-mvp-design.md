@@ -41,8 +41,8 @@ In towns like Totoras (Santa Fe) there are no ride-hailing apps. There are remis
 
 ### Out of the MVP (future stages, each with its own spec)
 - **Stage 2:** passenger accounts and passenger ratings/reviews of drivers. Reviews are for drivers only.
-- **Stage 3:** ride requests from the app with real-time acceptance by the driver.
-- Payments, social sign-in (Google may come later, section 9.1), push notifications, offline mode, per-town admins, managing towns from the UI.
+- **Stage 3:** ride requests from the app with real-time acceptance by the driver. **Pulled forward (2026-11-30), first iteration implemented:** spec `2026-11-30-ride-requests-design.md`.
+- Payments, social sign-in (Google may come later, section 9.1), push notifications (Web Push; ride requests only notify from the open page), offline mode, per-town admins, managing towns from the UI.
 
 ## 4. Stack
 
@@ -74,13 +74,15 @@ Public URLs include the town. While there is only one, `/` redirects to `/totora
 
 | Route | Access | Content |
 |---|---|---|
-| `/[town]` | Public | Like the home of a ride app: the town on top (a button to switch it); on duty now (featured, with call and WhatsApp, the one quick action); shortcuts (drivers, duty shifts, fares, publish a trip); handy now (the next bus to the main destination, the base fares); available now; upcoming shared rides; other ways to get around (photo cards); an invitation for drivers |
+| `/[town]` | Public | Like the home of a ride app: the town on top (a button to switch it); "¿A dónde vas?" (request a ride); on duty now (featured, with call and WhatsApp, the one quick action); shortcuts (drivers, duty shifts, fares, publish a trip); handy now (the next bus to the main destination, the base fares); available now; upcoming shared rides; other ways to get around (photo cards); an invitation for drivers |
 | `/[town]/ajustes` | Public | Last section of the bottom bar. Settings saved on the device (localStorage, no cookies): theme (light, dark or like the device), town, the way in for drivers, share the app |
 | `/[town]/guardias` | Public | Calendar of the month with day and night periods, with the current shift highlighted |
 | `/[town]/conductores` | Public | Directory with a filter by services |
 | `/[town]/conductores/[slug]` | Public | Profile: photo, vehicle, services, fares, upcoming duty shifts, call and WhatsApp |
 | `/[town]/viajes` | Public | Upcoming shared rides of the taxis and private car trips (carpools), with booking or joining through WhatsApp |
 | `/[town]/viajes/publicar` | Signed in (any account) | Publish a private car trip to share costs, and manage your own (spec `2026-11-30-carpools-design.md`) |
+| `/[town]/pedir` | Signed in (any account) | Request a taxi now: pickup address, destination, passengers and contact (spec `2026-11-30-ride-requests-design.md`) |
+| `/[town]/pedir/[id]` | The passenger who sent it | The request, live: searching, accepted (the driver and how to contact them), expired or cancelled |
 | `/[town]/colectivos` | Public | Bus schedules by destination: next departures, the way back and the full timetable by day type (spec `2026-11-30-bus-schedules-design.md`) |
 | `/[town]/tarifas` | Public | Base fare per destination |
 | `/ingresar` | Public | Sign-in with email and password |
@@ -90,6 +92,7 @@ Public URLs include the town. While there is only one, `/` redirects to `/totora
 | `/registro` | Signed in, without a driver profile | Driver signup (stays pending) |
 | `/reclamar/[token]` | Public, then signed in | Take over a profile created by the admin |
 | `/panel` | Driver | My status: "Estoy disponible" (I'm available) button |
+| `/panel/pedidos` | Driver | Open ride requests of the town, live, to accept; the accepted ones with the passenger's contact |
 | `/panel/perfil` | Driver | Details, photo, vehicle, services |
 | `/panel/tarifas` | Driver | Prices per destination |
 | `/panel/viajes` | Driver | Publish, duplicate, edit seats and cancel shared rides |
@@ -223,6 +226,7 @@ For each destination, the driver's profile shows their own fare or, if they have
 | availabilities | read those of visible drivers | manage their own | all |
 | invitations, claim_attempts | none | none (only through functions) | create and read invitations |
 | profiles | none | read their own | read all |
+| ride_requests, ride_request_contacts | none | the passenger: create (function), read and cancel their own; an active, visible driver: the open ones of the town through `open_ride_requests()`, accept (function), then that request and its contact | read, cancel, delete |
 
 Implementation rules:
 - Policies use `TO anon` / `TO authenticated` together with ownership predicates (`(select auth.uid())`).
@@ -279,7 +283,7 @@ The token only travels in the link.
 - Animations are audited with the `review-animations` and `improve-animations` skills.
 
 ### 10.4 Installable
-`manifest.webmanifest` with icons, `display: standalone` and theme colors (defined in `/design`). No service worker in the MVP.
+`manifest.webmanifest` with icons, `display: standalone` and theme colors (defined in `/design`). No offline service worker in the MVP. Ride requests add a notification-only one (`public/sw.js`: no fetch handler, no cache), registered only when someone turns notifications on.
 
 ## 11. Error handling
 - Server Actions return typed results with messages in Spanish. Raw database errors are never shown.
@@ -296,7 +300,7 @@ The token only travels in the link.
 - **Files:** photos are validated by type (images only) and size (max. 2 MB). The client downscales them to about 512 px in WebP before uploading.
 - **Secret key:** the Supabase secret key is never used at runtime. The publishable key is the only one exposed to the browser.
 - **Dependencies:** pinned versions, committed lockfile, automatic alerts (Dependabot) and prompt patch updates for Next, React and Supabase.
-- **Personal data:** no passenger data is stored. For drivers, only what they consented to is published.
+- **Personal data:** for drivers, only what they consented to is published. Passengers' data is stored only for ride requests: the contact they typed (name and WhatsApp), shown only to the driver who accepts, with their consent (spec `2026-11-30-ride-requests-design.md`; retention policy pending).
 - **Firewall:** the Vercel firewall keeps its default configuration.
 
 ## 13. Tests

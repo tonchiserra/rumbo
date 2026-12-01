@@ -7,6 +7,7 @@ import { activePanelSection, type PanelSection, PANEL_SECTIONS } from '@/lib/dom
 
 const ICONS: Record<PanelSection, NavIconName> = {
   '/panel': 'clock',
+  '/panel/pedidos': 'bell',
   '/panel/perfil': 'user',
   '/panel/tarifas': 'banknote',
   '/panel/viajes': 'car',

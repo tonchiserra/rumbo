@@ -153,6 +153,16 @@ Theme and settings: `ThemePicker` (Claro / Oscuro / Automático, saved in localS
 page location button + sheet), `ShareAppButton` (share sheet or copy the link). The theme logic is in
 `src/lib/browser/theme.ts`.
 
+Ride requests (spec `2026-11-30-ride-requests-design.md`): `RideRequestRoute` (pickup and destination as
+a dot, a line and a square, with "Desde" / "Hasta" in words), `NotificationToggle` (asks the browser for
+notification permission on a tap; renders nothing on the server or without the API), `LiveRefresh` and
+`useLiveRefresh` (`components/live-refresh.tsx`: listen to a public Broadcast topic and `router.refresh()`
+a signed-in page; `data-connection` for E2E; the lower-level `useBroadcastChanges` and `useDueAt` call a
+function instead), `ActiveRideRequest` (the floating popup above the bottom bar while this device waits
+for a driver; root layout only). System notifications go through `notify()` in
+`src/lib/browser/notifications.ts` (notification-only service worker `public/sw.js`). Icon `bell` for
+notifications and requests.
+
 Reuse these before building a new card for the same data: `DriverCard`, `DriverAvatar`, `SharedRideCard`,
 `BookingPicker`, `ContactButtons` (WhatsApp + call), `FareList`, `DriverFilters` (the directory's filters panel: button + sheet + removable pill), `AvailableNow`
 (realtime list), `UpcomingDutyShifts`, `AuthPage`, `PageTransition` (+ `NAV_FORWARD`, `NAV_BACK`).

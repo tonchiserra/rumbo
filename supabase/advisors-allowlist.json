@@ -83,5 +83,20 @@
     "lint": "multiple_permissive_policies",
     "object": "public.carpools",
     "reason": "Public read of published upcoming trips, the owner's own rows and admin moderation, tested in 14_carpools_test. The auth helpers are wrapped in (select ...); tens of rows per town."
+  },
+  {
+    "lint": "authenticated_security_definer_function_executable",
+    "object": "public.create_ride_request",
+    "reason": "Intentional (spec ride requests): a signed-in passenger creates a request and its contact in one transaction. Checks auth.uid() and an active town, allows one open request per account and 6 an hour; anon cannot execute it. Tested in 15_ride_requests_test."
+  },
+  {
+    "lint": "authenticated_security_definer_function_executable",
+    "object": "public.open_ride_requests",
+    "reason": "Intentional (spec ride requests): the open requests of the caller's town, only for an active, visible driver, without the account or the contact. Read-only. Tested in 15_ride_requests_test."
+  },
+  {
+    "lint": "authenticated_security_definer_function_executable",
+    "object": "public.accept_ride_request",
+    "reason": "Intentional (spec ride requests): an active, visible driver accepts an open, unexpired request of their town, first come first served in one UPDATE. Returns the outcome; never someone else's data. Tested in 15_ride_requests_test."
   }
 ]

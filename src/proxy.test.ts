@@ -14,6 +14,9 @@ describe('proxy matcher', () => {
     '/registro',
     '/reclamar/abc',
     '/auth/confirmar',
+    '/totoras/pedir',
+    '/totoras/pedir/60000000-0000-4000-8000-000000000001',
+    '/totoras/viajes/publicar',
   ])(
     'runs on %s',
     (url) => {
@@ -26,6 +29,8 @@ describe('proxy matcher', () => {
     '/totoras',
     '/totoras/conductores/ana-perez',
     '/totoras/guardias',
+    '/totoras/viajes',
+    '/totoras/pedirlo',
     '/manifest.webmanifest',
     '/panelito',
     '/icon-192.png',

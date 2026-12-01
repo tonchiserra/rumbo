@@ -5,7 +5,7 @@
  */
 export const SECTIONS = [
   { key: 'home', segment: '', label: 'Inicio', also: [] },
-  { key: 'taxis', segment: 'conductores', label: 'Remises', also: ['guardias', 'tarifas'] },
+  { key: 'taxis', segment: 'conductores', label: 'Remises', also: ['guardias', 'tarifas', 'pedir'] },
   { key: 'buses', segment: 'colectivos', label: 'Colectivos', also: [] },
   { key: 'rides', segment: 'viajes', label: 'Viajes', also: [] },
   { key: 'settings', segment: 'ajustes', label: 'Ajustes', also: [] },
@@ -50,6 +50,7 @@ export function activeTaxiTab(path: string, town: string): TaxiTab | null {
 /** Driver dashboard sections (bottom navigation of /panel). The hrefs are user-visible, in Spanish. */
 export const PANEL_SECTIONS = [
   { href: '/panel', label: 'Estado' },
+  { href: '/panel/pedidos', label: 'Pedidos' },
   { href: '/panel/perfil', label: 'Perfil' },
   { href: '/panel/tarifas', label: 'Tarifas' },
   { href: '/panel/viajes', label: 'Viajes' },

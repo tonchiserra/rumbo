@@ -1,7 +1,7 @@
 import { ViewTransition } from 'react'
 import { Icon, type IconName } from '@/components/icon'
 
-export type NavIconName = Extract<IconName, 'house' | 'calendar' | 'users' | 'car' | 'bus' | 'banknote' | 'clock' | 'user' | 'settings'>
+export type NavIconName = Extract<IconName, 'house' | 'calendar' | 'users' | 'car' | 'bus' | 'banknote' | 'clock' | 'user' | 'settings' | 'bell'>
 
 /**
  * Icon of a bottom navigation link: line style, and fill style with an orange glow on the current page.

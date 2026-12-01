@@ -8,6 +8,8 @@ import { SubmitButton } from '@/components/forms/submit-button'
 import { Icon, ICON_NAMES } from '@/components/icon'
 import { NAV_LINK_CLASS, NavIcon, type NavIconName } from '@/components/nav-icon'
 import { DriverFilters } from '@/components/driver-filters'
+import { NotificationToggle } from '@/components/notification-toggle'
+import { RideRequestRoute } from '@/components/ride-request-route'
 import { SharedRideCard } from '@/components/shared-ride-card'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -448,6 +450,17 @@ export default function UiKitPage() {
           <ContactButtons name="Ana Pérez" phone="+5493476000101" whatsapp="+5493476000101" message="Hola Ana, te escribo desde Rumbo." />
           <DriverCard town={DEFAULT_TOWN} driver={DRIVER} rating={{ average: 4.8, count: 8 }} />
           <SharedRideCard ride={RIDE} town={DEFAULT_TOWN} timeZone={DEFAULT_TIME_ZONE} showDate />
+          <Card className="flex flex-col gap-4">
+            <Badge tone="accent" live>
+              Nuevo
+            </Badge>
+            <RideRequestRoute origin="San Martín 450" destination="Hospital" />
+            <p className="text-sm text-muted">2 pasajeros</p>
+            <Button size="lg" icon="check" fullWidth>
+              Aceptar viaje
+            </Button>
+          </Card>
+          <NotificationToggle label="Avisarme de pedidos nuevos" enabled="Te avisamos de cada pedido nuevo." />
           <FareList destinations={DESTINATIONS} rows={FARES} referenceTime={REFERENCE_TIME} markReference />
           <ThemePicker />
           <TownPicker towns={[{ slug: DEFAULT_TOWN, name: 'Totoras', province: 'Santa Fe' }]} current={DEFAULT_TOWN} />

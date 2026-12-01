@@ -646,6 +646,98 @@ export type Database = {
         }
         Relationships: []
       }
+      ride_request_contacts: {
+        Row: {
+          created_at: string
+          name: string
+          phone: string
+          request_id: string
+        }
+        Insert: {
+          created_at?: string
+          name: string
+          phone: string
+          request_id: string
+        }
+        Update: {
+          created_at?: string
+          name?: string
+          phone?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ride_request_contacts_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "ride_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ride_requests: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          destination: string
+          driver_id: string | null
+          expires_at: string
+          id: string
+          notes: string | null
+          origin: string
+          passengers: number
+          status: Database["public"]["Enums"]["ride_request_status"]
+          town_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          destination: string
+          driver_id?: string | null
+          expires_at: string
+          id?: string
+          notes?: string | null
+          origin: string
+          passengers?: number
+          status?: Database["public"]["Enums"]["ride_request_status"]
+          town_id: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          destination?: string
+          driver_id?: string | null
+          expires_at?: string
+          id?: string
+          notes?: string | null
+          origin?: string
+          passengers?: number
+          status?: Database["public"]["Enums"]["ride_request_status"]
+          town_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ride_requests_driver_fk"
+            columns: ["driver_id", "town_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id", "town_id"]
+          },
+          {
+            foreignKeyName: "ride_requests_town_id_fkey"
+            columns: ["town_id"]
+            isOneToOne: false
+            referencedRelation: "towns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           created_at: string
@@ -780,14 +872,39 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_ride_request: { Args: { p_request_id: string }; Returns: string }
       claim_invitation: { Args: { p_token: string }; Returns: string }
       create_invitation: { Args: { p_driver_id: string }; Returns: string }
+      create_ride_request: {
+        Args: {
+          p_contact_name: string
+          p_contact_phone: string
+          p_destination: string
+          p_notes: string
+          p_origin: string
+          p_passengers: number
+          p_town_id: string
+        }
+        Returns: string
+      }
       driver_rating_summaries: {
         Args: { p_town_id: string }
         Returns: {
           average_score: number
           driver_id: string
           rating_count: number
+        }[]
+      }
+      open_ride_requests: {
+        Args: never
+        Returns: {
+          created_at: string
+          destination: string
+          expires_at: string
+          id: string
+          notes: string
+          origin: string
+          passengers: number
         }[]
       }
       preview_invitation: {
@@ -817,6 +934,7 @@ export type Database = {
       bus_service_day: "weekday" | "saturday" | "sunday"
       driver_source: "admin" | "signup"
       driver_status: "pending" | "active" | "suspended"
+      ride_request_status: "open" | "accepted" | "cancelled"
       ride_status: "published" | "cancelled"
       shift_period: "day" | "night"
       user_role: "driver" | "admin"
@@ -953,6 +1071,7 @@ export const Constants = {
       bus_service_day: ["weekday", "saturday", "sunday"],
       driver_source: ["admin", "signup"],
       driver_status: ["pending", "active", "suspended"],
+      ride_request_status: ["open", "accepted", "cancelled"],
       ride_status: ["published", "cancelled"],
       shift_period: ["day", "night"],
       user_role: ["driver", "admin"],

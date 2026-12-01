@@ -5,6 +5,8 @@
  * - Desktop (lg): the navigation becomes a sticky sidebar next to the content.
  * Side gutters are 20 px (`px-5`) at every width.
  * `header` is optional: the town site has none, its pages start right at the top (below the safe area).
+ * While the ride request popup floats above the bar (`data-active-ride-request` on <html>), the end of
+ * `main` leaves room for it too.
  * `main` is a size container: lists switch to several columns by the space they get (`@2xl:` etc.),
  * not by the viewport, so they also adapt inside the columns of a page.
  */
@@ -30,7 +32,7 @@ export function AppShell({
       ) : null}
       <main
         id="contenido"
-        className={`@container flex-1 px-5 pb-32 lg:col-start-2 lg:row-start-2 lg:px-0 lg:pb-16 ${header ? '' : 'pt-[env(safe-area-inset-top)] lg:pt-2'}`}
+        className={`@container flex-1 px-5 pb-32 lg:col-start-2 lg:row-start-2 lg:px-0 lg:pb-16 [html[data-active-ride-request]_&]:pb-44 lg:[html[data-active-ride-request]_&]:pb-28 ${header ? '' : 'pt-[env(safe-area-inset-top)] lg:pt-2'}`}
       >
         {children}
       </main>

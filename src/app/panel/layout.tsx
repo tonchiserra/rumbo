@@ -3,10 +3,12 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { AppShell, BRAND_CLASS } from '@/components/app-shell'
 import { signOut } from '@/lib/auth/actions'
-import { getOwnDriver } from '@/lib/auth/driver'
+import { canBeAvailable, getOwnDriver } from '@/lib/auth/driver'
 import { currentUser } from '@/lib/auth/session'
 import { APP_NAME } from '@/lib/config/app'
+import { getSessionOpenRideRequests } from '@/lib/data/ride-requests'
 import { PanelNavigation } from './panel-navigation'
+import { RideRequestAlerts } from './ride-request-alerts'
 import { StatusNotice } from './status-notice'
 
 export const metadata: Metadata = {
@@ -39,6 +41,9 @@ export default function PanelLayout({ children }: LayoutProps<'/panel'>) {
       <Suspense fallback={null}>
         <OwnStatusNotice />
       </Suspense>
+      <Suspense fallback={null}>
+        <OwnRideRequestAlerts />
+      </Suspense>
       {children}
     </AppShell>
   )
@@ -49,4 +54,18 @@ async function OwnStatusNotice() {
   const user = await currentUser()
   const driver = user ? await getOwnDriver(user.id) : null
   return driver ? <StatusNotice status={driver.status} visible={driver.visible} /> : null
+}
+
+/** New ride requests reach the driver on every panel page (spec "Ride requests"), if they can take them. */
+async function OwnRideRequestAlerts() {
+  const user = await currentUser()
+  const driver = user ? await getOwnDriver(user.id) : null
+  if (!driver || !canBeAvailable(driver)) return null
+  const requests = await getSessionOpenRideRequests()
+  return (
+    <RideRequestAlerts
+      townId={driver.town.id}
+      requests={requests.map(({ id, origin, destination, expiresAt }) => ({ id, origin, destination, expiresAt }))}
+    />
+  )
 }

@@ -11,6 +11,7 @@ import { HomeHeader } from './home-header'
 import { MoreWays } from './more-ways'
 import { NextBus } from './next-bus'
 import { OnDutyNow } from './on-duty-now'
+import { RequestRideEntry } from './request-ride-entry'
 import { Shortcuts } from './shortcuts'
 import { UpcomingRides } from './upcoming-rides'
 
@@ -56,8 +57,8 @@ function Streamed({ fallback, children }: { fallback: React.ReactNode; children:
 }
 
 /**
- * The home page, like the home of a ride app (spec 6): where you are on top (to switch town), then
- * the one quick action (call the driver on duty), shortcuts, what is handy to know right now (the
+ * The home page, like the home of a ride app (spec 6): where you are on top (to switch town), "¿A
+ * dónde vas?" (request a ride), then the quick action (call the driver on duty), shortcuts, what is handy to know right now (the
  * next bus, what a ride costs), who else is available, the shared rides and the other ways to get
  * around, with photos. On wide screens the first parts sit in two columns.
  */
@@ -68,6 +69,7 @@ async function HomeContent({ params }: Pick<PageProps<'/[town]'>, 'params'>) {
     <div className="flex flex-col gap-8 py-4">
       <h1 className="sr-only">Remises en {town.name}</h1>
       <HomeHeader town={town} />
+      <RequestRideEntry town={town.slug} />
 
       <div className="flex flex-col gap-8 @3xl:grid @3xl:grid-cols-2 @3xl:items-start @3xl:gap-x-8">
         <div className="flex flex-col gap-8">

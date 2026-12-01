@@ -13,6 +13,11 @@ export function resetTestUser(email: `${string}@test.local`): void {
   fixture('reset-user', email)
 }
 
+/** Deletes the test user's ride requests: no open request left, and back under the hourly limit. */
+export function clearRideRequests(email: `${string}@test.local`): void {
+  fixture('clear-ride-requests', email)
+}
+
 /** A fresh invitation token for that driver, who is left unclaimed and hidden. */
 export function createInvitation(slug: string): string {
   return fixture('invite', slug)

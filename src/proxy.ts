@@ -44,5 +44,8 @@ export const config = {
     '/registro',
     '/reclamar/:path*',
     '/auth/:path*',
+    // Signed-in pages inside a town: ride requests (refreshed live) and publishing a carpool.
+    '/:town/pedir/:path*',
+    '/:town/viajes/publicar',
   ],
 }

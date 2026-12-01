@@ -220,6 +220,20 @@ body {
   animation: none;
 }
 
+/* The ride request popup stays put above the page while it changes, like the bar. */
+::view-transition-group(active-ride-request) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(active-ride-request) {
+  display: none;
+}
+
+::view-transition-new(active-ride-request) {
+  animation: none;
+}
+
 /* The active tab indicator slides to the new tab as one solid piece, above the bar. */
 ::view-transition-group(.nav-indicator) {
   z-index: 101;
