@@ -95,7 +95,7 @@ Decorative busy ring. Usually you want `Button loading` instead.
 
 ## Forms and controls
 
-Fields live in `components/forms/field.tsx`: `Field` (input), `TextAreaField`, `SelectField`. Each takes `label`, `name`, `hint`, `error` and wires `aria-describedby` / `aria-invalid`. Their classes come from `ui/control.ts` (`CONTROL_CLASS`, `SELECT_CLASS`, `LABEL_CLASS`, `HINT_CLASS`, `ERROR_CLASS`) — use those for any custom control.
+Fields live in `components/forms/field.tsx`: `Field` (input), `TextAreaField` (never resizable: `TEXTAREA_CLASS`), `SelectField`. Each takes `label`, `name`, `hint`, `error` and wires `aria-describedby` / `aria-invalid`. Their classes come from `ui/control.ts` (`CONTROL_CLASS`, `TEXTAREA_CLASS`, `SELECT_CLASS`, `LABEL_CLASS`, `HINT_CLASS`, `ERROR_CLASS`) — use those for any custom control.
 ```tsx
 <Field label="Teléfono" name="phone" type="tel" hint="Con código de área, sin el 15." error={errors.phone} />
 <SelectField label="Destino" name="destinationId" defaultValue={id}>{options}</SelectField>

@@ -2,7 +2,7 @@
 
 import { useId, type ComponentProps, type ReactNode } from 'react'
 import { Icon } from '@/components/icon'
-import { CONTROL_CLASS, ERROR_CLASS, HINT_CLASS, LABEL_CLASS, SELECT_CLASS } from '@/components/ui/control'
+import { CONTROL_CLASS, ERROR_CLASS, HINT_CLASS, LABEL_CLASS, SELECT_CLASS, TEXTAREA_CLASS } from '@/components/ui/control'
 
 type FieldProps = { label: string; name: string; error?: string; hint?: string }
 
@@ -91,7 +91,7 @@ export function TextAreaField({
         id={fieldId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(fieldId, hint, error, extra)}
-        className={className ?? CONTROL_CLASS}
+        className={className ?? TEXTAREA_CLASS}
       />
     </Frame>
   )
